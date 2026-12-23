@@ -305,7 +305,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .etiket-page { border: none; }
 }
 
-/* ---- v3.4.1: Multi-Page Version Badge & Print Override ---- */
+/* ---- v3.6.0: Multi-Page Version Badge & Print Override ---- */
 .ver-badge {
   display: inline-block; font-size: 0.68rem; font-weight: 700;
   padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1;
@@ -320,7 +320,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .print-only { display: block !important; }
 }
 
-/* ---- v3.4.1: Polish Tampilan Mobile & Desktop ---- */
+/* ---- v3.6.0: Polish Tampilan Mobile & Desktop ---- */
 .mod-group-tag {
   font-size: 0.7rem; font-weight: 700; color: var(--primary-dark);
   background: var(--surface-alt); border: 1px solid var(--primary-soft);
@@ -350,7 +350,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   th, td { padding: 8px 10px; font-size: 0.82rem; }
 }
 
-/* ---- v3.4.1: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
+/* ---- v3.6.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
 .mb-hero {
   background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0284c7 100%);
   color: #fff;
@@ -651,7 +651,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .mb-bottom-nav { display: none !important; }
 }
 
-/* ---- v3.4.1: Clean Single-Row Header (Mobile & Desktop) ---- */
+/* ---- v3.6.0: Clean Single-Row Header (Mobile & Desktop) ---- */
 .topbar.topbar-clean {
   flex-wrap: nowrap !important;
   align-items: center;
@@ -716,4 +716,106 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .topbar.topbar-clean { padding: 9px 12px; }
   .topbar-logout-btn { width: 36px; padding: 0; justify-content: center; }
   .topbar-logout-txt { display: none; }
+}
+
+/* ---- v3.6.0: Banner Install Aplikasi PWA ---- */
+.pwa-install-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+  border: 1px solid #99f6e4;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.08);
+}
+.pwa-install-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.pwa-install-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  display: block;
+}
+.pwa-install-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  line-height: 1.2;
+}
+.pwa-install-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+.pwa-install-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.pwa-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pwa-install-btn:hover { background: var(--primary-dark); }
+.pwa-install-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.pwa-install-close:hover { background: rgba(15, 118, 110, 0.1); color: var(--text); }
+
+/* ---- v3.6.0: Fixed-Height Stable Header Across All Pages ---- */
+header#pantasTopbar {
+  min-height: 58px;
+  height: 58px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar.topbar-clean {
+  height: 58px !important;
+  min-height: 58px !important;
+  padding: 0 16px !important;
+  box-sizing: border-box;
+  flex-wrap: nowrap !important;
+}
+.topbar-clean .ver-badge {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 800;
+}
+@media (max-width: 480px) {
+  .topbar.topbar-clean { padding: 0 12px !important; }
 }

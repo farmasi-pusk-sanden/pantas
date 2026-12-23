@@ -1,5 +1,5 @@
 /**
- * PANTAS v3.4.1 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v3.6.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.4.1';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.6.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,18 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=3.6.0', { updateViaCache: 'none' }).then((reg) => {
+        reg.update().catch(() => {});
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              toast('Versi baru tersedia. Muat ulang halaman untuk memperbarui.', 'ok');
+            }
+          });
+        });
+      }).catch(() => {});
     }
   }
 
@@ -172,7 +183,92 @@ window.PantasUI = (() => {
       _kopCache = res.data;
       return _kopCache;
     } catch (_) {
-      return {
+      /* ---- PWA Install Manager (v3.6.0) ---- */
+  let _deferredPrompt = null;
+  let _pwaDismissed = false;
+  try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
+
+  const isStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+
+  function updateInstallBanners() {
+    document.querySelectorAll('[data-pwa-banner]').forEach((el) => {
+      if (isStandalone() || _pwaDismissed) {
+        el.classList.add('hidden');
+        return;
+      }
+      if (_deferredPrompt || isIos()) {
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    _deferredPrompt = e;
+    updateInstallBanners();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    _deferredPrompt = null;
+    updateInstallBanners();
+    toast('Aplikasi PANTAS berhasil dipasang!', 'ok');
+  });
+
+  async function triggerInstall() {
+    if (_deferredPrompt) {
+      _deferredPrompt.prompt();
+      try {
+        const res = await _deferredPrompt.userChoice;
+        if (res && res.outcome === 'accepted') {
+          _deferredPrompt = null;
+          updateInstallBanners();
+        }
+      } catch (_) {}
+      return;
+    }
+    if (isIos()) {
+      showModal('Install PANTAS di iPhone / iPad', `
+        <ol style="margin:6px 0 0 18px; padding:0; font-size:0.88rem; line-height:1.6;">
+          <li>Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari.</li>
+          <li>Pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.</li>
+          <li>Ketuk <strong>Tambah</strong> — ikon PANTAS siap dibuka seperti aplikasi.</li>
+        </ol>`);
+      return;
+    }
+    toast('Buka menu browser (⋮) lalu pilih "Install aplikasi".', 'warn');
+  }
+
+  function renderInstallBanner(containerEl) {
+    if (!containerEl) return;
+    containerEl.setAttribute('data-pwa-banner', '1');
+    containerEl.className = 'pwa-install-banner hidden no-print';
+    containerEl.innerHTML = `
+      <div class="pwa-install-left">
+        <img src="./icon-192.png" alt="PANTAS" class="pwa-install-icon">
+        <div>
+          <div class="pwa-install-title">Pasang Aplikasi PANTAS</div>
+          <div class="pwa-install-sub">Akses lebih cepat &amp; tampilan layar penuh</div>
+        </div>
+      </div>
+      <div class="pwa-install-actions">
+        <button type="button" class="pwa-install-btn" data-pwa-go>Install</button>
+        <button type="button" class="pwa-install-close" data-pwa-close aria-label="Tutup">&times;</button>
+      </div>`;
+    containerEl.querySelector('[data-pwa-go]').onclick = triggerInstall;
+    containerEl.querySelector('[data-pwa-close]').onclick = () => {
+      _pwaDismissed = true;
+      try { sessionStorage.setItem('pantas_pwa_dismissed', '1'); } catch (_) {}
+      updateInstallBanners();
+    };
+    updateInstallBanners();
+  }
+
+  return {
         namaInstansi: 'UPTD PUSKESMAS SANDEN',
         dinasInduk: 'DINAS KESEHATAN KAB. BANTUL',
         alamat: 'Sanden, Bantul, DI Yogyakarta',
@@ -238,6 +334,6 @@ window.PantasUI = (() => {
     esc, todayStr, thisMonth, fmtTime, fmtDateTime, version,
     ensureShellContainers, toast, showModal, closeModal, withLoader,
     requireLogin, renderTopbar, ensureKop, setKopCache: (k) => { _kopCache = k; },
-    buildKopHeaderHtml, printHtml, compressImage
+    buildKopHeaderHtml, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner
   };
 })();

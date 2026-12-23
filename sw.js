@@ -1,8 +1,10 @@
 /**
- * PANTAS v3.4.1 — Service Worker Multi-Page PWA (15 Modul Lengkap)
- * Naikkan CACHE_NAME setiap rilis versi baru.
+ * PANTAS v3.6.0 — Service Worker Multi-Page PWA
+ * - HTML navigation: Network-First (agar pembaruan versi langsung tampil)
+ * - Aset statis (CSS/JS/PNG/JSON): Stale-While-Revalidate
+ * - Precache tangguh (Promise.allSettled) agar satu aset gagal tidak membatalkan SW
  */
-const CACHE_NAME = 'pantas-multipage-v3.4.1';
+const CACHE_NAME = 'pantas-multipage-v3.6.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -24,36 +26,77 @@ const STATIC_ASSETS = [
   './sop.html',
   './notulen.html',
   './lms.html',
-  './styles.css',
-  './config.js',
-  './api.js',
-  './ui.js',
-  './manifest.json'
+  './styles.css?v=3.6.0',
+  './config.js?v=3.6.0',
+  './api.js?v=3.6.0',
+  './ui.js?v=3.6.0',
+  './manifest.json?v=3.6.0',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(STATIC_ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        STATIC_ASSETS.map((url) =>
+          fetch(url, { cache: 'reload' }).then((res) => {
+            if (res && res.ok) return cache.put(url, res);
+          })
+        )
+      )
+    )
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.includes('script.google.com') || event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET' || req.url.includes('script.google.com') || req.url.includes('script.googleusercontent.com')) {
+    return;
+  }
+
+  const isHtmlNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+
+  if (isHtmlNav) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request).then((res) => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
+    caches.match(req, { ignoreSearch: false }).then((cached) => {
+      const fetchPromise = fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone));
+          }
+          return res;
+        })
+        .catch(() => cached);
       return cached || fetchPromise;
     })
   );
