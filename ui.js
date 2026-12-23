@@ -1,5 +1,5 @@
 /**
- * PANTAS v3.9.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v4.0.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.9.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.0.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=3.9.0', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=4.0.0', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -219,126 +219,25 @@ window.PantasUI = (() => {
     </div>`;
   }
 
-  let _html2pdfLoading = null;
-  function loadHtml2Pdf() {
-    if (window.html2pdf) return Promise.resolve(window.html2pdf);
-    if (_html2pdfLoading) return _html2pdfLoading;
-    _html2pdfLoading = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
-      s.async = true;
-      s.onload = () => window.html2pdf ? resolve(window.html2pdf) : reject(new Error('html2pdf tidak tersedia.'));
-      s.onerror = () => { _html2pdfLoading = null; reject(new Error('Gagal memuat pembuat PDF (cek koneksi internet).')); };
-      document.head.appendChild(s);
-    });
-    return _html2pdfLoading;
-  }
-
-  async function downloadPdfF4(html, isLand) {
-    const h2p = await loadHtml2Pdf();
-    const wrap = document.createElement('div');
-    wrap.style.position = 'fixed';
-    wrap.style.left = '-99999px';
-    wrap.style.top = '0';
-    wrap.style.background = '#fff';
-    wrap.style.color = '#000';
-    wrap.style.width = isLand ? '310mm' : '191mm';
-    wrap.style.padding = '0';
-    wrap.style.margin = '0';
-    wrap.innerHTML = html;
-    document.body.appendChild(wrap);
-
-    // Ensure all images inside wrapper are decoded
-    const imgs = Array.from(wrap.querySelectorAll('img'));
-    await Promise.all(imgs.map((img) => new Promise((res) => {
-      img.style.width = '100%';
-      img.style.height = 'auto';
-      img.style.maxHeight = 'none';
-      img.style.display = 'block';
-      if (img.complete) return res();
-      img.onload = res;
-      img.onerror = res;
-    })));
-
-    const titleEl = wrap.querySelector('.f4-title');
-    const rawTitle = (titleEl && titleEl.textContent || 'Laporan_PANTAS').trim().replace(/[^A-Za-z0-9]+/g, '_').slice(0, 42);
-    const filename = `${rawTitle}_F4_${todayStr()}.pdf`;
-
-    try {
-      await h2p().set({
-        margin: isLand ? [8, 10, 12, 10] : [10, 12, 14, 12],
-        filename,
-        image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: {
-          unit: 'mm',
-          format: [215, 330],
-          orientation: isLand ? 'landscape' : 'portrait'
-        },
-        pagebreak: { mode: ['css', 'legacy'] }
-      }).from(wrap).save();
-      toast(`PDF F4 terkunci (${isLand ? '330×215mm' : '215×330mm'}) berhasil diunduh.`, 'ok');
-    } finally {
-      wrap.remove();
-    }
-  }
-
   function printHtml(html, pageSizeCss) {
     ensureShellContainers();
+    const oldStyle = document.getElementById('pantasDynamicPageStyle');
+    if (oldStyle) oldStyle.remove();
+    const st = document.createElement('style');
+    st.id = 'pantasDynamicPageStyle';
     const raw = String(pageSizeCss || 'F4 portrait').trim().toLowerCase();
     const isEtiket = raw.includes('60mm') || raw.includes('40mm');
     const isLand = !isEtiket && (raw.includes('landscape') || raw.includes('330mm 215mm') || raw.includes('330mm 210mm') || raw.includes('297mm 210mm'));
-
-    const doNativePrint = () => {
-      const oldStyle = document.getElementById('pantasDynamicPageStyle');
-      if (oldStyle) oldStyle.remove();
-      const st = document.createElement('style');
-      st.id = 'pantasDynamicPageStyle';
-      if (isEtiket) {
-        st.textContent = `@media print { @page { size: 60mm 40mm; margin: 0; } }`;
-      } else if (isLand) {
-        st.textContent = `@media print { @page { size: 330mm 215mm; margin: 8mm 10mm 12mm 10mm; } }`;
-      } else {
-        st.textContent = `@media print { @page { size: 215mm 330mm; margin: 10mm 12mm 14mm 12mm; } }`;
-      }
-      document.head.appendChild(st);
-      document.getElementById('printArea').innerHTML = html;
-      setTimeout(() => window.print(), 120);
-    };
-
     if (isEtiket) {
-      doNativePrint();
-      return;
+      st.textContent = `@media print { @page { size: 60mm 40mm; margin: 0; } }`;
+    } else if (isLand) {
+      st.textContent = `@media print { @page { size: 330mm 215mm; margin: 8mm 10mm 12mm 10mm; } }`;
+    } else {
+      st.textContent = `@media print { @page { size: 215mm 330mm; margin: 10mm 12mm 14mm 12mm; } }`;
     }
-
-    const orientLabel = isLand ? 'F4 Landscape (330 × 215 mm)' : 'F4 Portrait (215 × 330 mm)';
-    ensureShellContainers();
-    const root = document.getElementById('modalRoot');
-    root.classList.remove('hidden');
-    root.innerHTML = `
-      <div class="modal-backdrop">
-        <div class="modal-box" role="dialog" aria-modal="true">
-          <h3>Pilih Output Dokumen</h3>
-          <p class="muted small" style="margin-top:4px;">Ukuran terkunci <strong>${esc(orientLabel)}</strong> — pilih <strong>Unduh PDF F4</strong> agar tidak berubah menjadi Letter di dialog cetak laptop.</p>
-          <div style="display:flex; flex-direction:column; gap:8px; margin:14px 0;">
-            <button type="button" class="btn btn-primary btn-block" id="btnOptPdfF4">Unduh PDF F4 Terkunci</button>
-            <button type="button" class="btn btn-block" id="btnOptPrintNative">Cetak Biasa (Dialog Browser)</button>
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-sm" id="mdlCancel">Tutup</button>
-          </div>
-        </div>
-      </div>`;
-    document.getElementById('mdlCancel').onclick = closeModal;
-    document.getElementById('btnOptPrintNative').onclick = () => {
-      closeModal();
-      doNativePrint();
-    };
-    const pdfBtn = document.getElementById('btnOptPdfF4');
-    pdfBtn.onclick = () => withLoader(pdfBtn, 'Membuat PDF F4...', async () => {
-      await downloadPdfF4(html, isLand);
-      closeModal();
-    });
+    document.head.appendChild(st);
+    document.getElementById('printArea').innerHTML = html;
+    setTimeout(() => window.print(), 120);
   }
 
   function compressImage(file, maxW, quality, mimePref) {
@@ -370,7 +269,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v3.9.0) ---- */
+  /* ---- PWA Install Manager (v4.0.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -460,6 +359,6 @@ window.PantasUI = (() => {
     esc, todayStr, thisMonth, fmtTime, fmtDateTime, version,
     ensureShellContainers, toast, showModal, closeModal, withLoader,
     requireLogin, renderTopbar, ensureKop, setKopCache: (k) => { _kopCache = k; },
-    buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, downloadPdfF4, compressImage, isStandalone, triggerInstall, renderInstallBanner
+    buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner
   };
 })();
