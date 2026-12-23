@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.2.0 | ranap.html — Farmasi Ranap (UDD H1–H5, BMHP, SOAP, Obat Pulang & F4) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Farmasi Ranap — PANTAS v3.2.0</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>Farmasi Ranap (Rawat Inap 24 Jam)</h2>
+      <div class="row-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btnNewRanap">+ Pasien Masuk Baru</button>
+        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
+      </div>
+    </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabList">Daftar Pasien</button>
+      <button type="button" class="tab-btn" id="tabForm">Form Pelayanan &amp; Pulang</button>
+    </div>
+    <div id="ranapBody"><div class="panel muted">Memuat data pasien rawat inap...</div></div>
+  </main>
+  <footer class="page-footer">PANTAS v3.2.0 · Modul Farmasi Ranap</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      if (!session) return;
+      PantasUI.renderTopbar('Farmasi Ranap', session);
+      const esc = PantasUI.esc;
+
+      let list = [];
+      let cur = emptyRecord();
+
+      function emptyRecord() {
+        return {
+          admission: {
+            admissionId: '', noRm: '', nama: '', alamat: '', tglLahir: '', gender: 'L', bb: '', tb: '',
+            tglMasuk: PantasUI.todayStr(), tglKeluar: '', ruang: '', dpjp: '', diagnosisUtama: '',
+            riwayatPenyakit: '', riwayatKeluarga: '', alergi: '', keluhan: '', edukasiPulang: '', status: 'DIRAWAT'
+          },
+          rekon: [{}],
+          obatInap: [{ jadwal: {} }],
+          bmhp: [{ tanggal: PantasUI.todayStr() }],
+          soap: [{ tanggal: PantasUI.todayStr() }],
+          obatPulang: [{}]
+        };
+      }
+
+      function setTab(mode) {
+        document.getElementById('tabList').classList.toggle('active', mode === 'list');
+        document.getElementById('tabForm').classList.toggle('active', mode === 'form');
+        if (mode === 'list') drawList();
+        else drawForm();
+      }
+      document.getElementById('tabList').onclick = () => setTab('list');
+      document.getElementById('tabForm').onclick = () => setTab('form');
+      document.getElementById('btnNewRanap').onclick = () => { cur = emptyRecord(); setTab('form'); };
+
+      async function loadList() {
+        const res = await PantasAPI.request('ranap.list', {});
+        list = res.data || [];
+        drawList();
+      }
+
+      function drawList() {
+        document.getElementById('ranapBody').innerHTML = `
+          <div class="panel table-wrap">
+            <table>
+              <thead><tr><th>No RM</th><th>Nama Pasien</th><th>Ruang</th><th>Masuk / Keluar</th><th>DPJP</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody>${list.length ? list.map(r => `
+                <tr>
+                  <td class="mono">${esc(r.noRm || '-')}</td>
+                  <td><strong>${esc(r.nama)}</strong><div class="small muted">${esc(r.diagnosisUtama || '')}</div></td>
+                  <td>${esc(r.ruang || '-')}</td>
+                  <td class="small">${esc(r.tglMasuk)} → ${esc(r.tglKeluar || '-')}</td>
+                  <td>${esc(r.dpjp || '-')}</td>
+                  <td><span class="chip ${r.status === 'PULANG' ? 'chip-ok' : 'chip-warn'}">${esc(r.status)}</span></td>
+                  <td><button type="button" class="btn btn-sm btn-primary" data-open="${esc(r.admissionId)}">Buka / Edit</button></td>
+                </tr>`).join('') : `<tr><td colspan="7" class="muted">Belum ada data pasien rawat inap.</td></tr>`}</tbody>
+            </table>
+          </div>`;
+
+        document.querySelectorAll('[data-open]').forEach(btn => {
+          btn.onclick = () => PantasUI.withLoader(btn, 'Membuka...', async () => {
+            const res = await PantasAPI.request('ranap.get', { admissionId: btn.dataset.open });
+            cur = res.data;
+            if (!cur.rekon.length) cur.rekon = [{}];
+            if (!cur.obatInap.length) cur.obatInap = [{ jadwal: {} }];
+            if (!cur.bmhp.length) cur.bmhp = [{ tanggal: PantasUI.todayStr() }];
+            if (!cur.soap.length) cur.soap = [{ tanggal: PantasUI.todayStr() }];
+            if (!cur.obatPulang.length) cur.obatPulang = [{}];
+            setTab('form');
+          });
+        });
+      }
+
+      const rekonRow = (r) => `<tr class="rk-row">
+        <td><input class="rk-nama" value="${esc(r.namaObat || '')}" placeholder="Nama obat"></td>
+        <td><input class="rk-atr" value="${esc(r.aturanPakai || '')}" placeholder="Aturan pakai"></td>
+        <td style="width:80px;"><input class="rk-jml" value="${esc(r.jumlah || '')}"></td>
+        <td><input class="rk-ind" value="${esc(r.indikasi || '')}"></td>
+        <td><input class="rk-ket" value="${esc(r.keterangan || '')}"></td>
+        <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+
+      const inapRow = (r) => {
+        const j = r.jadwal || {};
+        return `<tr class="oi-row">
+          <td><input class="oi-nama" value="${esc(r.namaObat || '')}" placeholder="Nama obat"></td>
+          <td><input class="oi-atr" value="${esc(r.aturanPakai || '')}" placeholder="Aturan"></td>
+          <td style="text-align:center;"><input type="checkbox" class="oi-h1" ${r.h1 ? 'checked' : ''} style="width:auto;"></td>
+          <td style="text-align:center;"><input type="checkbox" class="oi-h2" ${r.h2 ? 'checked' : ''} style="width:auto;"></td>
+          <td style="text-align:center;"><input type="checkbox" class="oi-h3" ${r.h3 ? 'checked' : ''} style="width:auto;"></td>
+          <td style="text-align:center;"><input type="checkbox" class="oi-h4" ${r.h4 ? 'checked' : ''} style="width:auto;"></td>
+          <td style="text-align:center;"><input type="checkbox" class="oi-h5" ${r.h5 ? 'checked' : ''} style="width:auto;"></td>
+          <td class="small" style="white-space:nowrap;">
+            <label style="display:inline-flex;gap:2px;margin:0 4px 0 0;"><input type="checkbox" class="oi-pagi" ${j.pagi ? 'checked' : ''} style="width:auto;">Pg</label>
+            <label style="display:inline-flex;gap:2px;margin:0 4px 0 0;"><input type="checkbox" class="oi-siang" ${j.siang ? 'checked' : ''} style="width:auto;">Sg</label>
+            <label style="display:inline-flex;gap:2px;margin:0 4px 0 0;"><input type="checkbox" class="oi-sore" ${j.sore ? 'checked' : ''} style="width:auto;">Sr</label>
+            <label style="display:inline-flex;gap:2px;margin:0;"><input type="checkbox" class="oi-malam" ${j.malam ? 'checked' : ''} style="width:auto;">Ml</label>
+          </td>
+          <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+      };
+
+      const bmhpRow = (r) => `<tr class="bm-row">
+        <td style="width:130px;"><input type="date" class="bm-tgl" value="${esc(r.tanggal || PantasUI.todayStr())}"></td>
+        <td><input class="bm-nama" value="${esc(r.namaBmhp || '')}" placeholder="Nama BMHP"></td>
+        <td style="width:90px;"><input class="bm-jml" value="${esc(r.jumlah || '')}"></td>
+        <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+
+      const soapCard = (r) => `<div class="sp-row panel" style="background:var(--surface-alt); box-shadow:none; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <input type="date" class="sp-tgl" value="${esc(r.tanggal || PantasUI.todayStr())}" style="max-width:170px;">
+          <button type="button" class="btn btn-sm btn-danger del-soap">Hapus Visit</button>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>S (Subjective)</label><textarea class="sp-s" rows="2">${esc(r.s || '')}</textarea></div>
+          <div class="field"><label>O (Objective)</label><textarea class="sp-o" rows="2">${esc(r.o || '')}</textarea></div>
+          <div class="field"><label>A (Assessment)</label><textarea class="sp-a" rows="2">${esc(r.a || '')}</textarea></div>
+          <div class="field"><label>P (Plan)</label><textarea class="sp-p" rows="2">${esc(r.p || '')}</textarea></div>
+        </div>
+        <div class="field" style="margin:0;"><label>Edukasi Apoteker</label><input class="sp-edu" value="${esc(r.edukasiApoteker || '')}"></div>
+      </div>`;
+
+      const pulangRow = (r) => `<tr class="pl-row">
+        <td><input class="pl-nama" value="${esc(r.namaObat || '')}" placeholder="Nama obat pulang"></td>
+        <td><input class="pl-atr" value="${esc(r.aturanPakai || '')}" placeholder="Aturan pakai"></td>
+        <td style="width:90px;"><input class="pl-jml" value="${esc(r.jumlah || '')}"></td>
+        <td><input class="pl-ket" value="${esc(r.keterangan || '')}"></td>
+        <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+
+      function drawForm() {
+        const a = cur.admission;
+        document.getElementById('ranapBody').innerHTML = `
+          <form id="ranapForm">
+            <div class="panel">
+              <h3 style="margin:0 0 10px; font-size:1rem;">1. Identitas &amp; Riwayat Pasien</h3>
+              <div class="grid-4">
+                <div class="field"><label>No RM</label><input id="rNoRm" value="${esc(a.noRm)}"></div>
+                <div class="field"><label>Nama Lengkap *</label><input id="rNama" value="${esc(a.nama)}" required></div>
+                <div class="field"><label>Gender</label><select id="rGender"><option value="L" ${a.gender === 'L' ? 'selected' : ''}>Laki-laki</option><option value="P" ${a.gender === 'P' ? 'selected' : ''}>Perempuan</option></select></div>
+                <div class="field"><label>Tgl Lahir</label><input type="date" id="rLahir" value="${esc(a.tglLahir)}"></div>
+                <div class="field"><label>Ruang Rawat</label><input id="rRuang" value="${esc(a.ruang)}" placeholder="Melati / Kenanga / ..."></div>
+                <div class="field"><label>DPJP</label><input id="rDpjp" value="${esc(a.dpjp)}"></div>
+                <div class="field"><label>BB (kg)</label><input id="rBb" value="${esc(a.bb)}"></div>
+                <div class="field"><label>TB (cm)</label><input id="rTb" value="${esc(a.tb)}"></div>
+                <div class="field"><label>Tgl Masuk</label><input type="date" id="rMasuk" value="${esc(a.tglMasuk)}"></div>
+                <div class="field"><label>Tgl Keluar</label><input type="date" id="rKeluar" value="${esc(a.tglKeluar)}"></div>
+                <div class="field"><label>Status</label><select id="rStatus"><option value="DIRAWAT" ${a.status !== 'PULANG' ? 'selected' : ''}>DIRAWAT</option><option value="PULANG" ${a.status === 'PULANG' ? 'selected' : ''}>PULANG</option></select></div>
+                <div class="field"><label>Alamat</label><input id="rAlamat" value="${esc(a.alamat)}"></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Diagnosis Medis Utama</label><input id="rDiag" value="${esc(a.diagnosisUtama)}"></div>
+                <div class="field"><label>Riwayat Alergi</label><input id="rAlergi" value="${esc(a.alergi)}" placeholder="Tidak ada / sebutkan obat"></div>
+                <div class="field"><label>Penyakit Terdahulu</label><input id="rRP" value="${esc(a.riwayatPenyakit)}"></div>
+                <div class="field"><label>Penyakit Keluarga</label><input id="rRK" value="${esc(a.riwayatKeluarga)}"></div>
+              </div>
+              <div class="field"><label>Keluhan Saat Ini</label><input id="rKeluhan" value="${esc(a.keluhan)}"></div>
+            </div>
+
+            <div class="panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0; font-size:1rem;">2. Rekonsiliasi Obat</h3>
+                <button type="button" class="btn btn-sm" id="addRekon">+ Tambah Obat</button>
+              </div>
+              <div class="table-wrap"><table><thead><tr><th>Nama Obat</th><th>Aturan Pakai</th><th>Jumlah</th><th>Indikasi</th><th>Keterangan</th><th></th></tr></thead><tbody id="tbRekon">${cur.rekon.map(rekonRow).join('')}</tbody></table></div>
+            </div>
+
+            <div class="panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0; font-size:1rem;">3a. Instruksi Obat Inap (5 Hari &amp; Jadwal Minum)</h3>
+                <button type="button" class="btn btn-sm" id="addInap">+ Tambah Obat</button>
+              </div>
+              <div class="table-wrap"><table><thead><tr><th>Nama Obat</th><th>Aturan</th><th>H1</th><th>H2</th><th>H3</th><th>H4</th><th>H5</th><th>Jadwal</th><th></th></tr></thead><tbody id="tbInap">${cur.obatInap.map(inapRow).join('')}</tbody></table></div>
+            </div>
+
+            <div class="panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0; font-size:1rem;">3b. Bahan Medis Habis Pakai (BMHP)</h3>
+                <button type="button" class="btn btn-sm" id="addBmhp">+ Tambah BMHP</button>
+              </div>
+              <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama BMHP</th><th>Jumlah</th><th></th></tr></thead><tbody id="tbBmhp">${cur.bmhp.map(bmhpRow).join('')}</tbody></table></div>
+            </div>
+
+            <div class="panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0; font-size:1rem;">4. CPPT-SOAP Apoteker (Multi-Visit)</h3>
+                <button type="button" class="btn btn-sm" id="addSoap">+ Tambah Visit SOAP</button>
+              </div>
+              <div id="boxSoap">${cur.soap.map(soapCard).join('')}</div>
+            </div>
+
+            <div class="panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0; font-size:1rem;">5. Discharge Planning (Obat Pulang)</h3>
+                <button type="button" class="btn btn-sm" id="addPulang">+ Tambah Obat Pulang</button>
+              </div>
+              <div class="table-wrap"><table><thead><tr><th>Nama Obat</th><th>Aturan Pakai</th><th>Jumlah</th><th>Keterangan</th><th></th></tr></thead><tbody id="tbPulang">${cur.obatPulang.map(pulangRow).join('')}</tbody></table></div>
+              <div class="field" style="margin-top:10px;"><label>Catatan Edukasi Pasien Pulang</label><textarea id="rEduPulang" rows="2">${esc(a.edukasiPulang)}</textarea></div>
+            </div>
+
+            <div class="row-actions" style="margin-bottom:24px;">
+              <button type="submit" class="btn btn-primary" id="btnSaveRanap">Simpan Data Ranap</button>
+              <button type="button" class="btn" id="btnPrintRanap">Cetak PDF F4 Portrait</button>
+            </div>
+          </form>`;
+
+        const bindDel = (scope) => {
+          scope.querySelectorAll('.del-row').forEach(b => { b.onclick = () => b.closest('tr').remove(); });
+          scope.querySelectorAll('.del-soap').forEach(b => { b.onclick = () => b.closest('.sp-row').remove(); });
+        };
+        bindDel(document.getElementById('ranapForm'));
+
+        document.getElementById('addRekon').onclick = () => { const tb = document.getElementById('tbRekon'); tb.insertAdjacentHTML('beforeend', rekonRow({})); bindDel(tb.lastElementChild); };
+        document.getElementById('addInap').onclick = () => { const tb = document.getElementById('tbInap'); tb.insertAdjacentHTML('beforeend', inapRow({ jadwal: {} })); bindDel(tb.lastElementChild); };
+        document.getElementById('addBmhp').onclick = () => { const tb = document.getElementById('tbBmhp'); tb.insertAdjacentHTML('beforeend', bmhpRow({ tanggal: PantasUI.todayStr() })); bindDel(tb.lastElementChild); };
+        document.getElementById('addSoap').onclick = () => { const box = document.getElementById('boxSoap'); box.insertAdjacentHTML('beforeend', soapCard({ tanggal: PantasUI.todayStr() })); bindDel(box.lastElementChild); };
+        document.getElementById('addPulang').onclick = () => { const tb = document.getElementById('tbPulang'); tb.insertAdjacentHTML('beforeend', pulangRow({})); bindDel(tb.lastElementChild); };
+
+        const collectPayload = () => ({
+          admission: {
+            admissionId: cur.admission.admissionId,
+            noRm: document.getElementById('rNoRm').value.trim(),
+            nama: document.getElementById('rNama').value.trim(),
+            gender: document.getElementById('rGender').value,
+            tglLahir: document.getElementById('rLahir').value,
+            ruang: document.getElementById('rRuang').value.trim(),
+            dpjp: document.getElementById('rDpjp').value.trim(),
+            bb: document.getElementById('rBb').value.trim(),
+            tb: document.getElementById('rTb').value.trim(),
+            tglMasuk: document.getElementById('rMasuk').value,
+            tglKeluar: document.getElementById('rKeluar').value,
+            status: document.getElementById('rStatus').value,
+            alamat: document.getElementById('rAlamat').value.trim(),
+            diagnosisUtama: document.getElementById('rDiag').value.trim(),
+            alergi: document.getElementById('rAlergi').value.trim(),
+            riwayatPenyakit: document.getElementById('rRP').value.trim(),
+            riwayatKeluarga: document.getElementById('rRK').value.trim(),
+            keluhan: document.getElementById('rKeluhan').value.trim(),
+            edukasiPulang: document.getElementById('rEduPulang').value.trim()
+          },
+          rekon: Array.from(document.querySelectorAll('.rk-row')).map(tr => ({ namaObat: tr.querySelector('.rk-nama').value.trim(), aturanPakai: tr.querySelector('.rk-atr').value.trim(), jumlah: tr.querySelector('.rk-jml').value.trim(), indikasi: tr.querySelector('.rk-ind').value.trim(), keterangan: tr.querySelector('.rk-ket').value.trim() })).filter(x => x.namaObat),
+          obatInap: Array.from(document.querySelectorAll('.oi-row')).map(tr => ({
+            namaObat: tr.querySelector('.oi-nama').value.trim(), aturanPakai: tr.querySelector('.oi-atr').value.trim(),
+            h1: tr.querySelector('.oi-h1').checked, h2: tr.querySelector('.oi-h2').checked, h3: tr.querySelector('.oi-h3').checked, h4: tr.querySelector('.oi-h4').checked, h5: tr.querySelector('.oi-h5').checked,
+            jadwal: { pagi: tr.querySelector('.oi-pagi').checked, siang: tr.querySelector('.oi-siang').checked, sore: tr.querySelector('.oi-sore').checked, malam: tr.querySelector('.oi-malam').checked }
+          })).filter(x => x.namaObat),
+          bmhp: Array.from(document.querySelectorAll('.bm-row')).map(tr => ({ tanggal: tr.querySelector('.bm-tgl').value, namaBmhp: tr.querySelector('.bm-nama').value.trim(), jumlah: tr.querySelector('.bm-jml').value.trim() })).filter(x => x.namaBmhp),
+          soap: Array.from(document.querySelectorAll('.sp-row')).map(d => ({ tanggal: d.querySelector('.sp-tgl').value, s: d.querySelector('.sp-s').value.trim(), o: d.querySelector('.sp-o').value.trim(), a: d.querySelector('.sp-a').value.trim(), p: d.querySelector('.sp-p').value.trim(), edukasiApoteker: d.querySelector('.sp-edu').value.trim() })).filter(x => x.s || x.o || x.a || x.p || x.edukasiApoteker),
+          obatPulang: Array.from(document.querySelectorAll('.pl-row')).map(tr => ({ namaObat: tr.querySelector('.pl-nama').value.trim(), aturanPakai: tr.querySelector('.pl-atr').value.trim(), jumlah: tr.querySelector('.pl-jml').value.trim(), keterangan: tr.querySelector('.pl-ket').value.trim() })).filter(x => x.namaObat)
+        });
+
+        document.getElementById('ranapForm').onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnSaveRanap'), 'Menyimpan...', async () => {
+            const payload = collectPayload();
+            const res = await PantasAPI.enqueueWrite('ranap.save', payload);
+            cur = payload;
+            cur.admission.admissionId = res.data.admissionId;
+            PantasUI.toast('Data pelayanan farmasi ranap berhasil disimpan.', 'ok');
+            await loadList();
+          });
+        };
+
+        document.getElementById('btnPrintRanap').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintRanap'), 'Menyiapkan...', async () => {
+          const d = collectPayload();
+          const kop = await PantasUI.ensureKop();
+          const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
+          PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">
+            ${PantasUI.buildKopHeaderHtml(kop)}
+            <div class="f4-title">RINGKASAN PELAYANAN FARMASI RAWAT INAP &amp; DISCHARGE PLANNING</div>
+            <p><strong>No RM:</strong> ${esc(d.admission.noRm)} | <strong>Nama:</strong> ${esc(d.admission.nama)} (${esc(d.admission.gender)}) | <strong>Ruang:</strong> ${esc(d.admission.ruang)}<br>
+            <strong>Tgl Masuk/Keluar:</strong> ${esc(d.admission.tglMasuk)} s.d. ${esc(d.admission.tglKeluar || '-')} | <strong>DPJP:</strong> ${esc(d.admission.dpjp)} | <strong>Diagnosis:</strong> ${esc(d.admission.diagnosisUtama)}</p>
+            <strong>Obat Pulang:</strong>
+            <table><thead><tr><th>No</th><th>Nama Obat</th><th>Aturan Pakai</th><th>Jumlah</th><th>Keterangan</th></tr></thead>
+            <tbody>${d.obatPulang.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.namaObat)}</td><td>${esc(o.aturanPakai)}</td><td>${esc(o.jumlah)}</td><td>${esc(o.keterangan)}</td></tr>`).join('') || '<tr><td colspan="5">-</td></tr>'}</tbody></table>
+            <p style="margin-top:10px;"><strong>Edukasi Pasien Pulang:</strong> ${esc(d.admission.edukasiPulang || '-')}</p>
+            <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
+          </div>`, '210mm 330mm');
+        });
+      }
+
+      loadList().catch(err => { document.getElementById('ranapBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+    })();
+  </script>
+</body>
+</html>

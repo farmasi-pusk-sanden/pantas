@@ -1,5 +1,5 @@
 /**
- * PANTAS v3.0.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v3.2.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.0.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.2.0';
 
   let _kopCache = null;
 

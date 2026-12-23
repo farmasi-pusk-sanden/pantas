@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.2.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>MedBag Control — PANTAS v3.2.0</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>MedBag Control</h2>
+      <div class="row-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddItem">+ Tambah Item Tas</button>
+        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-t="status">Status Tas</button>
+      <button type="button" class="tab-btn" data-t="items">Daftar Item &amp; ED</button>
+      <button type="button" class="tab-btn" data-t="logs">Riwayat Pinjam</button>
+    </div>
+    <div id="medbagBody"><div class="panel muted">Memuat data MedBag Control...</div></div>
+  </main>
+  <footer class="page-footer">PANTAS v3.2.0 · MedBag Control</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      if (!session) return;
+      PantasUI.renderTopbar('MedBag Control', session);
+      const esc = PantasUI.esc;
+
+      let state = { tab: 'status', tasStatus: [], items: [], logs: [], filterTas: '' };
+
+      function setTab(t) {
+        state.tab = t;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+        draw();
+      }
+      document.querySelectorAll('.tab-btn').forEach(b => { b.onclick = () => setTab(b.dataset.t); });
+
+      async function load() {
+        const res = await PantasAPI.request('medbag.overview', {});
+        state.tasStatus = res.data.tasStatus || [];
+        state.items = res.data.items || [];
+        state.logs = res.data.logs || [];
+        draw();
+      }
+
+      function draw() {
+        const body = document.getElementById('medbagBody');
+        if (state.tab === 'status') {
+          body.innerHTML = `<div class="mod-grid">
+            ${state.tasStatus.map(t => `
+              <div class="panel" style="margin:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                  <strong>${esc(t.namaTas)}</strong>
+                  <span class="chip ${t.status === 'DIPINJAM' ? 'chip-warn' : 'chip-ok'}">${esc(t.status)}</span>
+                </div>
+                <div class="small muted" style="margin-bottom:8px;">
+                  Total item: ${t.totalItem} · <span class="chip dot-merah">Merah: ${t.merahCount}</span> <span class="chip dot-kuning">Kuning: ${t.kuningCount}</span>
+                </div>
+                ${t.status === 'DIPINJAM'
+                  ? `<div class="small" style="margin-bottom:10px;">Dipinjam: <strong>${esc(t.peminjam)}</strong> (${esc(t.kegiatan)})<br>${esc(PantasUI.fmtDateTime(t.waktuPinjam))}</div>
+                     <button type="button" class="btn btn-primary btn-sm btn-block" data-ret="${esc(t.activeLogId)}">Kembalikan Tas</button>`
+                  : `<button type="button" class="btn btn-primary btn-sm btn-block" data-pinjam="${esc(t.namaTas)}">Pinjam Tas Keluar</button>`}
+              </div>`).join('')}
+          </div>`;
+          body.querySelectorAll('[data-pinjam]').forEach(b => { b.onclick = () => openPinjamModal(b.dataset.pinjam); });
+          body.querySelectorAll('[data-ret]').forEach(b => {
+            b.onclick = () => PantasUI.withLoader(b, 'Memproses...', async () => {
+              await PantasAPI.enqueueWrite('medbag.kembali', { id: b.dataset.ret });
+              PantasUI.toast('Tas medis berhasil dikembalikan.', 'ok');
+              await load();
+            });
+          });
+        } else if (state.tab === 'items') {
+          const list = state.items.filter(i => !state.filterTas || i.namaTas === state.filterTas);
+          body.innerHTML = `
+            <div class="panel">
+              <div class="row-actions" style="align-items:end; justify-content:space-between;">
+                <div><label>Filter Tas</label><select id="fltTas" style="min-width:190px;"><option value="">Semua Tas</option>${state.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${state.filterTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select></div>
+                <div class="small muted"><span class="chip dot-hijau">Hijau: Aman</span> <span class="chip dot-kuning">Kuning: &lt;3 bln ED</span> <span class="chip dot-merah">Merah: ED / Kurang</span></div>
+              </div>
+            </div>
+            <div class="panel table-wrap">
+              <table>
+                <thead><tr><th>Tas</th><th>Item</th><th>Qty / Min</th><th>Tgl ED</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody>${list.length ? list.map(i => `
+                  <tr>
+                    <td>${esc(i.namaTas)}</td>
+                    <td><strong>${esc(i.namaItem)}</strong></td>
+                    <td>${i.qtyAktual} / ${i.qtyMin}</td>
+                    <td>${esc(i.tglEd || '-')}</td>
+                    <td><span class="chip dot-${i.statusColor.toLowerCase()}">${esc(i.statusLabel)}</span></td>
+                    <td><button type="button" class="btn btn-sm" data-edit="${esc(i.id)}">Update</button></td>
+                  </tr>`).join('') : `<tr><td colspan="6" class="muted">Belum ada daftar item. Klik <strong>+ Tambah Item Tas</strong>.</td></tr>`}</tbody>
+              </table>
+            </div>`;
+          document.getElementById('fltTas').onchange = (e) => { state.filterTas = e.target.value; draw(); };
+          body.querySelectorAll('[data-edit]').forEach(b => {
+            b.onclick = () => openItemModal(state.items.find(x => x.id === b.dataset.edit));
+          });
+        } else {
+          body.innerHTML = `<div class="panel table-wrap">
+            <table>
+              <thead><tr><th>Waktu Pinjam</th><th>Tas</th><th>Peminjam</th><th>Kegiatan</th><th>Kembali</th><th>Status</th></tr></thead>
+              <tbody>${state.logs.length ? state.logs.map(l => `
+                <tr><td>${esc(PantasUI.fmtDateTime(l.waktuPinjam))}</td><td>${esc(l.namaTas)}</td><td>${esc(l.peminjam)}</td><td>${esc(l.kegiatan)}</td><td>${esc(l.waktuKembali ? PantasUI.fmtDateTime(l.waktuKembali) : '-')}</td><td><span class="chip ${l.status === 'TERSEDIA' ? 'chip-ok' : 'chip-warn'}">${esc(l.status)}</span></td></tr>`).join('')
+                : `<tr><td colspan="6" class="muted">Belum ada riwayat peminjaman.</td></tr>`}</tbody>
+            </table>
+          </div>`;
+        }
+      }
+
+      function openPinjamModal(namaTas) {
+        PantasUI.showModal(`Pinjam ${namaTas}`,
+          `<div class="field"><label>Nama Peminjam</label><input id="mpNama" value="${esc(session.user.nama || '')}"></div>
+           <div class="field"><label>Kegiatan</label><input id="mpKeg" placeholder="Posyandu / Skrining / Kunjungan Rumah"></div>`,
+          async () => {
+            await PantasAPI.enqueueWrite('medbag.pinjam', {
+              namaTas,
+              peminjam: document.getElementById('mpNama').value.trim(),
+              kegiatan: document.getElementById('mpKeg').value.trim()
+            });
+            PantasUI.toast(`${namaTas} dicatat keluar.`, 'ok');
+            await load();
+          }, 'Simpan Peminjaman');
+      }
+
+      function openItemModal(existing) {
+        const it = existing || { id: '', namaTas: state.tasStatus[0]?.namaTas || 'Tas Posyandu 1', namaItem: '', qtyMin: 1, qtyAktual: 1, tglEd: '' };
+        PantasUI.showModal(existing ? 'Update Item Tas' : 'Tambah Item Tas',
+          `<div class="field"><label>Tas Medis</label><select id="miTas">${state.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${it.namaTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select></div>
+           <div class="field"><label>Nama Obat / Alkes</label><input id="miNama" value="${esc(it.namaItem)}"></div>
+           <div class="grid-2">
+             <div class="field"><label>Qty Minimal</label><input type="number" id="miMin" value="${it.qtyMin}"></div>
+             <div class="field"><label>Qty Aktual</label><input type="number" id="miAkt" value="${it.qtyAktual}"></div>
+           </div>
+           <div class="field"><label>Tanggal Kedaluwarsa (ED)</label><input type="date" id="miEd" value="${esc(it.tglEd)}"></div>`,
+          async () => {
+            await PantasAPI.enqueueWrite('medbag.itemUpsert', {
+              id: it.id,
+              namaTas: document.getElementById('miTas').value,
+              namaItem: document.getElementById('miNama').value.trim(),
+              qtyMin: document.getElementById('miMin').value,
+              qtyAktual: document.getElementById('miAkt').value,
+              tglEd: document.getElementById('miEd').value
+            });
+            PantasUI.toast('Item tas medis disimpan.', 'ok');
+            await load();
+          }, 'Simpan Item');
+      }
+
+      document.getElementById('btnAddItem').onclick = () => openItemModal(null);
+      load().catch(err => { document.getElementById('medbagBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+    })();
+  </script>
+</body>
+</html>

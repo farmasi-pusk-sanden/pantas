@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.0.0 | index.html — Gerbang SSO 1 Pintu & Dashboard Utama -->
+<!-- PANTAS v3.2.0 | index.html — Gerbang SSO 1 Pintu & Dashboard Utama -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v3.0.0 — Portal Farmasi Puskesmas Sanden</title>
+  <title>PANTAS v3.2.0 — Portal Farmasi Puskesmas Sanden</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -14,7 +14,7 @@
   <section id="viewAuth" class="auth-wrap hidden">
     <div class="auth-card">
       <div class="brand-badge">P</div>
-      <h1>PANTAS <span class="ver-badge">v3.0.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v3.2.0</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <form id="loginForm">
         <div class="field">
@@ -41,7 +41,7 @@
   <div id="viewDash" class="hidden">
     <header id="pantasTopbar"></header>
     <main class="container" id="dashContent"></main>
-    <footer class="page-footer">PANTAS Multi-Page PWA <span id="footVer">v3.0.0</span> · UPTD Puskesmas Sanden</footer>
+    <footer class="page-footer">PANTAS Multi-Page PWA <span id="footVer">v3.2.0</span> · UPTD Puskesmas Sanden</footer>
   </div>
 
   <script src="./config.js"></script>
@@ -53,7 +53,11 @@
         kop: './kop.html',
         antrian: './antrian.html',
         psychokey: './psychokey.html',
-        suhu: './suhu.html'
+        suhu: './suhu.html',
+        ranap: './ranap.html',
+        klaim: './klaim.html',
+        medbag: './medbag.html',
+        unit: './unit.html'
       };
       const esc = PantasUI.esc;
 
@@ -89,12 +93,12 @@
               const target = PAGE_MAP[m.id];
               return target
                 ? `<a class="mod-card" href="${target}" style="text-decoration:none; color:inherit;">
-                    <div class="mod-top"><span class="mod-code">${esc(m.code)}</span><span class="mod-status ready">Aktif</span></div>
+                    <div class="mod-top"><span class="mod-group-tag">${esc(m.group)}</span><span class="mod-status ready">Aktif</span></div>
                     <div class="mod-title">${esc(m.title)}</div>
                     <div class="mod-desc">${esc(m.desc)}</div>
                    </a>`
                 : `<button type="button" class="mod-card" data-next="${esc(m.title)}">
-                    <div class="mod-top"><span class="mod-code">${esc(m.code)}</span><span class="mod-status next">Berikutnya</span></div>
+                    <div class="mod-top"><span class="mod-group-tag">${esc(m.group)}</span><span class="mod-status next">Berikutnya</span></div>
                     <div class="mod-title">${esc(m.title)}</div>
                     <div class="mod-desc">${esc(m.desc)}</div>
                    </button>`;
