@@ -304,3 +304,18 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   body { background: #fff !important; margin: 0; padding: 0; }
   .etiket-page { border: none; }
 }
+
+/* ---- v3.0.0: Multi-Page Version Badge & Print Override ---- */
+.ver-badge {
+  display: inline-block; font-size: 0.68rem; font-weight: 700;
+  padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1;
+  vertical-align: middle; margin-left: 4px;
+}
+.page-footer {
+  text-align: center; color: var(--muted); font-size: 0.76rem;
+  padding: 18px 12px 26px; margin-top: 12px;
+}
+@media print {
+  #pantasTopbar, main, .page-footer { display: none !important; }
+  .print-only { display: block !important; }
+}

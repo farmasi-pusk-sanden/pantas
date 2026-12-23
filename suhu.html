@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.0.0 | suhu.html — I. Monitoring Suhu & Cold Chain (11 Ruangan) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Monitoring Suhu — PANTAS v3.0.0</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>I. Monitoring Suhu &amp; Cold Chain (11 Ruangan)</h2>
+      <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
+    </div>
+    <div id="suhuBody"><div class="panel muted">Memuat data ruangan...</div></div>
+  </main>
+  <footer class="page-footer">PANTAS v3.0.0 · Modul Monitoring Suhu</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      if (!session) return;
+      PantasUI.renderTopbar('Monitoring Suhu', session);
+      const esc = PantasUI.esc;
+      const st = { ruang: [], logs: [], bulan: PantasUI.thisMonth(), ruangId: '' };
+
+      function buildChart(logs) {
+        if (!logs.length) return `<div class="muted small" style="padding:16px;">Belum ada titik suhu untuk ditampilkan di grafik.</div>`;
+        const w = 680, h = 230, pad = 34;
+        const pts = logs.slice(-60);
+        const allY = [];
+        pts.forEach(p => { if (p.suhuRuang !== null) allY.push(p.suhuRuang); if (p.suhuKulkas !== null) allY.push(p.suhuKulkas); });
+        const minY = Math.min(0, Math.floor(Math.min(...allY) - 2));
+        const maxY = Math.max(32, Math.ceil(Math.max(...allY) + 2));
+        const xOf = (i) => pad + (pts.length === 1 ? (w - 2 * pad) / 2 : (i / (pts.length - 1)) * (w - 2 * pad));
+        const yOf = (v) => (h - pad) - ((v - minY) / (maxY - minY || 1)) * (h - 2 * pad);
+        const line = (field, color) => {
+          const valid = pts.map((p, i) => (p[field] !== null ? { x: xOf(i), y: yOf(p[field]), v: p[field], lbl: `${p.tanggal.slice(5)} ${p.sesi}` } : null)).filter(Boolean);
+          if (!valid.length) return '';
+          return `<path d="${valid.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.2"/>` +
+            valid.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${color}"><title>${esc(p.lbl)}: ${p.v}°C</title></circle>`).join('');
+        };
+        const yGrid = [0, 8, 18, 30].map(v => {
+          const y = yOf(v);
+          return `<line x1="${pad}" y1="${y}" x2="${w - pad}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="6" y="${y + 4}" font-size="10" fill="#64748b">${v}°</text>`;
+        }).join('');
+        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik Suhu">${yGrid}${line('suhuRuang', '#0f766e')}${line('suhuKulkas', '#0284c7')}<text x="${pad}" y="${h - 8}" font-size="10" fill="#0f766e">● Suhu Ruang (18–30°C)</text><text x="${pad + 150}" y="${h - 8}" font-size="10" fill="#0284c7">● Kulkas Cold Chain (2–8°C)</text></svg>`;
+      }
+
+      async function loadAll() {
+        if (!st.ruang.length) { const rRes = await PantasAPI.request('suhu.ruangan', {}); st.ruang = rRes.data || []; }
+        const lRes = await PantasAPI.request('suhu.list', { bulan: st.bulan, ruangId: st.ruangId });
+        st.logs = lRes.data || [];
+        draw();
+      }
+
+      function draw() {
+        const alertCount = st.logs.filter(x => x.statusAlert === 'ALERT').length;
+        document.getElementById('suhuBody').innerHTML = `
+          ${alertCount ? `<div class="alert-banner danger"><span>Ditemukan ${alertCount} catatan di luar batas aman bulan ${esc(st.bulan)}. Segera catat tindak lanjut!</span></div>` : ''}
+          <div class="panel">
+            <h3 style="margin:0 0 10px; font-size:1rem;">Input Pengukuran Suhu</h3>
+            <form id="suhuForm">
+              <div class="grid-3">
+                <div class="field"><label>Ruangan</label><select id="shRuang">${st.ruang.map(r => `<option value="${esc(r.id)}">${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}</select></div>
+                <div class="field"><label>Tanggal</label><input type="date" id="shTgl" value="${esc(PantasUI.todayStr())}"></div>
+                <div class="field"><label>Sesi</label><select id="shSesi"><option value="PAGI">Pagi</option><option value="SIANG">Siang</option></select></div>
+                <div class="field"><label>Suhu Ruang (°C)</label><input type="number" step="0.1" id="shR" required placeholder="18–30"></div>
+                <div class="field"><label>Suhu Kulkas (°C) bila ada</label><input type="number" step="0.1" id="shK" placeholder="2–8"></div>
+                <div class="field"><label>Kelembaban (%)</label><input type="number" step="1" id="shL" placeholder="40–80"></div>
+              </div>
+              <div class="field"><label>Tindak Lanjut (wajib bila di luar batas)</label><input id="shTl" placeholder="Mis. cek AC/kulkas, pindahkan vaksin ke coolbox"></div>
+              <button type="submit" class="btn btn-primary" id="btnSaveSuhu">Simpan Catatan Suhu</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:end; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+              <div class="row-actions">
+                <div><label>Filter Bulan</label><input type="month" id="shFltBulan" value="${esc(st.bulan)}"></div>
+                <div><label>Filter Ruangan</label><select id="shFltRuang"><option value="">Semua 11 Ruangan</option>${st.ruang.map(r => `<option value="${esc(r.id)}" ${st.ruangId === r.id ? 'selected' : ''}>${esc(r.nama)}</option>`).join('')}</select></div>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm" id="btnFltSuhu">Terapkan</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnPrintSuhu">Cetak Arsip F4</button>
+              </div>
+            </div>
+            <div class="chart-box">${buildChart(st.logs)}</div>
+          </div>
+          <div class="panel table-wrap">
+            <table>
+              <thead><tr><th>Tanggal/Sesi</th><th>Ruangan</th><th>Ruang °C</th><th>Kulkas °C</th><th>RH %</th><th>Status</th><th>Tindak Lanjut</th></tr></thead>
+              <tbody>${st.logs.length ? st.logs.map(l => `
+                <tr><td>${esc(l.tanggal)} ${esc(l.sesi)}</td><td>${esc(l.namaRuangan)}</td><td>${esc(l.suhuRuang)}</td><td>${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td><td>${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td><span class="chip ${l.statusAlert === 'ALERT' ? 'chip-danger' : 'chip-ok'}">${esc(l.statusAlert)}</span></td><td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td></tr>`).join('')
+                : `<tr><td colspan="7" class="muted">Belum ada catatan suhu bulan ini.</td></tr>`}</tbody>
+            </table>
+          </div>`;
+
+        document.getElementById('suhuForm').onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnSaveSuhu'), 'Menyimpan...', async () => {
+            const res = await PantasAPI.enqueueWrite('suhu.save', {
+              ruangId: document.getElementById('shRuang').value,
+              tanggal: document.getElementById('shTgl').value,
+              sesi: document.getElementById('shSesi').value,
+              suhuRuang: document.getElementById('shR').value,
+              suhuKulkas: document.getElementById('shK').value,
+              kelembaban: document.getElementById('shL').value,
+              tindakLanjut: document.getElementById('shTl').value.trim()
+            });
+            PantasUI.toast(res.data.STATUS_ALERT === 'ALERT' ? 'PERINGATAN: ' + res.data.ALERT_DETAIL : 'Catatan suhu aman disimpan.', res.data.STATUS_ALERT === 'ALERT' ? 'err' : 'ok');
+            await loadAll();
+          });
+        };
+        document.getElementById('btnFltSuhu').onclick = () => PantasUI.withLoader(document.getElementById('btnFltSuhu'), 'Memuat...', async () => {
+          st.bulan = document.getElementById('shFltBulan').value || PantasUI.thisMonth();
+          st.ruangId = document.getElementById('shFltRuang').value;
+          await loadAll();
+        });
+        document.getElementById('btnPrintSuhu').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintSuhu'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
+          PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">
+            ${PantasUI.buildKopHeaderHtml(kop)}
+            <div class="f4-title">LAPORAN MONITORING SUHU &amp; COLD CHAIN — ${esc(st.bulan)}</div>
+            <div style="margin-bottom:10px;">${buildChart(st.logs)}</div>
+            <table><thead><tr><th>Tanggal</th><th>Sesi</th><th>Ruangan</th><th>Ruang °C</th><th>Kulkas °C</th><th>RH %</th><th>Status</th><th>Tindak Lanjut</th></tr></thead>
+            <tbody>${st.logs.map(l => `<tr><td>${esc(l.tanggal)}</td><td>${esc(l.sesi)}</td><td>${esc(l.namaRuangan)}</td><td>${esc(l.suhuRuang)}</td><td>${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td><td>${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td>${esc(l.statusAlert)}</td><td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td></tr>`).join('') || '<tr><td colspan="8">Tidak ada data</td></tr>'}</tbody></table>
+            <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Penanggung Jawab Farmasi,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
+          </div>`, '210mm 330mm');
+        });
+      }
+
+      loadAll().catch(err => { document.getElementById('suhuBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+    })();
+  </script>
+</body>
+</html>

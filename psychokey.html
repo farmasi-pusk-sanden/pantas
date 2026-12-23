@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.0.0 | psychokey.html — H. PsychoKey (Kendali Kunci Psikotropika/Narkotika) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>PsychoKey — PANTAS v3.0.0</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>H. PsychoKey — Kendali Kunci Psikotropika/Narkotika</h2>
+      <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
+    </div>
+    <div id="psiBody"><div class="panel muted">Memuat status kunci lemari...</div></div>
+  </main>
+  <footer class="page-footer">PANTAS v3.0.0 · Modul PsychoKey</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      if (!session) return;
+      PantasUI.renderTopbar('PsychoKey', session);
+      const esc = PantasUI.esc;
+
+      async function load() {
+        const res = await PantasAPI.request('psiko.list', {});
+        const d = res.data;
+        const body = document.getElementById('psiBody');
+        if (d.alertOverdue1400 && 'Notification' in window && Notification.permission === 'granted') {
+          new Notification('Pengingat PsychoKey 14.00', { body: `Kunci lemari masih dipegang oleh ${d.activeLoan.namaPetugas}.` });
+        }
+        body.innerHTML = `
+          ${d.activeLoan ? `<div class="alert-banner ${d.alertOverdue1400 ? 'danger' : 'warn'}">
+            <span>${d.alertOverdue1400 ? 'LEWAT PUKUL 14.00! ' : ''}Kunci sedang dipakai oleh <strong>${esc(d.activeLoan.namaPetugas)}</strong> (${esc(d.activeLoan.keperluan)}) sejak ${esc(PantasUI.fmtDateTime(d.activeLoan.waktuAmbil))}.</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btnPsiReturn">Kembalikan Kunci ke Apoteker</button>
+          </div>` : `<div class="alert-banner ok"><span>Kunci lemari psikotropika/narkotika berada di Apoteker (AMAN).</span></div>`}
+
+          <div class="panel">
+            <h3 style="margin:0 0 10px; font-size:1rem;">Transaksi Ambil Kunci Lemari</h3>
+            <form id="psiTakeForm">
+              <div class="grid-3">
+                <div class="field"><label>Nama Petugas</label>
+                  <select id="psiPetugas">
+                    <option value="apt. Putri Nurul Hidayah, S.Farm">apt. Putri Nurul Hidayah, S.Farm</option>
+                    <option value="Annisa Fauzia, A.Md.Farm">Annisa Fauzia, A.Md.Farm</option>
+                  </select>
+                </div>
+                <div class="field"><label>Keperluan</label>
+                  <select id="psiPerlu">
+                    <option value="Pelayanan Resep">Pelayanan Resep</option>
+                    <option value="Stock Opname / Pengecekan">Stock Opname / Pengecekan</option>
+                    <option value="Penerimaan Barang Baru">Penerimaan Barang Baru</option>
+                  </select>
+                </div>
+                <div class="field"><label>Catatan</label><input id="psiCatatan" placeholder="Opsional"></div>
+              </div>
+              <div class="row-actions">
+                <button type="submit" class="btn btn-primary" id="btnPsiTake" ${d.activeLoan ? 'disabled' : ''}>Catat Ambil Kunci</button>
+                <button type="button" class="btn btn-sm" id="btnPsiNotif">Aktifkan Notif Browser</button>
+              </div>
+            </form>
+          </div>
+          <div class="panel table-wrap">
+            <table>
+              <thead><tr><th>Waktu Ambil</th><th>Petugas</th><th>Keperluan</th><th>Waktu Kembali</th><th>Status</th></tr></thead>
+              <tbody>
+                ${d.items.length ? d.items.map(it => `
+                  <tr><td>${esc(PantasUI.fmtDateTime(it.waktuAmbil))}</td><td>${esc(it.namaPetugas)}</td><td>${esc(it.keperluan)}</td><td>${esc(it.waktuKembali ? PantasUI.fmtDateTime(it.waktuKembali) : '-')}</td><td><span class="chip ${it.status === 'DIKEMBALIKAN' ? 'chip-ok' : 'chip-warn'}">${esc(it.status)}</span></td></tr>`).join('')
+                  : `<tr><td colspan="5" class="muted">Belum ada riwayat transaksi kunci.</td></tr>`}
+              </tbody>
+            </table>
+          </div>`;
+
+        const retBtn = document.getElementById('btnPsiReturn');
+        if (retBtn) {
+          retBtn.onclick = () => PantasUI.withLoader(retBtn, 'Mengembalikan...', async () => {
+            await PantasAPI.enqueueWrite('psiko.return', { id: d.activeLoan.id });
+            PantasUI.toast('Kunci dicatat telah dikembalikan ke Apoteker.', 'ok');
+            await load();
+          });
+        }
+        document.getElementById('btnPsiNotif').onclick = () => {
+          if ('Notification' in window) {
+            Notification.requestPermission().then(p => PantasUI.toast(p === 'granted' ? 'Notifikasi browser aktif.' : 'Izin notifikasi ditolak.', p === 'granted' ? 'ok' : 'warn'));
+          }
+        };
+        document.getElementById('psiTakeForm').onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnPsiTake'), 'Menyimpan...', async () => {
+            await PantasAPI.enqueueWrite('psiko.take', {
+              namaPetugas: document.getElementById('psiPetugas').value,
+              keperluan: document.getElementById('psiPerlu').value,
+              catatan: document.getElementById('psiCatatan').value.trim()
+            });
+            PantasUI.toast('Transaksi ambil kunci tercatat.', 'ok');
+            await load();
+          });
+        };
+      }
+
+      load().catch(err => { document.getElementById('psiBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+    })();
+  </script>
+</body>
+</html>

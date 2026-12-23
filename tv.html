@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.0.0 | tv.html — Layar TV Antrian Apotek Induk (Read-Only) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TV Antrian Apotek Induk — PANTAS v3.0.0</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="tv-shell">
+  <header class="tv-header">
+    <div>
+      <div style="font-size:1.35rem; font-weight:800;">ANTRIAN APOTEK INDUK — PUSKESMAS SANDEN</div>
+      <div class="small" style="opacity:0.88;">Pelayanan Obat Reguler &amp; Resep PRB · PANTAS v3.0.0</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div id="tvClock" style="font-size:1.4rem; font-weight:700;">--:--</div>
+      <a href="./index.html" class="btn btn-sm no-print" style="text-decoration:none;">Portal</a>
+    </div>
+  </header>
+  <div class="tv-grid" id="tvGrid"></div>
+  <div class="tv-marquee"><span id="tvRunning">Mohon kesabarannya Bapak/Ibu, khusus resep PRB akan membutuhkan waktu verifikasi lebih lama.</span></div>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const esc = PantasUI.esc;
+      async function load() {
+        document.getElementById('tvClock').textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        try {
+          const token = PantasAPI.getToken() || window.PANTAS_CONFIG.TV_TOKEN_DEFAULT;
+          const res = await PantasAPI.request('tv.queue', {}, { token, skipAuthEvent: true });
+          const d = res.data;
+          document.getElementById('tvRunning').textContent = d.runningText;
+          if (!d.items || !d.items.length) {
+            document.getElementById('tvGrid').innerHTML = `<div class="tv-card"><div class="tv-name">Tidak ada antrean aktif</div><div class="small">Apotek Induk Puskesmas Sanden</div></div>`;
+            return;
+          }
+          document.getElementById('tvGrid').innerHTML = d.items.map(it => `
+            <div class="tv-card">
+              <div class="tv-num">${esc(it.noUrut)} <span class="role-pill">${esc(it.kategori)}</span></div>
+              <div class="tv-name">${esc(it.namaSensor)}</div>
+              <div class="small">${esc(it.alamat || '-')}</div>
+              <div class="small" style="margin-top:8px; color:#5eead4;">Status: ${esc(it.status)}</div>
+            </div>`).join('');
+        } catch (err) {
+          document.getElementById('tvGrid').innerHTML = `<div class="tv-card">${esc(err.message)}</div>`;
+        }
+      }
+      load();
+      setInterval(load, 8000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.0.0 | cek.html — Halaman Umum Cek Status Obat (Cari Nama, Tanpa Login) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Cek Status Obat — Puskesmas Sanden (v3.0.0)</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="cek-wrap">
+  <div class="cek-box">
+    <div class="cek-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <div>
+          <h1 style="margin:0; font-size:1.3rem;">Cek Status Obat</h1>
+          <div class="muted small">Farmasi UPTD Puskesmas Sanden · <span id="cekToday"></span></div>
+        </div>
+        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">Portal</a>
+      </div>
+      <form id="cekForm" style="display:flex; gap:8px;">
+        <input id="cekInput" type="search" placeholder="Ketik minimal 3 huruf nama pasien..." required autocomplete="off">
+        <button type="submit" class="btn btn-primary" id="cekSubmitBtn">Cari</button>
+      </form>
+      <div class="small muted" style="margin-top:8px;">Demi privasi, nama disensor per kata. Status otomatis diperbarui tiap 15 detik.</div>
+    </div>
+    <div id="cekResults"></div>
+    <div class="cek-card" style="text-align:center;">
+      <div class="small muted" style="margin-bottom:8px;">Ada pertanyaan tentang aturan minum obat?</div>
+      <a class="btn btn-primary btn-sm" href="https://wa.me/6289525652646" target="_blank" rel="noopener">WA Informasi Obat (089525652646)</a>
+    </div>
+    <div class="page-footer">PANTAS v3.0.0 · Layanan Farmasi Paperless</div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      PantasUI.ensureShellContainers();
+      const esc = PantasUI.esc;
+      document.getElementById('cekToday').textContent = PantasUI.todayStr();
+      let timer = null;
+
+      async function doSearch(withBtnLoader) {
+        const q = document.getElementById('cekInput').value.trim();
+        const box = document.getElementById('cekResults');
+        if (q.length < 3) {
+          box.innerHTML = `<div class="cek-card muted small">Ketik minimal 3 huruf nama pasien.</div>`;
+          return;
+        }
+        const run = async () => {
+          const res = await PantasAPI.request('public.searchQueue', { query: q }, { token: '', skipAuthEvent: true });
+          const items = (res.data && res.data.items) || [];
+          if (!items.length) {
+            box.innerHTML = `<div class="cek-card"><strong>Belum ditemukan</strong><p class="muted small" style="margin:6px 0 0;">Pastikan ejaan nama sesuai resep hari ini atau tanyakan ke loket farmasi.</p></div>`;
+            return;
+          }
+          const order = ['ENTRI_ETIKET', 'PENYIAPAN_OBAT', 'MENUNGGU_PANGGILAN', 'SELESAI'];
+          const labels = ['Diterima', 'Entri Etiket', 'Penyiapan', 'Siap/Selesai'];
+          box.innerHTML = items.map(it => {
+            const idx = Math.max(0, order.indexOf(it.status));
+            return `<div class="cek-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <div style="font-size:1.1rem; font-weight:800;">${esc(it.namaSensor)}</div>
+                  <div class="small muted">${esc(it.alamatSingkat || '-')} · ${esc(it.lokasiApotek)} · Daftar ${esc(it.waktuDaftar)}</div>
+                </div>
+                <span class="chip ${it.isPrb ? 'chip-prb' : 'chip-info'}">${esc(it.kategori)}</span>
+              </div>
+              ${it.isPrb ? `<div class="alert-banner warn" style="margin:10px 0 0; font-size:0.8rem;">Mohon kesabarannya, khusus resep PRB membutuhkan waktu verifikasi lebih lama.</div>` : ''}
+              <div class="steps-bar">${labels.map((lb, i) => `<div class="step-item ${i < idx ? 'done' : (i === idx ? 'current' : '')}">${lb}</div>`).join('')}</div>
+            </div>`;
+          }).join('');
+        };
+
+        if (withBtnLoader) await PantasUI.withLoader(document.getElementById('cekSubmitBtn'), 'Mencari...', run);
+        else try { await run(); } catch (_) {}
+      }
+
+      document.getElementById('cekForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (timer) clearInterval(timer);
+        doSearch(true);
+        timer = setInterval(() => doSearch(false), 15000);
+      };
+    })();
+  </script>
+</body>
+</html>

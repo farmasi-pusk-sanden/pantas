@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.0.0 | kop.html — N. Setting KOP Surat Tunggal (ADMIN) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Setting KOP Surat — PANTAS v3.0.0</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>N. Setting KOP Surat &amp; Pejabat Pengesahan</h2>
+      <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
+    </div>
+    <div class="panel" id="kopPanel"><p class="muted">Memuat pengaturan KOP...</p></div>
+  </main>
+  <footer class="page-footer">PANTAS v3.0.0 · Modul Setting KOP Surat</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (async () => {
+      const session = PantasUI.requireLogin(['ADMIN']);
+      if (!session) return;
+      PantasUI.renderTopbar('Setting KOP Surat', session);
+      const esc = PantasUI.esc;
+
+      let kop = {
+        namaInstansi: 'UPTD PUSKESMAS SANDEN',
+        dinasInduk: 'PEMERINTAH KABUPATEN BANTUL — DINAS KESEHATAN',
+        alamat: 'Sanden, Bantul, DI Yogyakarta',
+        waInfoObat: '089525652646',
+        kopImageDataUrl: ''
+      };
+      try { const res = await PantasAPI.request('kop.get', {}); kop = res.data; PantasUI.setKopCache(kop); } catch (err) { PantasUI.toast(err.message, 'err'); }
+
+      let pendingImg = '';
+      let clearFlag = false;
+
+      document.getElementById('kopPanel').innerHTML = `
+        <div class="kop-preview" id="kopPreviewBox">
+          ${kop.kopImageDataUrl ? `<img src="${kop.kopImageDataUrl}" alt="KOP">` : `<div class="muted small">Belum ada gambar KOP diunggah.</div>`}
+        </div>
+        <form id="kopForm">
+          <div class="grid-2">
+            <div class="field"><label>Upload Gambar KOP (auto-kompres WebP/JPEG)</label><input type="file" id="kopFileInput" accept="image/*"></div>
+            <div class="field"><label>WA Informasi Obat (Etiket 60×40mm)</label><input type="text" id="kopWa" value="${esc(kop.waInfoObat || '')}" required></div>
+            <div class="field"><label>Nama Instansi</label><input type="text" id="kopInstansi" value="${esc(kop.namaInstansi || '')}" required></div>
+            <div class="field"><label>Dinas Induk</label><input type="text" id="kopDinas" value="${esc(kop.dinasInduk || '')}"></div>
+          </div>
+          <div class="field"><label>Alamat Lengkap</label><input type="text" id="kopAlamat" value="${esc(kop.alamat || '')}"></div>
+          <div class="row-actions">
+            <button type="submit" class="btn btn-primary" id="btnSaveKop">Simpan Setting KOP</button>
+            <button type="button" class="btn btn-danger" id="btnClearKop">Hapus Gambar KOP</button>
+          </div>
+        </form>`;
+
+      document.getElementById('kopFileInput').onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          pendingImg = await PantasUI.compressImage(f, 1100, 0.82, 'image/webp');
+          clearFlag = false;
+          document.getElementById('kopPreviewBox').innerHTML = `<img src="${pendingImg}" alt="Preview KOP">`;
+          PantasUI.toast('Gambar KOP dikompres & siap disimpan.', 'ok');
+        } catch (err) { PantasUI.toast(err.message, 'err'); }
+      };
+      document.getElementById('btnClearKop').onclick = () => {
+        pendingImg = ''; clearFlag = true;
+        document.getElementById('kopPreviewBox').innerHTML = `<div class="muted small">Gambar KOP akan dihapus saat disimpan.</div>`;
+      };
+      document.getElementById('kopForm').onsubmit = (e) => {
+        e.preventDefault();
+        PantasUI.withLoader(document.getElementById('btnSaveKop'), 'Menyimpan...', async () => {
+          const res = await PantasAPI.enqueueWrite('kop.save', {
+            namaInstansi: document.getElementById('kopInstansi').value.trim(),
+            dinasInduk: document.getElementById('kopDinas').value.trim(),
+            alamat: document.getElementById('kopAlamat').value.trim(),
+            waInfoObat: document.getElementById('kopWa').value.trim(),
+            kopImageDataUrl: pendingImg,
+            clearImage: clearFlag
+          });
+          PantasUI.setKopCache(res.data);
+          PantasUI.toast('Setting KOP berhasil disimpan.', 'ok');
+        });
+      };
+    })();
+  </script>
+</body>
+</html>

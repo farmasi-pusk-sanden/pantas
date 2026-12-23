@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.0.0 | users.html — Manajemen Akun SSO 1 Pintu (ADMIN) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>Akun SSO — PANTAS v3.0.0</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>Manajemen Akun SSO (1 Pintu)</h2>
+      <div class="row-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddUser">+ Tambah Akun</button>
+        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
+      </div>
+    </div>
+    <div class="panel table-wrap" id="usersBox"><p class="muted">Memuat daftar akun...</p></div>
+  </main>
+  <footer class="page-footer">PANTAS v3.0.0 · Manajemen Akun SSO</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN']);
+      if (!session) return;
+      PantasUI.renderTopbar('Akun SSO', session);
+      const esc = PantasUI.esc;
+      let users = [];
+
+      async function loadUsers() {
+        try {
+          const res = await PantasAPI.request('users.list', {});
+          users = res.data || [];
+          document.getElementById('usersBox').innerHTML = `
+            <table>
+              <thead><tr><th>Username</th><th>Nama</th><th>NIP / Institusi</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody>${users.map(u => `
+                <tr><td class="mono">${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.nip || u.institusi || '-')}</td><td><span class="role-pill">${esc(u.role)}</span></td><td>${u.aktif ? 'Aktif' : 'Nonaktif'}</td><td><button type="button" class="btn btn-sm" data-edit="${esc(u.userId)}">Edit</button></td></tr>`).join('')}</tbody>
+            </table>`;
+          document.querySelectorAll('[data-edit]').forEach(b => {
+            b.onclick = () => openModal(users.find(x => x.userId === b.dataset.edit));
+          });
+        } catch (err) {
+          document.getElementById('usersBox').innerHTML = `<p class="muted">${esc(err.message)}</p>`;
+        }
+      }
+
+      function openModal(existing) {
+        const u = existing || { username: '', nama: '', nip: '', role: 'PETUGAS' };
+        PantasUI.showModal(
+          existing ? 'Edit Akun SSO' : 'Tambah Akun SSO',
+          `<div class="field"><label>Username</label><input id="uUsername" value="${esc(u.username)}" ${existing ? 'disabled' : ''}></div>
+           <div class="field"><label>Nama Lengkap</label><input id="uNama" value="${esc(u.nama)}"></div>
+           <div class="grid-2">
+             <div class="field"><label>Role</label><select id="uRole">${['ADMIN','PETUGAS','VIEWER','PKL'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+             <div class="field"><label>NIP</label><input id="uNip" value="${esc(u.nip)}"></div>
+           </div>
+           <div class="field"><label>Password ${existing ? '(kosongkan jika tidak diubah)' : '(min. 6 karakter)'}</label><input id="uPass" type="password"></div>`,
+          async () => {
+            await PantasAPI.enqueueWrite('users.upsert', {
+              userId: existing ? existing.userId : '',
+              username: document.getElementById('uUsername').value.trim(),
+              nama: document.getElementById('uNama').value.trim(),
+              nip: document.getElementById('uNip').value.trim(),
+              role: document.getElementById('uRole').value,
+              password: document.getElementById('uPass').value,
+              aktif: true
+            });
+            PantasUI.toast('Data akun SSO disimpan.', 'ok');
+            await loadUsers();
+          },
+          'Simpan Akun'
+        );
+      }
+
+      document.getElementById('btnAddUser').onclick = () => openModal(null);
+      loadUsers();
+    })();
+  </script>
+</body>
+</html>
