@@ -1,10 +1,10 @@
 /**
- * PANTAS v3.8.0 — Service Worker Multi-Page PWA
+ * PANTAS v3.9.0 — Service Worker Multi-Page PWA
  * - HTML navigation: Network-First (agar pembaruan versi langsung tampil)
  * - Aset statis (CSS/JS/PNG/JSON): Stale-While-Revalidate
  * - Precache tangguh (Promise.allSettled) agar satu aset gagal tidak membatalkan SW
  */
-const CACHE_NAME = 'pantas-multipage-v3.8.0';
+const CACHE_NAME = 'pantas-multipage-v3.9.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -26,11 +26,11 @@ const STATIC_ASSETS = [
   './sop.html',
   './notulen.html',
   './lms.html',
-  './styles.css?v=3.8.0',
-  './config.js?v=3.8.0',
-  './api.js?v=3.8.0',
-  './ui.js?v=3.8.0',
-  './manifest.json?v=3.8.0',
+  './styles.css?v=3.9.0',
+  './config.js?v=3.9.0',
+  './api.js?v=3.9.0',
+  './ui.js?v=3.9.0',
+  './manifest.json?v=3.9.0',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png'

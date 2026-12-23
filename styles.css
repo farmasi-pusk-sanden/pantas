@@ -305,7 +305,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .etiket-page { border: none; }
 }
 
-/* ---- v3.8.0: Multi-Page Version Badge & Print Override ---- */
+/* ---- v3.9.0: Multi-Page Version Badge & Print Override ---- */
 .ver-badge {
   display: inline-block; font-size: 0.68rem; font-weight: 700;
   padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1;
@@ -320,7 +320,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .print-only { display: block !important; }
 }
 
-/* ---- v3.8.0: Polish Tampilan Mobile & Desktop ---- */
+/* ---- v3.9.0: Polish Tampilan Mobile & Desktop ---- */
 .mod-group-tag {
   font-size: 0.7rem; font-weight: 700; color: var(--primary-dark);
   background: var(--surface-alt); border: 1px solid var(--primary-soft);
@@ -350,7 +350,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   th, td { padding: 8px 10px; font-size: 0.82rem; }
 }
 
-/* ---- v3.8.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
+/* ---- v3.9.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
 .mb-hero {
   background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0284c7 100%);
   color: #fff;
@@ -651,7 +651,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .mb-bottom-nav { display: none !important; }
 }
 
-/* ---- v3.8.0: Clean Single-Row Header (Mobile & Desktop) ---- */
+/* ---- v3.9.0: Clean Single-Row Header (Mobile & Desktop) ---- */
 .topbar.topbar-clean {
   flex-wrap: nowrap !important;
   align-items: center;
@@ -718,7 +718,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .topbar-logout-txt { display: none; }
 }
 
-/* ---- v3.8.0: Banner Install Aplikasi PWA ---- */
+/* ---- v3.9.0: Banner Install Aplikasi PWA ---- */
 .pwa-install-banner {
   display: flex;
   align-items: center;
@@ -791,7 +791,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
 }
 .pwa-install-close:hover { background: rgba(15, 118, 110, 0.1); color: var(--text); }
 
-/* ---- v3.8.0: Fixed-Height Stable Header Across All Pages ---- */
+/* ---- v3.9.0: Fixed-Height Stable Header Across All Pages ---- */
 header#pantasTopbar {
   min-height: 58px;
   height: 58px;
@@ -820,7 +820,7 @@ header#pantasTopbar {
   .topbar.topbar-clean { padding: 0 12px !important; }
 }
 
-/* ---- v3.8.0: Cetak Dokumen A4 Normal & Dual KOP (Portrait / Landscape) ---- */
+/* ---- v3.9.0: Cetak Dokumen A4 Normal & Dual KOP (Portrait / Landscape) ---- */
 .doc-kop img {
   width: 100%;
   display: block;
@@ -835,4 +835,44 @@ header#pantasTopbar {
   .f4-doc thead { display: table-header-group; }
   .f4-doc tr { page-break-inside: avoid; page-break-after: auto; }
   .f4-sign { page-break-inside: avoid; }
+}
+
+/* ---- v3.9.0: Full-Width KOP Sejajar Margin Dokumen (Tanpa max-height) ---- */
+.doc-kop,
+.f4-kop {
+  width: 100% !important;
+  margin: 0 0 10px 0 !important;
+  padding: 0 !important;
+  line-height: 0;
+}
+.doc-kop img,
+.doc-kop.is-portrait img,
+.doc-kop.is-landscape img,
+.f4-kop img {
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  max-width: 100% !important;
+  object-fit: initial !important;
+  display: block !important;
+  margin: 0 !important;
+}
+@media print {
+  .print-only,
+  #printArea,
+  .f4-doc {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .doc-kop,
+  .doc-kop img,
+  .f4-kop,
+  .f4-kop img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+  }
 }
