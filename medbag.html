@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.7.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
+<!-- PANTAS v3.8.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>MedBag Control — PANTAS v3.7.0</title>
-  <link rel="stylesheet" href="./styles.css?v=3.7.0">
+  <title>MedBag Control — PANTAS v3.8.0</title>
+  <link rel="stylesheet" href="./styles.css?v=3.8.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -14,7 +14,7 @@
     <div class="section-head">
       <h2>MedBag Control</h2>
       <div class="row-actions">
-        <button type="button" class="btn btn-sm btn-primary" id="btnPrintMedbag">Cetak Laporan A4</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnPrintMedbag">Cetak Laporan F4</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnAddItem">+ Tambah Item Tas</button>
         <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
       </div>
@@ -27,11 +27,11 @@
     </div>
     <div id="medbagBody"><div class="panel muted">Memuat data MedBag Control...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v3.7.0 · MedBag Control</footer>
+  <footer class="page-footer">PANTAS v3.8.0 · MedBag Control</footer>
 
-  <script src="./config.js?v=3.7.0"></script>
-  <script src="./api.js?v=3.7.0"></script>
-  <script src="./ui.js?v=3.7.0"></script>
+  <script src="./config.js?v=3.8.0"></script>
+  <script src="./api.js?v=3.8.0"></script>
+  <script src="./ui.js?v=3.8.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -170,7 +170,7 @@
           const res = await PantasAPI.request('medbag.overview', {});
           const items = (res.data && res.data.items) || [];
           const rows = items.map((it, i) => `<tr><td style="text-align:center;">${i+1}</td><td>${esc(it.TAS_NAMA || it.tasNama || it.TAS_ID || it.tasId || '-')}</td><td>${esc(it.NAMA_ITEM || it.namaItem || '-')}</td><td style="text-align:center;">${esc(it.QTY || it.qty || 0)}</td><td>${esc(it.TGL_ED || it.tglEd || '-')}</td><td>${esc(it.STATUS_LABEL || it.statusLabel || it.STATUS_COLOR || it.statusColor || '-')}</td></tr>`).join('');
-          PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'portrait')}<div class="f4-title">Laporan Ceklis &amp; Status ED MedBag Control</div><table><thead><tr><th>No</th><th>Tas Medis</th><th>Nama Obat / BMHP</th><th>Qty</th><th>Tgl ED</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="6" style="text-align:center;">Belum ada item MedBag.</td></tr>'}</tbody></table><div class="f4-sign"><div><div>Sanden, ${PantasUI.todayStr()}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'A4 portrait');
+          PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'portrait')}<div class="f4-title">Laporan Ceklis &amp; Status ED MedBag Control</div><table><thead><tr><th>No</th><th>Tas Medis</th><th>Nama Obat / BMHP</th><th>Qty</th><th>Tgl ED</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="6" style="text-align:center;">Belum ada item MedBag.</td></tr>'}</tbody></table><div class="f4-sign"><div><div>Sanden, ${PantasUI.todayStr()}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'F4 portrait');
         });
       }
     })();

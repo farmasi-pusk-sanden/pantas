@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.7.0 | index.html — Gerbang SSO & Dashboard Modern (15 Modul Aktif) -->
+<!-- PANTAS v3.8.0 | index.html — Gerbang SSO & Dashboard Modern (15 Modul Aktif) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v3.7.0 — Portal Farmasi Puskesmas Sanden</title>
-  <link rel="manifest" href="./manifest.json?v=3.7.0">
+  <title>PANTAS v3.8.0 — Portal Farmasi Puskesmas Sanden</title>
+  <link rel="manifest" href="./manifest.json?v=3.8.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=3.7.0">
+  <link rel="stylesheet" href="./styles.css?v=3.8.0">
 </head>
 <body class="has-bottom-nav">
   <!-- LOGIN SSO SATU PINTU -->
@@ -21,7 +21,7 @@
           <rect x="4" y="4" width="16" height="16" rx="5"/>
         </svg>
       </div>
-      <h1>PANTAS <span class="ver-badge">v3.7.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v3.8.0</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <div id="pwaBannerAuth"></div>
       <form id="loginForm">
@@ -50,7 +50,7 @@
     <header id="pantasTopbar"></header>
     <div class="container" style="padding-bottom:0;"><div id="pwaBannerDash"></div></div>
     <main class="container" id="dashContent"></main>
-    <footer class="page-footer">PANTAS Multi-Page PWA <strong id="footVer">v3.7.0</strong> · 15 Modul Aktif · UPTD Puskesmas Sanden</footer>
+    <footer class="page-footer">PANTAS Multi-Page PWA <strong id="footVer">v3.8.0</strong> · UPTD Puskesmas Sanden</footer>
 
     <!-- STICKY MOBILE BOTTOM NAVIGATION -->
     <nav class="mb-bottom-nav no-print" id="mbBottomNav" aria-label="Navigasi utama">
@@ -77,9 +77,9 @@
     </nav>
   </div>
 
-  <script src="./config.js?v=3.7.0"></script>
-  <script src="./api.js?v=3.7.0"></script>
-  <script src="./ui.js?v=3.7.0"></script>
+  <script src="./config.js?v=3.8.0"></script>
+  <script src="./api.js?v=3.8.0"></script>
+  <script src="./ui.js?v=3.8.0"></script>
   <script>
     (() => {
       const PAGE_MAP = {
@@ -198,12 +198,11 @@
 
         const groupsHtml = Object.keys(grouped).map(gName => {
           const items = grouped[gName];
-          const activeCount = items.filter(m => Boolean(PAGE_MAP[m.id])).length;
           return `
             <section class="mb-group-card">
               <div class="mb-group-head">
                 <h2 class="mb-group-title">${esc(gName)}</h2>
-                <span class="mb-group-count">${activeCount}/${items.length} aktif</span>
+                
               </div>
               <div class="mb-icon-grid">
                 ${items.map(m => {
@@ -213,7 +212,7 @@
                   return `<a class="mb-item" href="${target || '#'}" title="${esc(m.title)} — ${esc(m.desc)}">
                     <div class="mb-icon-box ${ic.cls}">
                       <svg class="ic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">${ic.svg}</svg>
-                      <span class="mb-dot" title="Modul aktif"></span>
+                      
                     </div>
                     <span class="mb-label">${esc(lbl)}</span>
                   </a>`;
@@ -234,46 +233,29 @@
                 <span style="font-size:0.7rem; font-weight:700; opacity:0.92; background:rgba(0,0,0,0.18); padding:2px 8px; border-radius:999px;">Frontend ${esc(ver)}</span>
               </div>
             </div>
-            <div class="mb-hero-stats" id="heroStats">
+            ${session.user.role === "PKL" ? "" : `<div class="mb-hero-stats" id="heroStats">
               <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.antrianMenunggu)}</div><div class="mb-stat-lbl">Antrian</div></div>
               <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.psikoBelumKembali)}</div><div class="mb-stat-lbl">Kunci Psiko</div></div>
               <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.tasDipinjam)}</div><div class="mb-stat-lbl">MedBag</div></div>
               <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.suhuAlertHariIni)}</div><div class="mb-stat-lbl">Alert Suhu</div></div>
               <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.ranapAktif)}</div><div class="mb-stat-lbl">Ranap</div></div>
               <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.totalMasterObat)}</div><div class="mb-stat-lbl">Master Obat</div></div>
-            </div>
+            </div>`}
           </section>
 
-          <div class="mb-quick-bar">
-            <a class="mb-quick-pill" href="./cek.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              Cek Obat Publik
-            </a>
-            <a class="mb-quick-pill" href="./tv.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
-              TV Antrian
-            </a>
-            <a class="mb-quick-pill" href="./formularium.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
-              Formularium
-            </a>
-            <a class="mb-quick-pill" href="./sop.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
-              SOP Farmasi
-            </a>
-            <a class="mb-quick-pill" href="./notulen.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/></svg>
-              Notulen
-            </a>
-            <a class="mb-quick-pill" href="./lms.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5Z"/></svg>
-              LMS PKL
-            </a>
-            ${session.user.role === 'ADMIN' ? `<a class="mb-quick-pill" href="./users.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              Kelola Akun
-            </a>` : ''}
-          </div>
+          ${(() => {
+            const role = session.user.role;
+            const pills = [
+              { href: './cek.html', lbl: 'Cek Obat Publik', show: true, svg: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>' },
+              { href: './tv.html', lbl: 'TV Antrian', show: role !== 'PKL', svg: '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>' },
+              { href: './antrian.html', lbl: 'Antrian', show: role === 'ADMIN' || role === 'PETUGAS', svg: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/>' },
+              { href: './formularium.html', lbl: 'Formularium', show: true, svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>' },
+              { href: './sop.html', lbl: 'SOP Farmasi', show: true, svg: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>' },
+              { href: './lms.html', lbl: 'LMS PKL', show: role === 'PKL' || role === 'ADMIN' || role === 'PETUGAS', svg: '<path d="m2 9 10-5 10 5-10 5Z"/>' },
+              { href: './users.html', lbl: 'Kelola Akun', show: role === 'ADMIN', svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' }
+            ].filter(p => p.show);
+            return `<div class="mb-quick-bar">${pills.map(p => `<a class="mb-quick-pill" href="${p.href}"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p.svg}</svg>${p.lbl}</a>`).join('')}</div>`;
+          })()}
 
           ${groupsHtml}`;
 

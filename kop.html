@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.7.0 | kop.html — Setting KOP Surat Ganda (Portrait & Landscape) -->
+<!-- PANTAS v3.8.0 | kop.html — Setting KOP Surat Ganda (Portrait & Landscape) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Setting KOP Surat — PANTAS v3.7.0</title>
-  <link rel="manifest" href="./manifest.json?v=3.7.0">
+  <title>Setting KOP Surat — PANTAS v3.8.0</title>
+  <link rel="manifest" href="./manifest.json?v=3.8.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=3.7.0">
+  <link rel="stylesheet" href="./styles.css?v=3.8.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -19,11 +19,11 @@
     </div>
     <div class="panel" id="kopPanel"><p class="muted">Memuat pengaturan KOP...</p></div>
   </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v3.7.0 · Setting KOP Surat · UPTD Puskesmas Sanden</footer>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.8.0 · Setting KOP Surat · UPTD Puskesmas Sanden</footer>
 
-  <script src="./config.js?v=3.7.0"></script>
-  <script src="./api.js?v=3.7.0"></script>
-  <script src="./ui.js?v=3.7.0"></script>
+  <script src="./config.js?v=3.8.0"></script>
+  <script src="./api.js?v=3.8.0"></script>
+  <script src="./ui.js?v=3.8.0"></script>
   <script>
     (async () => {
       const session = PantasUI.requireLogin(['ADMIN']);
@@ -56,13 +56,13 @@
       document.getElementById('kopPanel').innerHTML = `
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
-            <label>Preview KOP Portrait (Dokumen A4 Tegak)</label>
+            <label>Preview KOP Portrait (Dokumen F4 Portrait)</label>
             <div class="kop-preview" id="kopPrevPort" style="margin-top:4px;">
               ${kop.kopImageDataUrl ? `<img src="${kop.kopImageDataUrl}" alt="KOP Portrait">` : `<div class="muted small">Belum ada KOP Portrait.</div>`}
             </div>
           </div>
           <div>
-            <label>Preview KOP Landscape (Dokumen A4 Mendatar)</label>
+            <label>Preview KOP Landscape (Dokumen F4 Landscape)</label>
             <div class="kop-preview" id="kopPrevLand" style="margin-top:4px;">
               ${kop.kopLandscapeDataUrl ? `<img src="${kop.kopLandscapeDataUrl}" alt="KOP Landscape">` : `<div class="muted small">Belum diunggah (otomatis pakai KOP Portrait).</div>`}
             </div>
@@ -71,11 +71,11 @@
         <form id="kopForm">
           <div class="grid-2">
             <div class="field">
-              <label for="kopFilePort">Upload KOP Portrait (A4 Tegak)</label>
+              <label for="kopFilePort">Upload KOP Portrait (F4 Portrait)</label>
               <input type="file" id="kopFilePort" accept="image/*">
             </div>
             <div class="field">
-              <label for="kopFileLand">Upload KOP Landscape (A4 Mendatar — opsional)</label>
+              <label for="kopFileLand">Upload KOP Landscape (F4 Landscape — opsional)</label>
               <input type="file" id="kopFileLand" accept="image/*">
             </div>
             <div class="field"><label for="kopWa">WA Informasi Obat (Etiket 60×40mm)</label><input type="text" id="kopWa" value="${esc(kop.waInfoObat || '')}" required></div>

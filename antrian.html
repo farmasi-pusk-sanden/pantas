@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.7.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis & Laporan F4 -->
+<!-- PANTAS v3.8.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis & Laporan F4 -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Antrian Farmasi — PANTAS v3.7.0</title>
-  <link rel="stylesheet" href="./styles.css?v=3.7.0">
+  <title>Antrian Farmasi — PANTAS v3.8.0</title>
+  <link rel="stylesheet" href="./styles.css?v=3.8.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -28,11 +28,11 @@
     </div>
     <div id="antBody"><div class="panel muted">Memuat data antrian...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v3.7.0 · Modul Antrian Farmasi</footer>
+  <footer class="page-footer">PANTAS v3.8.0 · Modul Antrian Farmasi</footer>
 
-  <script src="./config.js?v=3.7.0"></script>
-  <script src="./api.js?v=3.7.0"></script>
-  <script src="./ui.js?v=3.7.0"></script>
+  <script src="./config.js?v=3.8.0"></script>
+  <script src="./api.js?v=3.8.0"></script>
+  <script src="./ui.js?v=3.8.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -279,7 +279,7 @@
           const tbl = (jenis === 'BULANAN' || jenis === 'WAKTU_TUNGGU' || jenis === 'PSIKO')
             ? `<table><thead><tr><th>No</th><th>Tanggal</th><th>Pasien</th><th>Lokasi</th><th>Kategori</th><th>Jenis</th><th>Tunggu (mnt)</th></tr></thead><tbody>${(jenis === 'PSIKO' ? d.psikoList : d.antrian).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.tanggal)}</td><td>${esc(r.namaPasien)}</td><td>${esc(r.lokasiApotek)}</td><td>${esc(r.kategori)}</td><td>${esc(r.jenisResep)}</td><td>${esc(r.waktuTungguMenit)}</td></tr>`).join('') || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody></table>`
             : `<table><thead><tr><th>No</th><th>Tanggal</th><th>Jenis</th><th>Pasien</th><th>Uraian</th><th>Petugas</th></tr></thead><tbody>${d.klinis.filter(k => (jenis === 'KASUS' ? ['KNC','KPC','KTC','KTD'] : [jenis]).includes(k.jenisLayanan)).map((k, i) => `<tr><td>${i + 1}</td><td>${esc(k.tanggal)}</td><td>${esc(k.jenisLayanan)}</td><td>${esc(k.namaPasien)}</td><td>${esc((k.detail && k.detail.uraian) || '-')}</td><td>${esc(k.petugas)}</td></tr>`).join('') || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody></table>`;
-          PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">${PantasUI.buildKopHeaderHtml(kop)}<div class="f4-title">LAPORAN ${esc(jenis.replace('_', ' '))} — ${esc(d.bulan)}</div>${tbl}<div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div></div>`, 'A4 portrait');
+          PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">${PantasUI.buildKopHeaderHtml(kop)}<div class="f4-title">LAPORAN ${esc(jenis.replace('_', ' '))} — ${esc(d.bulan)}</div>${tbl}<div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div></div>`, 'F4 portrait');
         });
       }
 
