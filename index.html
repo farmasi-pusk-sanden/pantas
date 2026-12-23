@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.4.0 | index.html — Gerbang SSO & Dashboard Modern (15 Modul Aktif) -->
+<!-- PANTAS v3.4.1 | index.html — Gerbang SSO & Dashboard Modern (15 Modul Aktif) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v3.4.0 — Portal Farmasi Puskesmas Sanden</title>
+  <title>PANTAS v3.4.1 — Portal Farmasi Puskesmas Sanden</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -19,7 +19,7 @@
           <rect x="4" y="4" width="16" height="16" rx="5"/>
         </svg>
       </div>
-      <h1>PANTAS <span class="ver-badge">v3.4.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v3.4.1</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <form id="loginForm">
         <div class="field">
@@ -46,7 +46,7 @@
   <div id="viewDash" class="hidden">
     <header id="pantasTopbar"></header>
     <main class="container" id="dashContent"></main>
-    <footer class="page-footer">PANTAS Multi-Page PWA <strong id="footVer">v3.4.0</strong> · 15 Modul Aktif · UPTD Puskesmas Sanden</footer>
+    <footer class="page-footer">PANTAS Multi-Page PWA <strong id="footVer">v3.4.1</strong> · 15 Modul Aktif · UPTD Puskesmas Sanden</footer>
 
     <!-- STICKY MOBILE BOTTOM NAVIGATION -->
     <nav class="mb-bottom-nav no-print" id="mbBottomNav" aria-label="Navigasi utama">
@@ -80,6 +80,7 @@
     (() => {
       const PAGE_MAP = {
         kop: './kop.html',
+        users: './users.html',
         antrian: './antrian.html',
         psychokey: './psychokey.html',
         suhu: './suhu.html',
@@ -111,7 +112,8 @@
         sop: 'SOP Farmasi',
         lms: 'LMS PKL',
         klaim: 'Klaim BPJS',
-        kop: 'Setting KOP'
+        kop: 'Setting KOP',
+        users: 'Kelola Akun'
       };
 
       const ICON_MAP = {
@@ -129,6 +131,7 @@
         sop:         { cls: 'ic-teal',    svg: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 12h6M9 16h6"/>' },
         lms:         { cls: 'ic-violet',  svg: '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/>' },
         klaim:       { cls: 'ic-violet',  svg: '<path d="M4 4h16v16l-3-2-3 2-2-2-2 2-3-2-3 2Z"/><path d="M8 9h8M8 13h5"/>' },
+        users:       { cls: 'ic-sky',     svg: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>' },
         kop:         { cls: 'ic-emerald', svg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>' }
       };
 
@@ -177,6 +180,17 @@
           if (!grouped[m.group]) grouped[m.group] = [];
           grouped[m.group].push(m);
         });
+        if (session.user.role === 'ADMIN') {
+          if (!grouped['Administrasi']) grouped['Administrasi'] = [];
+          if (!grouped['Administrasi'].some(m => m.id === 'users')) {
+            grouped['Administrasi'].push({
+              id: 'users',
+              group: 'Administrasi',
+              title: 'Kelola Akun',
+              desc: 'Manajemen user SSO, reset password & peran akses'
+            });
+          }
+        }
 
         const groupsHtml = Object.keys(grouped).map(gName => {
           const items = grouped[gName];

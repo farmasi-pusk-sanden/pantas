@@ -1,5 +1,5 @@
 /**
- * PANTAS v3.4.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v3.4.1 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.4.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.4.1';
 
   let _kopCache = null;
 
@@ -135,22 +135,25 @@ window.PantasUI = (() => {
   function renderTopbar(pageTitle, session) {
     const header = document.getElementById('pantasTopbar');
     if (!header || !session) return;
-    const u = session.user;
-    header.className = 'topbar no-print';
+    const p = location.pathname.toLowerCase();
+    const isHome = p.endsWith('/') || p.endsWith('/index.html') || p === '';
+    header.className = 'topbar topbar-clean no-print';
     header.innerHTML = `
       <div class="topbar-left">
-        <a href="./index.html" class="topbar-logo" style="text-decoration:none;">P</a>
-        <div>
+        ${isHome
+          ? `<a href="./index.html" class="topbar-logo" style="text-decoration:none;" aria-label="PANTAS">P</a>`
+          : `<a href="./index.html" class="topbar-back" aria-label="Kembali ke menu utama" title="Kembali ke menu">
+               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+             </a>`}
+        <div class="topbar-title-wrap">
           <div class="topbar-title">${esc(pageTitle || 'PANTAS Farmasi')} <span class="ver-badge">${esc(version())}</span></div>
-          <div class="topbar-sub">${esc(u.nama || u.username)}</div>
         </div>
       </div>
       <div class="topbar-right">
-        <span class="role-pill">${esc(u.role)}</span>
-        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">Menu</a>
-        ${u.role === 'ADMIN' ? `<a href="./kop.html" class="btn btn-sm" style="text-decoration:none;">KOP</a>` : ''}
-        ${u.role === 'ADMIN' ? `<a href="./users.html" class="btn btn-sm" style="text-decoration:none;">Akun</a>` : ''}
-        <button type="button" class="btn btn-sm btn-danger" id="btnGlobalLogout">Keluar</button>
+        <button type="button" class="topbar-logout-btn" id="btnGlobalLogout" title="Keluar dari akun" aria-label="Keluar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="topbar-logout-txt">Keluar</span>
+        </button>
       </div>`;
     document.getElementById('btnGlobalLogout').onclick = () => {
       showModal('Keluar dari PANTAS?', '<p class="muted small">Sesi Anda di perangkat ini akan diakhiri.</p>', async () => {
