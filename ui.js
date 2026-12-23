@@ -1,5 +1,5 @@
 /**
- * PANTAS v4.2.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v4.3.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.2.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.3.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4.2.0', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=4.3.0', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -176,11 +176,25 @@ window.PantasUI = (() => {
   }
 
   /* ---- Helper KOP & Cetak F4 / Etiket 60x40mm ---- */
-  async function ensureKop() {
-    if (_kopCache) return _kopCache;
+  function clearKopCache() {
+    _kopCache = null;
+    try { if (window.PantasAPI && PantasAPI.invalidateCache) PantasAPI.invalidateCache('kop_global'); } catch (_) {}
+  }
+
+  async function ensureKop(force) {
+    if (!force && _kopCache) return _kopCache;
+    const KOP_TTL = 12 * 60 * 60 * 1000; // 12 jam — hemat kuota GAS
+    if (!force && window.PantasAPI && PantasAPI.getLocalCache) {
+      const local = PantasAPI.getLocalCache('kop_global', KOP_TTL);
+      if (local) {
+        _kopCache = local;
+        return _kopCache;
+      }
+    }
     try {
       const res = await PantasAPI.request('kop.get', {});
       _kopCache = res.data;
+      try { if (window.PantasAPI && PantasAPI.setLocalCache) PantasAPI.setLocalCache('kop_global', _kopCache); } catch (_) {}
       return _kopCache;
     } catch (_) {
       return {
@@ -237,7 +251,15 @@ window.PantasUI = (() => {
     }
     document.head.appendChild(st);
     document.getElementById('printArea').innerHTML = html;
-    setTimeout(() => window.print(), 120);
+    const imgs = Array.from(pa.querySelectorAll('img'));
+    const waitImgs = imgs.map((img) => {
+      if (img.complete) return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+      return new Promise((res) => { img.onload = img.onerror = () => res(); });
+    });
+    Promise.race([
+      Promise.all(waitImgs),
+      new Promise((res) => setTimeout(res, 1200))
+    ]).then(() => { setTimeout(() => { window.print(); }, 60); });
   }
 
   function compressImage(file, maxW, quality, mimePref) {
@@ -269,7 +291,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v4.2.0) ---- */
+  /* ---- PWA Install Manager (v4.3.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -356,7 +378,7 @@ window.PantasUI = (() => {
 
 
 
-  /* ---- Custom-Themed Dropdown Enhancer (v4.2.0) ---- */
+  /* ---- Custom-Themed Dropdown Enhancer (v4.3.0) ---- */
   let _openSelMenu = null;
   let _openSelWrap = null;
 
@@ -478,10 +500,39 @@ window.PantasUI = (() => {
     else setTimeout(bootSelects, 0);
   }
 
+
+  function renderPager(el, opts) {
+    if (!el) return;
+    const total = Math.max(0, Number(opts.total) || 0);
+    const pageSize = Math.max(1, Number(opts.pageSize) || 25);
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(pages, Math.max(1, Number(opts.page) || 1));
+    if (total <= pageSize) {
+      el.innerHTML = total ? `<div class="small muted">Menampilkan ${total} data</div>` : '';
+      return;
+    }
+    const start = (page - 1) * pageSize + 1;
+    const end = Math.min(total, page * pageSize);
+    el.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;">
+      <span class="small muted">${start}–${end} dari ${total} data</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn btn-sm" data-pg="${page - 1}" ${page <= 1 ? 'disabled' : ''}>‹ Prev</button>
+        <span class="small"><strong>${page}</strong> / ${pages}</span>
+        <button type="button" class="btn btn-sm" data-pg="${page + 1}" ${page >= pages ? 'disabled' : ''}>Next ›</button>
+      </div>
+    </div>`;
+    el.querySelectorAll('[data-pg]').forEach((b) => {
+      b.onclick = () => {
+        const next = Number(b.dataset.pg);
+        if (next >= 1 && next <= pages && typeof opts.onPage === 'function') opts.onPage(next);
+      };
+    });
+  }
+
   return {
     esc, todayStr, thisMonth, fmtTime, fmtDateTime, version,
     ensureShellContainers, toast, showModal, closeModal, withLoader,
-    requireLogin, renderTopbar, ensureKop, setKopCache: (k) => { _kopCache = k; },
+    requireLogin, renderTopbar, ensureKop, clearKopCache, renderPager, setKopCache: (k) => { _kopCache = k; },
     buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner, initCustomSelects
   };
 })();

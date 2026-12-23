@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.2.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
+<!-- PANTAS v4.3.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Antrian Farmasi — PANTAS v4.2.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.2.0">
+  <title>Antrian Farmasi — PANTAS v4.3.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.3.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -18,24 +18,25 @@
     <div class="tabs" id="antTabs">
       <button type="button" class="tab-btn active" data-t="queue">Antrian</button>
       <button type="button" class="tab-btn" data-t="etiket">Etiket</button>
+      <button type="button" class="tab-btn" data-t="penyerahan">Penyerahan</button>
       <button type="button" class="tab-btn" data-t="obat">Master Obat</button>
       <button type="button" class="tab-btn" data-t="klinis">Klinis</button>
       <button type="button" class="tab-btn" data-t="laporan">Laporan</button>
     </div>
     <div id="antBody"><div class="panel muted">Memuat data antrian...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v4.2.0 · Modul Antrian Farmasi</footer>
+  <footer class="page-footer">PANTAS v4.3.0 · Modul Antrian Farmasi</footer>
 
-  <script src="./config.js?v=4.2.0"></script>
-  <script src="./api.js?v=4.2.0"></script>
-  <script src="./ui.js?v=4.2.0"></script>
+  <script src="./config.js?v=4.3.0"></script>
+  <script src="./api.js?v=4.3.0"></script>
+  <script src="./ui.js?v=4.3.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
       PantasUI.renderTopbar('Antrian Farmasi', session);
       const esc = PantasUI.esc;
-      const st = { tab: 'queue', rows: [], masterObat: [], selected: null, klinis: [], laporan: null, bulan: PantasUI.thisMonth(), klFilter: 'ALL' };
+      const st = { tab: 'queue', rows: [], masterObat: [], selected: null, klinis: [], laporan: null, bulan: PantasUI.thisMonth(), klFilter: 'ALL', obatQuery: '', obatPage: 1 };
 
       const STATUS_LABEL = {
         ENTRI_ETIKET: 'Sedang Disiapkan',
@@ -74,6 +75,7 @@
         const body = document.getElementById('antBody');
         if (t === 'queue') drawQueue(body);
         else if (t === 'etiket') await drawEtiket(body);
+        else if (t === 'penyerahan') drawPenyerahan(body);
         else if (t === 'obat') drawObat(body);
         else if (t === 'klinis') await drawKlinis(body);
         else if (t === 'laporan') drawLaporan(body);
@@ -140,6 +142,7 @@
               alamat: document.getElementById('qAlamat').value.trim()
             });
             st.rows.push(res.data);
+            PantasAPI.invalidateCache('antrian_');
             PantasUI.toast(`Antrian ${res.data.noUrut} (${res.data.namaPasien}) ditambahkan.`, 'ok');
             drawQueue(body);
           });
@@ -206,17 +209,7 @@
               <button type="button" class="btn btn-primary" id="btnSaveEtk">Simpan &amp; Cetak 60×40</button>
             </div>
           </div>
-          <div class="panel">
-            <h3 style="margin:0 0 10px; font-size:1rem;">Penyerahan Obat</h3>
-            <div class="grid-2" style="align-items:center; margin-bottom:10px;">
-              <div class="field" style="margin:0;"><label>Jenis Resep</label><select id="hJenis"><option value="NON_RACIKAN" ${sel.jenisResep !== 'RACIKAN' ? 'selected' : ''}>Non-Racikan</option><option value="RACIKAN" ${sel.jenisResep === 'RACIKAN' ? 'selected' : ''}>Racikan</option></select></div>
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:14px;"><input type="checkbox" id="hPsiko" style="width:auto;" ${sel.isPsikoOot ? 'checked' : ''}><span>Resep Psikotropika / OOT</span></label>
-            </div>
-            <div class="btn-pair" style="margin-bottom:0;">
-              <button type="button" class="btn btn-primary" id="btnSelesai">Selesai &amp; Panggil</button>
-              <button type="button" class="btn" id="btnRevisi">Tandai Revisi</button>
-            </div>
-          </div>
+
           ${hist.history.length ? `<div class="panel"><h3 style="margin:0 0 6px; font-size:0.95rem;">Riwayat Entri</h3><div class="small muted">${hist.history.map(h => `Rev ${h.revNo} (${PantasUI.fmtDateTime(h.waktuSimpan)}): <strong>${esc(h.namaObat)}</strong> ${esc(h.jumlah)} — ${esc(h.aturanMinum)}`).join('<br>')}</div></div>` : ''}`;
 
         const bindRow = (itemEl) => {
@@ -245,6 +238,7 @@
           sel.status = 'MENUNGGU_PANGGILAN';
           const kop = await PantasUI.ensureKop();
           const wa = kop.waInfoObat || '089525652646';
+          PantasUI.toast('Etiket disimpan. Lanjutkan panggilan di tab Penyerahan.', 'ok');
           PantasUI.printHtml(items.map(it => `<div class="etiket-page">
             <div class="etiket-kop"><strong>PUSKESMAS SANDEN</strong><span>WA Informasi Obat: ${esc(wa)}</span></div>
             <div class="etiket-meta"><span><strong>${esc(sel.namaPasien)}</strong></span><span>${esc(sel.tanggal)}</span></div>
@@ -253,41 +247,241 @@
             <div class="etiket-foot"><div>${esc(it.aturanPakai || '')} ${it.keterangan ? '· ' + esc(it.keterangan) : ''}</div><div>ED: ${esc(it.tglEd || '-')}</div></div>
           </div>`).join(''), '60mm 40mm');
         });
-        document.getElementById('btnSelesai').onclick = () => PantasUI.withLoader(document.getElementById('btnSelesai'), 'Memproses...', async () => {
-          const res = await PantasAPI.enqueueWrite('antrian.updateStatus', { id: sel.id, tanggal: sel.tanggal, status: 'SELESAI', jenisResep: document.getElementById('hJenis').value, isPsikoOot: document.getElementById('hPsiko').checked });
-          const idx = st.rows.findIndex(x => x.id === sel.id); if (idx !== -1) st.rows[idx] = res.data;
-          st.selected = null;
-          PantasUI.toast('Pasien selesai & otomatis hilang dari dropdown Etiket & TV Induk.', 'ok');
-          drawEtiket(body);
+
+      }
+
+      /* ===================== TAB PENYERAHAN OBAT (MENU TERSENDIRI) ===================== */
+      function drawPenyerahan(body) {
+        const siap = st.rows.filter(r => r.status !== 'SELESAI');
+        const selesai = st.rows.filter(r => r.status === 'SELESAI');
+
+        const cardHtml = (r, isDone) => {
+          const prb = isPrbRow(r);
+          return `<div class="panel ${prb ? 'row-prb' : ''}" data-pcard="${esc(r.id)}" style="margin-bottom:10px; ${prb ? 'background:#fffbeb; border-color:#fcd34d;' : ''}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+              <div>
+                <div style="font-size:1.05rem; font-weight:800;">${esc(r.noUrut)} — ${esc(r.namaPasien)}</div>
+                <div class="small muted">${esc(r.alamat || '-')} · ${r.lokasiApotek === 'APOTEK_INFEKSIUS' ? 'Infeksius' : 'Induk'}</div>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                <span class="chip ${prb ? 'chip-prb' : 'chip-info'}">${esc(r.kategori)}</span>
+                <span class="chip ${isDone ? 'chip-ok' : (r.status === 'REVISI' ? 'chip-danger' : 'chip-warn')}">${esc(fmtStatus(r.status))}</span>
+              </div>
+            </div>
+            ${!isDone ? `
+              <div class="grid-2" style="align-items:center; margin-bottom:8px;">
+                <div class="field" style="margin:0;"><label>Jenis Resep</label><select class="p-jenis"><option value="NON_RACIKAN" ${r.jenisResep !== 'RACIKAN' ? 'selected' : ''}>Non-Racikan</option><option value="RACIKAN" ${r.jenisResep === 'RACIKAN' ? 'selected' : ''}>Racikan</option></select></div>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-top:14px;"><input type="checkbox" class="p-psiko" style="width:auto;" ${r.isPsikoOot ? 'checked' : ''}><span>Psikotropika / OOT</span></label>
+              </div>
+              <div class="field p-dx-wrap" style="margin-bottom:10px; ${r.isPsikoOot ? '' : 'display:none;'}">
+                <label>Diagnosa <span class="small muted">(untuk Laporan Psikotropika/OOT)</span></label>
+                <input class="p-dx" value="${esc(r.diagnosa || '')}" placeholder="Contoh: Ansietas, Insomnia">
+              </div>
+              <div class="btn-pair" style="margin-bottom:0;">
+                <button type="button" class="btn btn-primary btn-sm p-selesai">Selesai &amp; Panggil</button>
+                <button type="button" class="btn btn-sm p-revisi">Revisi Etiket</button>
+              </div>
+            ` : `
+              <div class="small muted" style="margin-bottom:8px;">
+                ${r.isPsikoOot ? `<span class="chip chip-danger" style="margin-right:4px;">Psiko/OOT</span>` : ''}
+                Jenis: <strong>${esc(r.jenisResep || 'NON_RACIKAN')}</strong>${r.diagnosa ? ` · Dx: ${esc(r.diagnosa)}` : ''}${r.waktuTungguMenit !== '' ? ` · Tunggu ${esc(r.waktuTungguMenit)} mnt` : ''}
+              </div>
+              <button type="button" class="btn btn-sm p-revisi" style="width:100%;">Kembalikan ke Revisi (Munculkan di Etiket)</button>
+            `}
+          </div>`;
+        };
+
+        body.innerHTML = `
+          <div class="btn-pair" style="margin-bottom:10px;">
+            <div class="kpi-card" style="padding:10px 12px;"><div class="kpi-label">Menunggu Penyerahan</div><div class="kpi-value" style="font-size:1.35rem;">${siap.length}</div></div>
+            <div class="kpi-card ok" style="padding:10px 12px;"><div class="kpi-label">Sudah Selesai</div><div class="kpi-value" style="font-size:1.35rem;">${selesai.length}</div></div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <button type="button" class="btn btn-sm" id="btnRefreshPeny" style="width:100%;">Refresh Daftar Penyerahan</button>
+          </div>
+          <h3 style="margin:6px 0 8px; font-size:0.95rem;">Antrian Aktif / Siap Diserahkan (${siap.length})</h3>
+          ${siap.length ? siap.map(r => cardHtml(r, false)).join('') : '<div class="panel muted">Semua pasien sudah selesai diserahkan.</div>'}
+          <h3 style="margin:14px 0 8px; font-size:0.95rem;">Sudah Dipanggil &amp; Selesai (${selesai.length})</h3>
+          ${selesai.length ? selesai.map(r => cardHtml(r, true)).join('') : '<div class="panel muted">Belum ada pasien selesai hari ini.</div>'}
+        `;
+
+        document.getElementById('btnRefreshPeny').onclick = () => PantasUI.withLoader(document.getElementById('btnRefreshPeny'), 'Memuat...', async () => {
+          const res = await PantasAPI.request('antrian.list', { tanggal: PantasUI.todayStr() });
+          st.rows = res.data || [];
+          drawPenyerahan(body);
         });
-        document.getElementById('btnRevisi').onclick = () => PantasUI.withLoader(document.getElementById('btnRevisi'), 'Mengubah...', async () => {
-          const res = await PantasAPI.enqueueWrite('antrian.updateStatus', { id: sel.id, tanggal: sel.tanggal, status: 'REVISI' });
-          const idx = st.rows.findIndex(x => x.id === sel.id); if (idx !== -1) st.rows[idx] = res.data;
-          st.selected = res.data;
-          PantasUI.toast('Status diubah ke Revisi Etiket (tampil kembali di dropdown).', 'warn');
-          drawEtiket(body);
+
+        body.querySelectorAll('[data-pcard]').forEach(card => {
+          const id = card.dataset.pcard;
+          const r = st.rows.find(x => x.id === id);
+          if (!r) return;
+          const chk = card.querySelector('.p-psiko');
+          const dxWrap = card.querySelector('.p-dx-wrap');
+          if (chk && dxWrap) {
+            chk.onchange = () => { dxWrap.style.display = chk.checked ? '' : 'none'; };
+          }
+          const btnS = card.querySelector('.p-selesai');
+          if (btnS) btnS.onclick = () => PantasUI.withLoader(btnS, 'Memproses...', async () => {
+            const isP = card.querySelector('.p-psiko').checked;
+            const dx = (card.querySelector('.p-dx') && card.querySelector('.p-dx').value.trim()) || '';
+            const res = await PantasAPI.enqueueWrite('antrian.updateStatus', {
+              id: r.id, tanggal: r.tanggal, status: 'SELESAI',
+              jenisResep: card.querySelector('.p-jenis').value,
+              isPsikoOot: isP, diagnosa: dx
+            });
+            const idx = st.rows.findIndex(x => x.id === r.id); if (idx !== -1) st.rows[idx] = res.data;
+            if (st.selected && st.selected.id === r.id) st.selected = null;
+            PantasUI.toast(`${r.noUrut} (${r.namaPasien}) selesai & dipanggil.`, 'ok');
+            drawPenyerahan(body);
+          });
+          const btnR = card.querySelector('.p-revisi');
+          if (btnR) btnR.onclick = () => PantasUI.withLoader(btnR, 'Mengubah...', async () => {
+            const res = await PantasAPI.enqueueWrite('antrian.updateStatus', { id: r.id, tanggal: r.tanggal, status: 'REVISI' });
+            const idx = st.rows.findIndex(x => x.id === r.id); if (idx !== -1) st.rows[idx] = res.data;
+            st.selected = res.data;
+            PantasUI.toast(`${r.noUrut} dikembalikan ke Revisi — muncul kembali di tab Etiket.`, 'warn');
+            drawPenyerahan(body);
+          });
         });
       }
 
-      /* ===================== TAB 3: MASTER OBAT ===================== */
+      /* ===================== TAB 3: MASTER OBAT (EDIT, HAPUS & NEAR ED MERAH) ===================== */
+      function getEdInfo(edStr) {
+        const s = String(edStr || '').slice(0, 10);
+        if (!s) return { label: '-', isNear: false, isExpired: false, days: null };
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const ed = new Date(s + 'T00:00:00');
+        if (isNaN(ed.getTime())) return { label: s, isNear: false, isExpired: false, days: null };
+        const days = Math.ceil((ed - today) / 86400000);
+        return { label: s, isNear: days <= 90, isExpired: days <= 0, days };
+      }
+
       function drawObat(body) {
-        body.innerHTML = `<div class="panel"><h3 style="margin:0 0 10px; font-size:1rem;">Tambah / Perbarui Master Obat</h3>
-          <form id="obatForm"><div class="grid-3">
-            <div class="field"><label>Nama Obat</label><input id="obNama" required></div>
-            <div class="field"><label>Aturan Minum Default</label><input id="obMinum" placeholder="3 x 1 Tablet"></div>
-            <div class="field"><label>Aturan Pakai Default</label><input id="obPakai" placeholder="Sesudah makan"></div>
-            <div class="field"><label>Keterangan</label><input id="obKet" placeholder="Habiskan"></div>
-            <div class="field"><label>Tgl ED Default</label><input type="date" id="obEd"></div>
-            <div class="field"><label>Golongan</label><select id="obGol"><option value="REGULER">Reguler</option><option value="PSIKO_OOT">Psikotropika / OOT</option><option value="HIGH_ALERT">High Alert</option></select></div>
-          </div><button type="submit" class="btn btn-primary" id="btnSaveObat">Simpan Master Obat</button></form></div>
-          <div class="panel table-wrap"><table><thead><tr><th>Nama Obat</th><th>Aturan Minum</th><th>Aturan Pakai</th><th>Golongan</th><th>ED Default</th></tr></thead>
-          <tbody>${st.masterObat.length ? st.masterObat.map(o => `<tr><td><strong>${esc(o.nama)}</strong></td><td>${esc(o.aturanMinum || '-')}</td><td>${esc(o.aturanPakai || '-')}</td><td>${esc(o.golongan)}</td><td>${esc(String(o.tglEdDefault || '').slice(0, 10) || '-')}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Belum ada data obat.</td></tr>'}</tbody></table></div>`;
+        const editObj = st.editObat || null;
+        body.innerHTML = `<div class="panel" id="obatFormPanel"><h3 style="margin:0 0 10px; font-size:1rem;">${editObj ? 'Edit Master Obat' : 'Tambah Master Obat'}</h3>
+          <form id="obatForm">
+            <input type="hidden" id="obKode" value="${esc(editObj ? editObj.kode : '')}">
+            <div class="grid-3">
+              <div class="field"><label>Nama Obat</label><input id="obNama" required value="${esc(editObj ? editObj.nama : '')}"></div>
+              <div class="field"><label>Aturan Minum Default</label><input id="obMinum" placeholder="3 x 1 Tablet" value="${esc(editObj ? (editObj.aturanMinum || '') : '')}"></div>
+              <div class="field"><label>Aturan Pakai Default</label><input id="obPakai" placeholder="Sesudah makan" value="${esc(editObj ? (editObj.aturanPakai || '') : '')}"></div>
+              <div class="field"><label>Keterangan</label><input id="obKet" placeholder="Habiskan" value="${esc(editObj ? (editObj.keterangan || '') : '')}"></div>
+              <div class="field"><label>Tgl ED Default</label><input type="date" id="obEd" value="${esc(editObj ? String(editObj.tglEdDefault || '').slice(0, 10) : '')}"></div>
+              <div class="field"><label>Golongan</label><select id="obGol">
+                <option value="REGULER" ${(!editObj || editObj.golongan === 'REGULER') ? 'selected' : ''}>Reguler</option>
+                <option value="PSIKO_OOT" ${(editObj && editObj.golongan === 'PSIKO_OOT') ? 'selected' : ''}>Psikotropika / OOT</option>
+                <option value="HIGH_ALERT" ${(editObj && editObj.golongan === 'HIGH_ALERT') ? 'selected' : ''}>High Alert</option>
+              </select></div>
+            </div>
+            <div class="btn-pair" style="margin-bottom:0; ${editObj ? '' : 'grid-template-columns:1fr;'}">
+              <button type="submit" class="btn btn-primary" id="btnSaveObat">${editObj ? 'Perbarui Obat' : 'Simpan Master Obat'}</button>
+              ${editObj ? '<button type="button" class="btn" id="btnCancelObat">Batal Edit</button>' : ''}
+            </div>
+          </form></div>
+          <div class="panel table-wrap">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <input type="search" id="obSearch" placeholder="Cari nama obat..." value="${esc(st.obatQuery || '')}" style="max-width:260px;">
+              <div class="small muted"><span class="chip chip-ed-danger">Near ED</span> = ED &le; 90 hari</div>
+            </div>
+            <table>
+              <thead><tr><th>Nama Obat</th><th>Aturan</th><th>Golongan</th><th>ED Default</th><th>Aksi</th></tr></thead>
+              <tbody id="obTbody">${(() => {
+                const q = String(st.obatQuery || '').trim().toLowerCase();
+                const all = q ? st.masterObat.filter(o => String(o.nama || '').toLowerCase().includes(q)) : st.masterObat;
+                const ps = 25;
+                const pg = Math.max(1, Math.min(Math.max(1, Math.ceil(all.length / ps)), st.obatPage || 1));
+                st.obatPage = pg;
+                const slice = all.slice((pg - 1) * ps, pg * ps);
+                return slice.length ? slice.map(o => {
+                const ed = getEdInfo(o.tglEdDefault);
+                const edBadge = ed.isExpired
+                  ? `<span class="chip chip-ed-danger">Expired</span>`
+                  : (ed.isNear ? `<span class="chip chip-ed-danger">Near ED (${ed.days}h)</span>` : '');
+                return `<tr class="${ed.isNear ? 'row-near-ed' : ''}">
+                  <td><strong>${esc(o.nama)}</strong>${o.keterangan ? `<div class="small muted">${esc(o.keterangan)}</div>` : ''}</td>
+                  <td class="small">${esc(o.aturanMinum || '-')}${o.aturanPakai ? `<div class="muted">${esc(o.aturanPakai)}</div>` : ''}</td>
+                  <td><span class="chip ${o.golongan === 'PSIKO_OOT' ? 'chip-danger' : 'chip-info'}">${esc(o.golongan)}</span></td>
+                  <td class="small"><div>${esc(ed.label)}</div>${edBadge}</td>
+                  <td><div style="display:flex; gap:6px; flex-wrap:nowrap;">
+                    <button type="button" class="btn btn-sm" data-ob-edit="${esc(o.kode)}">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-ob-del="${esc(o.kode)}">Hapus</button>
+                  </div></td>
+                </tr>`;
+              }).join('') : '<tr><td colspan="5" class="muted">Tidak ada data obat ditemukan.</td></tr>';
+              })()}</tbody>
+            </table>
+            <div id="obPager"></div>
+          </div>`;
+
+        const qAll = String(st.obatQuery || '').trim().toLowerCase();
+        const filteredLen = (qAll ? st.masterObat.filter(o => String(o.nama || '').toLowerCase().includes(qAll)) : st.masterObat).length;
+        if (PantasUI.renderPager) PantasUI.renderPager(document.getElementById('obPager'), {
+          total: filteredLen, page: st.obatPage || 1, pageSize: 25,
+          onPage: (np) => { st.obatPage = np; drawObat(body); }
+        });
+        const obSearchEl = document.getElementById('obSearch');
+        if (obSearchEl) {
+          let _t = null;
+          obSearchEl.oninput = (e) => {
+            clearTimeout(_t);
+            const val = e.target.value;
+            _t = setTimeout(() => { st.obatQuery = val; st.obatPage = 1; drawObat(body); const s2 = document.getElementById('obSearch'); if (s2) { s2.focus(); s2.setSelectionRange(val.length, val.length); } }, 200);
+          };
+        }
+        if (editObj && document.getElementById('btnCancelObat')) {
+          document.getElementById('btnCancelObat').onclick = () => { st.editObat = null; drawObat(body); };
+        }
+        body.querySelectorAll('[data-ob-edit]').forEach(btn => {
+          btn.onclick = () => {
+            st.editObat = st.masterObat.find(o => o.kode === btn.dataset.obEdit) || null;
+            drawObat(body);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+        });
+        body.querySelectorAll('[data-ob-del]').forEach(btn => {
+          btn.onclick = () => {
+            const target = st.masterObat.find(o => o.kode === btn.dataset.obDel);
+            if (!target) return;
+            PantasUI.showModal('Hapus Master Obat',
+              `<p>Yakin ingin menghapus <strong>${esc(target.nama)}</strong> dari daftar Master Obat?</p>
+               <div class="btn-pair" style="margin-top:14px; margin-bottom:0;">
+                 <button type="button" class="btn btn-danger" id="confirmDelObat">Ya, Hapus</button>
+                 <button type="button" class="btn" id="cancelDelObat">Batal</button>
+               </div>`
+            );
+            const close = () => { const m = document.querySelector('.modal-backdrop'); if (m) m.remove(); };
+            const cancelBtn = document.getElementById('cancelDelObat');
+            if (cancelBtn) cancelBtn.onclick = close;
+            const confirmBtn = document.getElementById('confirmDelObat');
+            if (confirmBtn) confirmBtn.onclick = () => PantasUI.withLoader(confirmBtn, 'Menghapus...', async () => {
+              await PantasAPI.enqueueWrite('obat.delete', { kode: target.kode });
+              st.masterObat = st.masterObat.filter(o => o.kode !== target.kode);
+              PantasAPI.setLocalCache('obat_global', st.masterObat);
+              if (st.editObat && st.editObat.kode === target.kode) st.editObat = null;
+              close();
+              PantasUI.toast(`${target.nama} dihapus.`, 'ok');
+              drawObat(body);
+            });
+          };
+        });
         document.getElementById('obatForm').onsubmit = (e) => {
           e.preventDefault();
           PantasUI.withLoader(document.getElementById('btnSaveObat'), 'Menyimpan...', async () => {
-            await PantasAPI.enqueueWrite('obat.upsert', { nama: document.getElementById('obNama').value.trim(), aturanMinum: document.getElementById('obMinum').value.trim(), aturanPakai: document.getElementById('obPakai').value.trim(), keterangan: document.getElementById('obKet').value.trim(), tglEdDefault: document.getElementById('obEd').value, golongan: document.getElementById('obGol').value });
+            const kodeVal = document.getElementById('obKode').value.trim();
+            await PantasAPI.enqueueWrite('obat.upsert', {
+              kode: kodeVal || undefined,
+              nama: document.getElementById('obNama').value.trim(),
+              aturanMinum: document.getElementById('obMinum').value.trim(),
+              aturanPakai: document.getElementById('obPakai').value.trim(),
+              keterangan: document.getElementById('obKet').value.trim(),
+              tglEdDefault: document.getElementById('obEd').value,
+              golongan: document.getElementById('obGol').value
+            });
+            PantasAPI.invalidateCache('obat_global');
             st.masterObat = (await PantasAPI.request('obat.list', {})).data || [];
-            PantasUI.toast('Master obat disimpan.', 'ok');
+            PantasAPI.setLocalCache('obat_global', st.masterObat);
+            st.editObat = null;
+            PantasUI.toast(kodeVal ? 'Master obat berhasil diperbarui.' : 'Master obat disimpan.', 'ok');
             drawObat(body);
           });
         };
@@ -485,7 +679,7 @@
           { k: 'KONSELING', title: 'Konseling Pasien', sub: 'F4 Landscape · Format Lama' },
           { k: 'KONSUL_RESEP', title: 'Konsul Resep', sub: 'F4 Landscape · Format Lama' },
           { k: 'RESEP_LUAR', title: 'Rekap Resep Luar', sub: 'F4 Landscape · Format Lama' },
-          { k: 'PSIKO', title: 'Resep Psikotropika/OOT', sub: 'F4 Portrait · Khusus Psiko' },
+          { k: 'PSIKO', title: 'Resep Psikotropika/OOT', sub: 'F4 Landscape · Lengkap Obat' },
           { k: 'HARIAN_CSV', title: 'Unduh Harian (CSV)', sub: 'File Excel/CSV · Hari Ini' }
         ];
         body.innerHTML = `<div class="panel">
@@ -534,9 +728,21 @@
             const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
             let title = jenis, paper = 'F4 portrait', tbl = '', kopHtml = PantasUI.buildKopHeaderHtml(kop);
 
-            if (jenis === 'BULANAN' || jenis === 'PSIKO') {
-              title = jenis === 'PSIKO' ? 'LAPORAN RESEP PSIKOTROPIKA / OOT' : 'LAPORAN BULANAN PELAYANAN FARMASI';
-              const list = jenis === 'PSIKO' ? (d.psikoList || []) : (d.antrian || []);
+            if (jenis === 'PSIKO') {
+              title = 'LAPORAN RESEP PSIKOTROPIKA / OOT';
+              paper = 'F4 landscape';
+              kopHtml = PantasUI.buildKopHeaderHtml(kop, 'landscape');
+              const list = d.psikoList || [];
+              tbl = `<table><thead><tr><th>No</th><th>Tanggal</th><th>No Antrian</th><th>Nama Pasien</th><th>Alamat</th><th>Diagnosa</th><th>Rincian Obat (Jumlah &amp; Aturan Pakai)</th></tr></thead><tbody>${list.map((r, i) => {
+                const items = Array.isArray(r.obatItems) ? r.obatItems : [];
+                const detailObat = items.length
+                  ? items.map(it => `• <strong>${esc(it.namaObat)}</strong> (${esc(it.jumlah || '-')}) — ${esc(it.aturanMinum || '-')}${it.aturanPakai ? ', ' + esc(it.aturanPakai) : ''}`).join('<br>')
+                  : '-';
+                return `<tr><td>${i + 1}</td><td>${esc(r.tanggal)}</td><td>${esc(r.noUrut || '-')}</td><td>${esc(r.namaPasien)}</td><td>${esc(r.alamat || '-')}</td><td>${esc(r.diagnosa || '-')}</td><td style="text-align:left;">${detailObat}</td></tr>`;
+              }).join('') || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody></table>`;
+            } else if (jenis === 'BULANAN') {
+              title = 'LAPORAN BULANAN PELAYANAN FARMASI';
+              const list = d.antrian || [];
               tbl = `<table><thead><tr><th>No</th><th>Tanggal</th><th>No Antrian</th><th>Pasien</th><th>Lokasi</th><th>Kategori</th><th>Jenis</th><th>Tunggu (mnt)</th></tr></thead><tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.tanggal)}</td><td>${esc(r.noUrut || '-')}</td><td>${esc(r.namaPasien)}</td><td>${esc(r.lokasiApotek)}</td><td>${esc(r.kategori)}</td><td>${esc(r.jenisResep)}</td><td>${esc(r.waktuTungguMenit)}</td></tr>`).join('') || '<tr><td colspan="8">Tidak ada data</td></tr>'}</tbody></table>`;
             } else if (jenis === 'PEMAKAIAN_OBAT') {
               title = 'LAPORAN PEMAKAIAN OBAT BULANAN (REKAP RESEP)';
@@ -570,9 +776,18 @@
         });
       }
 
+      const today = PantasUI.todayStr();
       Promise.all([
-        PantasAPI.request('antrian.list', { tanggal: PantasUI.todayStr() }),
-        PantasAPI.request('obat.list', {})
+        PantasAPI.requestCached('antrian.list', { tanggal: today }, {
+          key: 'antrian_' + today,
+          ttlMs: 20000,
+          onUpdate: (data) => { st.rows = data || []; if (st.tab === 'queue') drawQueue(document.getElementById('antBody')); }
+        }),
+        PantasAPI.requestCached('obat.list', {}, {
+          key: 'obat_global',
+          ttlMs: 6 * 60 * 60 * 1000,
+          onUpdate: (data) => { st.masterObat = data || []; if (st.tab === 'obat') drawObat(document.getElementById('antBody')); }
+        })
       ]).then(([qRes, oRes]) => {
         st.rows = qRes.data || [];
         st.masterObat = oRes.data || [];
