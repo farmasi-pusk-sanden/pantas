@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.4.0 | formularium.html — Buku Digital Formularium Farmasi (Edisi Tahunan) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Formularium Farmasi — PANTAS v3.4.0</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>Formularium Farmasi</h2>
+      <button type="button" class="btn btn-sm" id="btnFrmReload">Muat Ulang</button>
+    </div>
+
+    <section class="panel" id="frmFormWrap" style="margin-bottom:14px;">
+      <form id="frmForm" class="grid-3">
+        <div class="field"><label for="frmTahun">Edisi Tahun</label><input type="number" id="frmTahun" min="2020" max="2040" required></div>
+        <div class="field"><label for="frmJudul">Judul Dokumen</label><input type="text" id="frmJudul" placeholder="Formularium Puskesmas Sanden" required></div>
+        <div class="field"><label for="frmUrl">Tautan Google Drive / PDF (opsional)</label><input type="url" id="frmUrl" placeholder="https://drive.google.com/..."></div>
+        <div class="field"><label for="frmFile">Atau Unggah File PDF</label><input type="file" id="frmFile" accept="application/pdf"></div>
+        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btnFrmSave">Simpan Edisi Formularium</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Edisi</th><th>Judul</th><th>Tgl Upload</th><th>Pengunggah</th><th>Dokumen</th></tr></thead>
+          <tbody id="frmBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.4.0 · Formularium Farmasi · UPTD Puskesmas Sanden</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'PKL']);
+      if (!session) return;
+      PantasUI.renderTopbar('Formularium Farmasi', session);
+      const esc = PantasUI.esc;
+      const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
+      if (!canWrite) document.getElementById('frmFormWrap').classList.add('hidden');
+      document.getElementById('frmTahun').value = new Date().getFullYear();
+
+      let fileDataUrl = '';
+      document.getElementById('frmFile').onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) { fileDataUrl = ''; return; }
+        const r = new FileReader();
+        r.onload = () => { fileDataUrl = r.result; };
+        r.readAsDataURL(f);
+      };
+
+      async function load() {
+        const res = await PantasAPI.request('formularium.list', {});
+        const items = (res.data && res.data.items) || [];
+        document.getElementById('frmBody').innerHTML = items.length
+          ? items.map((x, idx) => `<tr>
+              <td><span class="badge ${idx === 0 ? 'dot-hijau' : ''}">${esc(x.edisiTahun)}${idx === 0 ? ' · Terbaru' : ''}</span></td>
+              <td><strong>${esc(x.judul)}</strong></td>
+              <td>${esc(x.tglUpload || '-')}</td>
+              <td>${esc(x.uploadedBy || '-')}</td>
+              <td>${x.driveUrl ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : '<span class="muted small">-</span>'}</td>
+            </tr>`).join('')
+          : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada dokumen formularium.</td></tr>';
+      }
+
+      document.getElementById('frmForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnFrmSave'), 'Menyimpan...', async () => {
+          await PantasAPI.enqueueWrite('formularium.save', {
+            edisiTahun: document.getElementById('frmTahun').value,
+            judul: document.getElementById('frmJudul').value.trim(),
+            driveUrl: document.getElementById('frmUrl').value.trim(),
+            fileDataUrl
+          });
+          PantasUI.toast('Formularium berhasil disimpan.', 'ok');
+          document.getElementById('frmJudul').value = '';
+          document.getElementById('frmUrl').value = '';
+          document.getElementById('frmFile').value = '';
+          fileDataUrl = '';
+          await load();
+        });
+      };
+
+      document.getElementById('btnFrmReload').onclick = () => PantasUI.withLoader(document.getElementById('btnFrmReload'), 'Memuat...', load);
+      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat formularium.', 'err'));
+    })();
+  </script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.3.0 | index.html — Gerbang SSO & Dashboard Modern m-Banking / Mobile Akademik -->
+<!-- PANTAS v3.4.0 | index.html — Gerbang SSO & Dashboard Modern (15 Modul Aktif) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v3.3.0 — Portal Farmasi Puskesmas Sanden</title>
+  <title>PANTAS v3.4.0 — Portal Farmasi Puskesmas Sanden</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -19,7 +19,7 @@
           <rect x="4" y="4" width="16" height="16" rx="5"/>
         </svg>
       </div>
-      <h1>PANTAS <span class="ver-badge">v3.3.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v3.4.0</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <form id="loginForm">
         <div class="field">
@@ -46,7 +46,7 @@
   <div id="viewDash" class="hidden">
     <header id="pantasTopbar"></header>
     <main class="container" id="dashContent"></main>
-    <footer class="page-footer">PANTAS Multi-Page PWA <span id="footVer">v3.3.0</span> · UPTD Puskesmas Sanden</footer>
+    <footer class="page-footer">PANTAS Multi-Page PWA <strong id="footVer">v3.4.0</strong> · 15 Modul Aktif · UPTD Puskesmas Sanden</footer>
 
     <!-- STICKY MOBILE BOTTOM NAVIGATION -->
     <nav class="mb-bottom-nav no-print" id="mbBottomNav" aria-label="Navigasi utama">
@@ -62,9 +62,9 @@
         <svg viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 9v5"/></svg>
         <span>Suhu</span>
       </a>
-      <a class="mb-nav-btn" href="./klaim.html">
-        <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-        <span>Klaim</span>
+      <a class="mb-nav-btn" href="./sop.html">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+        <span>SOP</span>
       </a>
       <a class="mb-nav-btn" href="./kop.html" id="navLastBtn">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
@@ -89,7 +89,11 @@
         unit: './unit.html',
         supervisi: './supervisi.html',
         lplpo: './lplpo.html',
-        vaksin: './vaksin.html'
+        vaksin: './vaksin.html',
+        formularium: './formularium.html',
+        sop: './sop.html',
+        notulen: './notulen.html',
+        lms: './lms.html'
       };
 
       const SHORT_LABEL = {
@@ -120,10 +124,10 @@
         vaksin:      { cls: 'ic-indigo',  svg: '<path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5"/><path d="m9 11 4 4M5 19l-3 3"/>' },
         suhu:        { cls: 'ic-sky',     svg: '<path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 9v5"/>' },
         supervisi:   { cls: 'ic-teal',    svg: '<path d="M9 11l3 3 5-5"/><rect x="4" y="4" width="16" height="16" rx="3"/>' },
-        notulen:     { cls: 'ic-slate',   svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>' },
-        formularium: { cls: 'ic-slate',   svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>' },
-        sop:         { cls: 'ic-slate',   svg: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 12h6M9 16h6"/>' },
-        lms:         { cls: 'ic-slate',   svg: '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/>' },
+        notulen:     { cls: 'ic-amber',   svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>' },
+        formularium: { cls: 'ic-indigo',  svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>' },
+        sop:         { cls: 'ic-teal',    svg: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 12h6M9 16h6"/>' },
+        lms:         { cls: 'ic-violet',  svg: '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/>' },
         klaim:       { cls: 'ic-violet',  svg: '<path d="M4 4h16v16l-3-2-3 2-2-2-2 2-3-2-3 2Z"/><path d="M8 9h8M8 13h5"/>' },
         kop:         { cls: 'ic-emerald', svg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>' }
       };
@@ -142,14 +146,15 @@
         document.getElementById('viewAuth').classList.remove('hidden');
         document.getElementById('viewDash').classList.add('hidden');
         document.getElementById('authStatusNotice').textContent = PantasAPI.isConfigured()
-          ? 'Terhubung ke API Gateway GAS'
+          ? 'Terhubung ke API Gateway GAS · ' + PantasUI.version()
           : 'Isi GAS_API_URL di config.js';
       }
 
       function renderDash(session) {
         document.getElementById('viewAuth').classList.add('hidden');
         document.getElementById('viewDash').classList.remove('hidden');
-        document.getElementById('footVer').textContent = PantasUI.version();
+        const ver = PantasUI.version();
+        document.getElementById('footVer').textContent = ver;
         PantasUI.renderTopbar('PANTAS Farmasi', session);
 
         const navLastBtn = document.getElementById('navLastBtn');
@@ -187,15 +192,13 @@
                   const target = PAGE_MAP[m.id];
                   const ic = ICON_MAP[m.id] || ICON_MAP.notulen;
                   const lbl = SHORT_LABEL[m.id] || m.title;
-                  const inner = `
+                  return `<a class="mb-item" href="${target || '#'}" title="${esc(m.title)} — ${esc(m.desc)}">
                     <div class="mb-icon-box ${ic.cls}">
                       <svg class="ic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">${ic.svg}</svg>
-                      ${target ? '<span class="mb-dot" title="Modul aktif"></span>' : ''}
+                      <span class="mb-dot" title="Modul aktif"></span>
                     </div>
-                    <span class="mb-label">${esc(lbl)}</span>`;
-                  return target
-                    ? `<a class="mb-item" href="${target}" title="${esc(m.title)} — ${esc(m.desc)}">${inner}</a>`
-                    : `<button type="button" class="mb-item is-next" data-next="${esc(m.title)}" title="${esc(m.title)} (segera hadir)">${inner}</button>`;
+                    <span class="mb-label">${esc(lbl)}</span>
+                  </a>`;
                 }).join('')}
               </div>
             </section>`;
@@ -208,7 +211,10 @@
                 <div class="mb-greet-sub">${greetText()} · UPTD Puskesmas Sanden</div>
                 <div class="mb-greet-name">${esc(session.user.nama || session.user.username)}</div>
               </div>
-              <span class="mb-role-chip">${esc(session.user.role)}</span>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+                <span class="mb-role-chip">${esc(session.user.role)}</span>
+                <span style="font-size:0.7rem; font-weight:700; opacity:0.92; background:rgba(0,0,0,0.18); padding:2px 8px; border-radius:999px;">Frontend ${esc(ver)}</span>
+              </div>
             </div>
             <div class="mb-hero-stats" id="heroStats">
               <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.antrianMenunggu)}</div><div class="mb-stat-lbl">Antrian</div></div>
@@ -229,17 +235,21 @@
               <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
               TV Antrian
             </a>
-            <a class="mb-quick-pill" href="./supervisi.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 5-5"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
-              Supervisi Baru
+            <a class="mb-quick-pill" href="./formularium.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+              Formularium
             </a>
-            <a class="mb-quick-pill" href="./lplpo.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
-              Input LPLPO
+            <a class="mb-quick-pill" href="./sop.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
+              SOP Farmasi
             </a>
-            <a class="mb-quick-pill" href="./vaksin.html">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M19 9 8.7 19.3a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5"/></svg>
-              Dosis Vaksin
+            <a class="mb-quick-pill" href="./notulen.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/></svg>
+              Notulen
+            </a>
+            <a class="mb-quick-pill" href="./lms.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5Z"/></svg>
+              LMS PKL
             </a>
             ${session.user.role === 'ADMIN' ? `<a class="mb-quick-pill" href="./users.html">
               <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -248,10 +258,6 @@
           </div>
 
           ${groupsHtml}`;
-
-        document.querySelectorAll('[data-next]').forEach(btn => {
-          btn.onclick = () => PantasUI.toast(`Modul "${btn.dataset.next}" disiapkan pada rilis v3.4.0.`, 'warn');
-        });
 
         if (PantasAPI.isConfigured()) {
           PantasAPI.request('dashboard.summary', {}).then(res => {

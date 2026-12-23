@@ -1,8 +1,8 @@
 /**
- * PANTAS v3.3.0 — Service Worker Multi-Page PWA
+ * PANTAS v3.4.0 — Service Worker Multi-Page PWA (15 Modul Lengkap)
  * Naikkan CACHE_NAME setiap rilis versi baru.
  */
-const CACHE_NAME = 'pantas-multipage-v3.3.0';
+const CACHE_NAME = 'pantas-multipage-v3.4.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,10 @@ const STATIC_ASSETS = [
   './supervisi.html',
   './lplpo.html',
   './vaksin.html',
+  './formularium.html',
+  './sop.html',
+  './notulen.html',
+  './lms.html',
   './styles.css',
   './config.js',
   './api.js',

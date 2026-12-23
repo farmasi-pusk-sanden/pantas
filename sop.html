@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.4.0 | sop.html — E-SOP Farmasi (Permenkes 74/2016) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>SOP Farmasi — PANTAS v3.4.0</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>SOP Farmasi</h2>
+      <div class="row-actions" style="align-items:center;">
+        <select id="sopFilterKat" style="width:auto;">
+          <option value="">Semua Kategori</option>
+          <option value="Pengelolaan Sediaan Farmasi">Pengelolaan Sediaan Farmasi</option>
+          <option value="Pelayanan Farmasi Klinis">Pelayanan Farmasi Klinis</option>
+          <option value="Mutu & Keselamatan">Mutu &amp; Keselamatan</option>
+        </select>
+        <button type="button" class="btn btn-sm" id="btnSopReload">Muat Ulang</button>
+      </div>
+    </div>
+
+    <section class="panel" id="sopFormWrap" style="margin-bottom:14px;">
+      <form id="sopForm" class="grid-3">
+        <div class="field">
+          <label for="sopKat">Kategori (Permenkes 74/2016)</label>
+          <select id="sopKat">
+            <option value="Pengelolaan Sediaan Farmasi">Pengelolaan Sediaan Farmasi</option>
+            <option value="Pelayanan Farmasi Klinis">Pelayanan Farmasi Klinis</option>
+            <option value="Mutu & Keselamatan">Mutu &amp; Keselamatan</option>
+          </select>
+        </div>
+        <div class="field"><label for="sopKode">Kode SOP</label><input type="text" id="sopKode" placeholder="SOP-FRM-01" required></div>
+        <div class="field"><label for="sopJudul">Judul SOP</label><input type="text" id="sopJudul" required></div>
+        <div class="field"><label for="sopVersi">Versi</label><input type="text" id="sopVersi" value="1.0" required></div>
+        <div class="field"><label for="sopTgl">Tgl Efektif</label><input type="date" id="sopTgl" required></div>
+        <div class="field"><label for="sopUrl">Tautan Google Drive / PDF</label><input type="url" id="sopUrl" placeholder="https://drive.google.com/..."></div>
+        <div class="field"><label for="sopFile">Atau Unggah File PDF</label><input type="file" id="sopFile" accept="application/pdf"></div>
+        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btnSopSave">Simpan SOP (Versi Terbaru)</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kode</th><th>Judul</th><th>Kategori</th><th>Versi</th><th>Tgl Efektif</th><th>Status</th><th>Dokumen</th></tr></thead>
+          <tbody id="sopBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.4.0 · SOP Farmasi · UPTD Puskesmas Sanden</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'PKL']);
+      if (!session) return;
+      PantasUI.renderTopbar('SOP Farmasi', session);
+      const esc = PantasUI.esc;
+      const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
+      if (!canWrite) document.getElementById('sopFormWrap').classList.add('hidden');
+      document.getElementById('sopTgl').value = PantasUI.todayStr();
+
+      let allItems = [];
+      let fileDataUrl = '';
+      document.getElementById('sopFile').onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) { fileDataUrl = ''; return; }
+        const r = new FileReader();
+        r.onload = () => { fileDataUrl = r.result; };
+        r.readAsDataURL(f);
+      };
+
+      function render() {
+        const kat = document.getElementById('sopFilterKat').value;
+        const rows = kat ? allItems.filter(x => x.kategori === kat) : allItems;
+        document.getElementById('sopBody').innerHTML = rows.length
+          ? rows.map(x => `<tr>
+              <td class="mono"><strong>${esc(x.kodeSop)}</strong></td>
+              <td>${esc(x.judul)}</td>
+              <td>${esc(x.kategori)}</td>
+              <td>v${esc(x.versi)}</td>
+              <td>${esc(x.tglEfektif || '-')}</td>
+              <td><span class="badge ${x.isLatest ? 'dot-hijau' : ''}">${x.isLatest ? 'Berlaku' : 'Arsip'}</span></td>
+              <td>${x.driveUrl ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : '<span class="muted small">-</span>'}</td>
+            </tr>`).join('')
+          : '<tr><td colspan="7" class="muted" style="text-align:center;">Belum ada SOP terdaftar.</td></tr>';
+      }
+
+      async function load() {
+        const res = await PantasAPI.request('sop.list', {});
+        allItems = (res.data && res.data.items) || [];
+        render();
+      }
+
+      document.getElementById('sopFilterKat').onchange = render;
+      document.getElementById('btnSopReload').onclick = () => PantasUI.withLoader(document.getElementById('btnSopReload'), 'Memuat...', load);
+
+      document.getElementById('sopForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnSopSave'), 'Menyimpan...', async () => {
+          await PantasAPI.enqueueWrite('sop.save', {
+            kategori: document.getElementById('sopKat').value,
+            kodeSop: document.getElementById('sopKode').value.trim(),
+            judul: document.getElementById('sopJudul').value.trim(),
+            versi: document.getElementById('sopVersi').value.trim(),
+            tglEfektif: document.getElementById('sopTgl').value,
+            driveUrl: document.getElementById('sopUrl').value.trim(),
+            fileDataUrl,
+            isLatest: true
+          });
+          PantasUI.toast('SOP berhasil disimpan sebagai versi terbaru.', 'ok');
+          document.getElementById('sopKode').value = '';
+          document.getElementById('sopJudul').value = '';
+          document.getElementById('sopUrl').value = '';
+          document.getElementById('sopFile').value = '';
+          fileDataUrl = '';
+          await load();
+        });
+      };
+
+      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat SOP.', 'err'));
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.4.0 | lms.html — LMS & Penilaian PKL (S1 / D3 / SMK) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>LMS &amp; Penilaian PKL — PANTAS v3.4.0</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>LMS &amp; Penilaian PKL</h2>
+      <button type="button" class="btn btn-sm" id="btnLmsReload">Muat Ulang</button>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <div class="kpi-card"><div class="kpi-label">Instansi PKL</div><div class="kpi-value" id="lmsInsCnt">0</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Materi &amp; Soal</div><div class="kpi-value" id="lmsMatCnt">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Penilaian Tercatat</div><div class="kpi-value" id="lmsNilCnt">0</div></div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="materi">Materi &amp; Bank Soal</button>
+      <button type="button" class="tab-btn" data-tab="instansi">Instansi PKL</button>
+      <button type="button" class="tab-btn" data-tab="nilai">Penilaian</button>
+    </div>
+
+    <!-- TAB MATERI -->
+    <section class="panel" id="tabMateri">
+      <form id="formMateri" class="grid-3" style="margin-bottom:14px;">
+        <div class="field">
+          <label for="mtKat">Jenjang</label>
+          <select id="mtKat"><option value="UMUM">Umum</option><option value="S1">S1 / Apoteker</option><option value="D3">D3 Farmasi</option><option value="SMK">SMK Farmasi</option></select>
+        </div>
+        <div class="field">
+          <label for="mtTipe">Tipe</label>
+          <select id="mtTipe"><option value="MATERI">Materi</option><option value="SOAL">Bank Soal</option></select>
+        </div>
+        <div class="field"><label for="mtJudul">Judul</label><input type="text" id="mtJudul" required></div>
+        <div class="field"><label for="mtDesc">Deskripsi Singkat</label><input type="text" id="mtDesc"></div>
+        <div class="field"><label for="mtUrl">Tautan Materi / PDF</label><input type="url" id="mtUrl" placeholder="https://drive.google.com/..."></div>
+        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btnMtSave">Simpan Materi</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Jenjang</th><th>Tipe</th><th>Judul</th><th>Deskripsi</th><th>Tautan</th></tr></thead>
+          <tbody id="mtBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB INSTANSI -->
+    <section class="panel hidden" id="tabInstansi">
+      <form id="formIns" class="grid-3" style="margin-bottom:14px;">
+        <div class="field"><label for="inNama">Nama Instansi / Sekolah</label><input type="text" id="inNama" required></div>
+        <div class="field">
+          <label for="inKat">Jenjang</label>
+          <select id="inKat"><option value="S1">S1 / Apoteker</option><option value="D3">D3 Farmasi</option><option value="SMK">SMK Farmasi</option></select>
+        </div>
+        <div class="field"><label for="inPer">Periode</label><input type="text" id="inPer" placeholder="Jan–Mar 2027"></div>
+        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btnInSave">Tambah Instansi</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama Instansi</th><th>Jenjang</th><th>Periode</th><th>Status</th></tr></thead>
+          <tbody id="inBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB NILAI -->
+    <section class="panel hidden" id="tabNilai">
+      <form id="formNil" class="grid-3" style="margin-bottom:14px;">
+        <div class="field"><label for="nlUser">Nama Mahasiswa / Siswa</label><input type="text" id="nlUser" required></div>
+        <div class="field"><label for="nlIns">Instansi</label><select id="nlIns"></select></div>
+        <div class="field"><label for="nlKomp">Kompetensi</label><input type="text" id="nlKomp" value="Pelayanan &amp; Pengelolaan" required></div>
+        <div class="field"><label for="nlTes">Nilai Tes</label><input type="number" id="nlTes" min="0" max="100" value="0"></div>
+        <div class="field"><label for="nlApt">Nilai Apoteker</label><input type="number" id="nlApt" min="0" max="100" value="0"></div>
+        <div class="field"><label for="nlCat">Catatan</label><input type="text" id="nlCat"></div>
+        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btnNlSave">Simpan Nilai</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>Instansi</th><th>Kompetensi</th><th>Tes</th><th>Apoteker</th><th>Catatan</th></tr></thead>
+          <tbody id="nlBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.4.0 · LMS &amp; Penilaian PKL · UPTD Puskesmas Sanden</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'PKL']);
+      if (!session) return;
+      PantasUI.renderTopbar('LMS & Penilaian PKL', session);
+      const esc = PantasUI.esc;
+      const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
+      if (!canWrite) {
+        ['formMateri', 'formIns', 'formNil'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      }
+
+      let state = { instansi: [], materi: [], nilai: [] };
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const t = btn.dataset.tab;
+          document.getElementById('tabMateri').classList.toggle('hidden', t !== 'materi');
+          document.getElementById('tabInstansi').classList.toggle('hidden', t !== 'instansi');
+          document.getElementById('tabNilai').classList.toggle('hidden', t !== 'nilai');
+        };
+      });
+
+      function render() {
+        document.getElementById('lmsInsCnt').textContent = state.instansi.length;
+        document.getElementById('lmsMatCnt').textContent = state.materi.length;
+        document.getElementById('lmsNilCnt').textContent = state.nilai.length;
+
+        document.getElementById('mtBody').innerHTML = state.materi.length
+          ? state.materi.map(m => `<tr><td>${esc(m.kategori)}</td><td><span class="badge ${m.tipe === 'SOAL' ? 'dot-kuning' : 'dot-hijau'}">${esc(m.tipe)}</span></td><td><strong>${esc(m.judul)}</strong></td><td>${esc(m.deskripsi || '-')}</td><td>${m.driveUrl ? `<a href="${esc(m.driveUrl)}" target="_blank" rel="noopener">Buka</a>` : '-'}</td></tr>`).join('')
+          : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada materi / soal.</td></tr>';
+
+        document.getElementById('inBody').innerHTML = state.instansi.length
+          ? state.instansi.map(i => `<tr><td><strong>${esc(i.namaInstansi)}</strong></td><td>${esc(i.kategori)}</td><td>${esc(i.periode || '-')}</td><td><span class="badge ${i.aktif ? 'dot-hijau' : ''}">${i.aktif ? 'Aktif' : 'Nonaktif'}</span></td></tr>`).join('')
+          : '<tr><td colspan="4" class="muted" style="text-align:center;">Belum ada instansi PKL.</td></tr>';
+
+        document.getElementById('nlIns').innerHTML = '<option value="">— Pilih —</option>' + state.instansi.map(i => `<option value="${esc(i.id)}">${esc(i.namaInstansi)} (${esc(i.kategori)})</option>`).join('');
+        const insMap = {};
+        state.instansi.forEach(i => { insMap[i.id] = i.namaInstansi; });
+
+        document.getElementById('nlBody').innerHTML = state.nilai.length
+          ? state.nilai.map(n => `<tr><td><strong>${esc(n.userId)}</strong></td><td>${esc(insMap[n.instansiId] || '-')}</td><td>${esc(n.kompetensiId)}</td><td>${esc(n.nilaiTesAuto)}</td><td><strong>${esc(n.nilaiApoteker)}</strong></td><td>${esc(n.catatan || '-')}</td></tr>`).join('')
+          : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada penilaian tercatat.</td></tr>';
+      }
+
+      async function load() {
+        const res = await PantasAPI.request('lms.overview', {});
+        state = res.data || { instansi: [], materi: [], nilai: [] };
+        render();
+      }
+
+      document.getElementById('formMateri').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnMtSave'), 'Menyimpan...', async () => {
+          await PantasAPI.enqueueWrite('lms.materiSave', {
+            kategori: document.getElementById('mtKat').value,
+            tipe: document.getElementById('mtTipe').value,
+            judul: document.getElementById('mtJudul').value.trim(),
+            deskripsi: document.getElementById('mtDesc').value.trim(),
+            driveUrl: document.getElementById('mtUrl').value.trim()
+          });
+          PantasUI.toast('Materi/soal tersimpan.', 'ok');
+          document.getElementById('mtJudul').value = '';
+          document.getElementById('mtDesc').value = '';
+          document.getElementById('mtUrl').value = '';
+          await load();
+        });
+      };
+
+      document.getElementById('formIns').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnInSave'), 'Menyimpan...', async () => {
+          await PantasAPI.enqueueWrite('lms.instansiSave', {
+            namaInstansi: document.getElementById('inNama').value.trim(),
+            kategori: document.getElementById('inKat').value,
+            periode: document.getElementById('inPer').value.trim()
+          });
+          PantasUI.toast('Instansi PKL tersimpan.', 'ok');
+          document.getElementById('inNama').value = '';
+          document.getElementById('inPer').value = '';
+          await load();
+        });
+      };
+
+      document.getElementById('formNil').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnNlSave'), 'Menyimpan...', async () => {
+          await PantasAPI.enqueueWrite('lms.nilaiSave', {
+            userId: document.getElementById('nlUser').value.trim(),
+            instansiId: document.getElementById('nlIns').value,
+            kompetensiId: document.getElementById('nlKomp').value.trim(),
+            nilaiTesAuto: Number(document.getElementById('nlTes').value || 0),
+            nilaiApoteker: Number(document.getElementById('nlApt').value || 0),
+            catatan: document.getElementById('nlCat').value.trim()
+          });
+          PantasUI.toast('Nilai PKL tersimpan.', 'ok');
+          document.getElementById('nlUser').value = '';
+          document.getElementById('nlCat').value = '';
+          await load();
+        });
+      };
+
+      document.getElementById('btnLmsReload').onclick = () => PantasUI.withLoader(document.getElementById('btnLmsReload'), 'Memuat...', load);
+      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat LMS.', 'err'));
+    })();
+  </script>
+</body>
+</html>
