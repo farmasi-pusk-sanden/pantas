@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.3.0 | supervisi.html — Supervisi Farmasi Satelit (KMK HK.01.07/MENKES/165/2023) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Supervisi Farmasi — PANTAS v3.3.0</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>Supervisi Farmasi</h2>
+      <div class="row-actions">
+        <button type="button" class="btn btn-sm" id="btnSupRefresh">Muat Ulang</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnSupPrint">Cetak Rekap F4</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <div class="kpi-card"><div class="kpi-label">Total Audit</div><div class="kpi-value" id="supTotal">0</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Rata-rata Skor</div><div class="kpi-value" id="supAvg">0%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Acuan Standar</div><div class="kpi-value" style="font-size:0.92rem;">KMK 165/2023</div></div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="form">Checklist Supervisi</button>
+      <button type="button" class="tab-btn" data-tab="rekap">Riwayat Supervisi</button>
+    </div>
+
+    <section class="panel" id="tabForm">
+      <form id="supForm">
+        <div class="grid-3">
+          <div class="field">
+            <label for="supTgl">Tanggal Audit</label>
+            <input type="date" id="supTgl" required>
+          </div>
+          <div class="field">
+            <label for="supUnit">Unit / Ruangan</label>
+            <select id="supUnit" required></select>
+          </div>
+          <div class="field">
+            <label for="supPj">PJ Ruangan</label>
+            <input type="text" id="supPj" placeholder="Nama PJ ruangan">
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin: 10px 0 14px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:42px;">No</th>
+                <th>Indikator Kepatuhan (KMK HK.01.07/MENKES/165/2023)</th>
+                <th style="width:170px;">Status</th>
+                <th style="width:200px;">Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="supSoalBody"></tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="supTl">Tindak Lanjut / Rekomendasi</label>
+            <textarea id="supTl" rows="2" placeholder="Catatan perbaikan atau tindak lanjut..."></textarea>
+          </div>
+          <div class="field">
+            <label for="supFoto">Foto Bukti Supervisi (opsional, dikompres otomatis)</label>
+            <input type="file" id="supFoto" accept="image/*">
+            <div class="muted small" id="supFotoInfo" style="margin-top:4px;">Skor sementara: <strong id="supLiveScore">100%</strong></div>
+          </div>
+        </div>
+
+        <div class="row-actions">
+          <button type="submit" class="btn btn-primary" id="btnSupSave">Simpan Hasil Supervisi</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel hidden" id="tabRekap">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Unit</th>
+              <th>Petugas</th>
+              <th>PJ Ruangan</th>
+              <th>Skor</th>
+              <th>Tindak Lanjut</th>
+              <th>Bukti</th>
+            </tr>
+          </thead>
+          <tbody id="supRekapBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.3.0 · Supervisi Farmasi · UPTD Puskesmas Sanden</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      if (!session) return;
+      PantasUI.renderTopbar('Supervisi Farmasi', session);
+      const esc = PantasUI.esc;
+      const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
+
+      let state = { units: [], soal: [], rekap: [] };
+      let fotoDataUrl = '';
+
+      document.getElementById('supTgl').value = PantasUI.todayStr();
+      if (!canWrite) document.getElementById('btnSupSave').disabled = true;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const t = btn.dataset.tab;
+          document.getElementById('tabForm').classList.toggle('hidden', t !== 'form');
+          document.getElementById('tabRekap').classList.toggle('hidden', t !== 'rekap');
+        };
+      });
+
+      function updateLiveScore() {
+        const sels = Array.from(document.querySelectorAll('.sup-status'));
+        if (!sels.length) return;
+        const ok = sels.filter(s => s.value === 'SESUAI').length;
+        document.getElementById('supLiveScore').textContent = `${Math.round((ok / sels.length) * 1000) / 10}%`;
+      }
+
+      function renderAll() {
+        document.getElementById('supUnit').innerHTML = state.units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+        document.getElementById('supSoalBody').innerHTML = state.soal.map((s, i) => `
+          <tr>
+            <td>${esc(s.noUrut || i + 1)}</td>
+            <td>${esc(s.indikator)}</td>
+            <td>
+              <select class="sup-status" data-id="${esc(s.id)}" data-txt="${esc(s.indikator)}">
+                <option value="SESUAI">Sesuai</option>
+                <option value="BELUM">Belum Sesuai</option>
+                <option value="NA">N/A</option>
+              </select>
+            </td>
+            <td><input type="text" class="sup-cat" data-id="${esc(s.id)}" placeholder="Opsional"></td>
+          </tr>`).join('');
+        document.querySelectorAll('.sup-status').forEach(s => { s.onchange = updateLiveScore; });
+        updateLiveScore();
+
+        document.getElementById('supTotal').textContent = state.rekap.length;
+        const avg = state.rekap.length
+          ? Math.round((state.rekap.reduce((a, b) => a + Number(b.skorPersen || 0), 0) / state.rekap.length) * 10) / 10
+          : 0;
+        document.getElementById('supAvg').textContent = `${avg}%`;
+
+        document.getElementById('supRekapBody').innerHTML = state.rekap.length
+          ? state.rekap.map(r => {
+              const cls = Number(r.skorPersen) >= 85 ? 'dot-hijau' : (Number(r.skorPersen) >= 70 ? 'dot-kuning' : 'dot-merah');
+              return `<tr>
+                <td>${esc(r.tanggal)}</td>
+                <td><strong>${esc(r.unitNama)}</strong></td>
+                <td>${esc(r.petugas)}</td>
+                <td>${esc(r.pjRuangan || '-')}</td>
+                <td><span class="badge ${cls}">${esc(r.skorPersen)}%</span></td>
+                <td>${esc(r.tindakLanjut || '-')}</td>
+                <td>${r.buktiUrl ? `<a href="${esc(r.buktiUrl)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td>
+              </tr>`;
+            }).join('')
+          : '<tr><td colspan="7" class="muted" style="text-align:center;">Belum ada riwayat supervisi.</td></tr>';
+      }
+
+      async function loadData() {
+        const res = await PantasAPI.request('supervisi.init', {});
+        state = res.data || { units: [], soal: [], rekap: [] };
+        renderAll();
+      }
+
+      document.getElementById('supFoto').onchange = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) { fotoDataUrl = ''; return; }
+        try {
+          fotoDataUrl = await PantasUI.compressImage(file, 1000, 0.78, 'image/jpeg');
+          document.getElementById('supFotoInfo').innerHTML = `Foto siap diunggah · Skor sementara: <strong id="supLiveScore"></strong>`;
+          updateLiveScore();
+        } catch (err) {
+          PantasUI.toast(err.message || 'Gagal kompres foto.', 'err');
+        }
+      };
+
+      document.getElementById('supForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnSupSave'), 'Menyimpan...', async () => {
+          const jawaban = Array.from(document.querySelectorAll('.sup-status')).map(s => {
+            const catEl = document.querySelector(`.sup-cat[data-id="${s.dataset.id}"]`);
+            return {
+              id: s.dataset.id,
+              indikator: s.dataset.txt,
+              status: s.value,
+              catatan: catEl ? catEl.value.trim() : ''
+            };
+          });
+          await PantasAPI.enqueueWrite('supervisi.save', {
+            tanggal: document.getElementById('supTgl').value,
+            unitNama: document.getElementById('supUnit').value,
+            pjRuangan: document.getElementById('supPj').value.trim(),
+            tindakLanjut: document.getElementById('supTl').value.trim(),
+            jawaban,
+            fotoDataUrl
+          });
+          PantasUI.toast('Hasil supervisi berhasil disimpan.', 'ok');
+          fotoDataUrl = '';
+          document.getElementById('supFoto').value = '';
+          document.getElementById('supTl').value = '';
+          await loadData();
+        });
+      };
+
+      document.getElementById('btnSupRefresh').onclick = () => {
+        PantasUI.withLoader(document.getElementById('btnSupRefresh'), 'Memuat...', loadData);
+      };
+
+      document.getElementById('btnSupPrint').onclick = () => {
+        PantasUI.withLoader(document.getElementById('btnSupPrint'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          const rows = state.rekap.map((r, i) => `
+            <tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${esc(r.tanggal)}</td>
+              <td>${esc(r.unitNama)}</td>
+              <td>${esc(r.petugas)}</td>
+              <td>${esc(r.pjRuangan || '-')}</td>
+              <td style="text-align:center; font-weight:700;">${esc(r.skorPersen)}%</td>
+              <td>${esc(r.tindakLanjut || '-')}</td>
+            </tr>`).join('');
+          PantasUI.printHtml(`
+            <div class="f4-doc" style="padding:12mm 14mm;">
+              ${PantasUI.buildKopHeaderHtml(kop)}
+              <div class="f4-title">Rekapitulasi Supervisi Farmasi Satelit<br><span style="font-size:9pt; font-weight:400;">Acuan: KMK HK.01.07/MENKES/165/2023</span></div>
+              <table>
+                <thead><tr><th>No</th><th>Tanggal</th><th>Unit</th><th>Petugas</th><th>PJ Ruangan</th><th>Skor</th><th>Tindak Lanjut</th></tr></thead>
+                <tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Tidak ada data</td></tr>'}</tbody>
+              </table>
+              <div class="f4-sign">
+                <div>
+                  <div>Sanden, ${PantasUI.todayStr()}</div>
+                  <div>Apoteker Penanggung Jawab</div>
+                  <div style="height:56px;"></div>
+                  <div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div>
+                  <div>NIP. 199210252022032012</div>
+                </div>
+              </div>
+            </div>`, '215mm 330mm');
+        });
+      };
+
+      loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat supervisi.', 'err'));
+    })();
+  </script>
+</body>
+</html>

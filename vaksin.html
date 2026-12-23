@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<!-- PANTAS v3.3.0 | vaksin.html — Rekap Vaksin Rutin & BIAS (Satuan Dosis per Batch & ED) -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Vaksin Rutin &amp; BIAS — PANTAS v3.3.0</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header id="pantasTopbar"></header>
+  <main class="container">
+    <div class="section-head">
+      <h2>Vaksin Rutin &amp; BIAS</h2>
+      <div class="row-actions" style="align-items:center;">
+        <input type="month" id="vakBulan" style="width:auto;">
+        <button type="button" class="btn btn-sm" id="btnVakLoad">Muat</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnVakPrint">Cetak Laporan F4</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+      <div class="kpi-card"><div class="kpi-label">Total Batch</div><div class="kpi-value" id="vkBatchCnt">0</div></div>
+      <div class="kpi-card ok"><div class="kpi-label">Total Stok (Dosis)</div><div class="kpi-value" id="vkTotalDosis">0</div></div>
+      <div class="kpi-card warn"><div class="kpi-label">Dosis Masuk</div><div class="kpi-value" id="vkMasuk">0</div></div>
+      <div class="kpi-card danger"><div class="kpi-label">Dosis Keluar</div><div class="kpi-value" id="vkKeluar">0</div></div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="batch">Stok Batch &amp; ED</button>
+      <button type="button" class="tab-btn" data-tab="trx">Transaksi Dosis</button>
+    </div>
+
+    <!-- TAB BATCH -->
+    <section class="panel" id="tabBatch">
+      <form id="formBatch" class="grid-3" style="margin-bottom:14px;">
+        <div class="field"><label for="vbNama">Nama Vaksin</label><input type="text" id="vbNama" placeholder="contoh: BCG, DPT-HB-Hib, MR" required></div>
+        <div class="field">
+          <label for="vbJenis">Jenis Program</label>
+          <select id="vbJenis">
+            <option value="RUTIN">Rutin</option>
+            <option value="BIAS">BIAS</option>
+          </select>
+        </div>
+        <div class="field"><label for="vbBatch">No. Batch</label><input type="text" id="vbBatch" required></div>
+        <div class="field"><label for="vbEd">Tanggal ED</label><input type="date" id="vbEd" required></div>
+        <div class="field"><label for="vbStok">Stok Awal (Dosis)</label><input type="number" id="vbStok" min="0" step="1" value="0" required></div>
+        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btnBatchSave">Simpan Batch Vaksin</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama Vaksin</th><th>Jenis</th><th>No. Batch</th><th>Tgl ED</th><th>Stok (Dosis)</th><th>Status ED</th></tr></thead>
+          <tbody id="vbBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB TRANSAKSI -->
+    <section class="panel hidden" id="tabTrx">
+      <form id="formTrx" class="grid-3" style="margin-bottom:14px;">
+        <div class="field"><label for="vtTgl">Tanggal</label><input type="date" id="vtTgl" required></div>
+        <div class="field"><label for="vtBatch">Pilih Batch Vaksin</label><select id="vtBatch" required></select></div>
+        <div class="field">
+          <label for="vtArah">Arah Transaksi</label>
+          <select id="vtArah">
+            <option value="KELUAR">Keluar (Pemakaian)</option>
+            <option value="MASUK">Masuk (Penerimaan)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="vtKeg">Kegiatan</label>
+          <select id="vtKeg">
+            <option value="RUTIN">Imunisasi Rutin</option>
+            <option value="BIAS">BIAS</option>
+          </select>
+        </div>
+        <div class="field"><label for="vtQty">Jumlah (Dosis)</label><input type="number" id="vtQty" min="1" step="1" required></div>
+        <div class="field"><label for="vtKet">Keterangan</label><input type="text" id="vtKet" placeholder="Posyandu / Sekolah / IFK"></div>
+        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btnTrxSave">Catat Transaksi</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tanggal</th><th>Vaksin</th><th>Kegiatan</th><th>Arah</th><th>Qty (Dosis)</th><th>Keterangan</th><th>Petugas</th></tr></thead>
+          <tbody id="vtBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.3.0 · Vaksin Rutin &amp; BIAS · UPTD Puskesmas Sanden</footer>
+
+  <script src="./config.js"></script>
+  <script src="./api.js"></script>
+  <script src="./ui.js"></script>
+  <script>
+    (() => {
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      if (!session) return;
+      PantasUI.renderTopbar('Vaksin Rutin & BIAS', session);
+      const esc = PantasUI.esc;
+      const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
+
+      document.getElementById('vakBulan').value = PantasUI.thisMonth();
+      document.getElementById('vtTgl').value = PantasUI.todayStr();
+      if (!canWrite) {
+        document.getElementById('btnBatchSave').disabled = true;
+        document.getElementById('btnTrxSave').disabled = true;
+      }
+
+      let state = { bulan: '', batches: [], trx: [] };
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const t = btn.dataset.tab;
+          document.getElementById('tabBatch').classList.toggle('hidden', t !== 'batch');
+          document.getElementById('tabTrx').classList.toggle('hidden', t !== 'trx');
+        };
+      });
+
+      function statusCls(color) {
+        const c = String(color || '').toLowerCase();
+        if (c === 'merah' || c === 'red') return 'dot-merah';
+        if (c === 'kuning' || c === 'yellow' || c === 'amber') return 'dot-kuning';
+        return 'dot-hijau';
+      }
+
+      function render() {
+        const totalDosis = state.batches.reduce((a, b) => a + Number(b.stokDosis || 0), 0);
+        const masuk = state.trx.filter(t => t.arah === 'MASUK').reduce((a, b) => a + Number(b.qtyDosis || 0), 0);
+        const keluar = state.trx.filter(t => t.arah === 'KELUAR').reduce((a, b) => a + Number(b.qtyDosis || 0), 0);
+
+        document.getElementById('vkBatchCnt').textContent = state.batches.length;
+        document.getElementById('vkTotalDosis').textContent = totalDosis;
+        document.getElementById('vkMasuk').textContent = masuk;
+        document.getElementById('vkKeluar').textContent = keluar;
+
+        document.getElementById('vbBody').innerHTML = state.batches.length
+          ? state.batches.map(b => `<tr>
+              <td><strong>${esc(b.namaVaksin)}</strong></td>
+              <td>${esc(b.jenis)}</td>
+              <td class="mono">${esc(b.batch || '-')}</td>
+              <td>${esc(b.tglEd || '-')}</td>
+              <td><strong>${esc(b.stokDosis)}</strong> dosis</td>
+              <td><span class="badge ${statusCls(b.statusColor)}">${esc(b.statusLabel || 'Aman')}</span></td>
+            </tr>`).join('')
+          : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada batch vaksin.</td></tr>';
+
+        document.getElementById('vtBatch').innerHTML = state.batches.length
+          ? state.batches.map(b => `<option value="${esc(b.id)}">${esc(b.namaVaksin)} — ${esc(b.batch)} (Sisa: ${esc(b.stokDosis)} dosis)</option>`).join('')
+          : '<option value="">Belum ada batch</option>';
+
+        document.getElementById('vtBody').innerHTML = state.trx.length
+          ? state.trx.map(t => `<tr>
+              <td>${esc(t.tanggal)}</td>
+              <td><strong>${esc(t.namaVaksin)}</strong></td>
+              <td>${esc(t.jenisKegiatan)}</td>
+              <td><span class="badge ${t.arah === 'MASUK' ? 'dot-hijau' : 'dot-kuning'}">${esc(t.arah)}</span></td>
+              <td><strong>${esc(t.qtyDosis)}</strong></td>
+              <td>${esc(t.keterangan || '-')}</td>
+              <td>${esc(t.petugas || '-')}</td>
+            </tr>`).join('')
+          : '<tr><td colspan="7" class="muted" style="text-align:center;">Belum ada transaksi bulan ini.</td></tr>';
+      }
+
+      async function loadData() {
+        const res = await PantasAPI.request('vaksin.overview', { bulan: document.getElementById('vakBulan').value });
+        state = res.data || { bulan: '', batches: [], trx: [] };
+        render();
+      }
+
+      document.getElementById('btnVakLoad').onclick = () => {
+        PantasUI.withLoader(document.getElementById('btnVakLoad'), 'Memuat...', loadData);
+      };
+
+      document.getElementById('formBatch').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnBatchSave'), 'Menyimpan...', async () => {
+          await PantasAPI.enqueueWrite('vaksin.batchSave', {
+            namaVaksin: document.getElementById('vbNama').value.trim(),
+            jenis: document.getElementById('vbJenis').value,
+            batch: document.getElementById('vbBatch').value.trim(),
+            tglEd: document.getElementById('vbEd').value,
+            stokDosis: Number(document.getElementById('vbStok').value || 0)
+          });
+          PantasUI.toast('Batch vaksin berhasil disimpan.', 'ok');
+          document.getElementById('vbNama').value = '';
+          document.getElementById('vbBatch').value = '';
+          document.getElementById('vbStok').value = '0';
+          await loadData();
+        });
+      };
+
+      document.getElementById('formTrx').onsubmit = (e) => {
+        e.preventDefault();
+        if (!canWrite) return;
+        PantasUI.withLoader(document.getElementById('btnTrxSave'), 'Mencatat...', async () => {
+          await PantasAPI.enqueueWrite('vaksin.trxSave', {
+            tanggal: document.getElementById('vtTgl').value,
+            batchId: document.getElementById('vtBatch').value,
+            arah: document.getElementById('vtArah').value,
+            jenisKegiatan: document.getElementById('vtKeg').value,
+            qtyDosis: Number(document.getElementById('vtQty').value || 0),
+            keterangan: document.getElementById('vtKet').value.trim()
+          });
+          PantasUI.toast('Transaksi dosis vaksin tercatat.', 'ok');
+          document.getElementById('vtQty').value = '';
+          document.getElementById('vtKet').value = '';
+          await loadData();
+        });
+      };
+
+      document.getElementById('btnVakPrint').onclick = () => {
+        PantasUI.withLoader(document.getElementById('btnVakPrint'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          const bulan = document.getElementById('vakBulan').value;
+          const bRows = state.batches.map((b, i) => `
+            <tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${esc(b.namaVaksin)}</td>
+              <td>${esc(b.jenis)}</td>
+              <td>${esc(b.batch || '-')}</td>
+              <td>${esc(b.tglEd || '-')}</td>
+              <td style="text-align:right; font-weight:700;">${esc(b.stokDosis)}</td>
+            </tr>`).join('');
+          const tRows = state.trx.map((t, i) => `
+            <tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${esc(t.tanggal)}</td>
+              <td>${esc(t.namaVaksin)}</td>
+              <td>${esc(t.jenisKegiatan)}</td>
+              <td style="text-align:center;">${esc(t.arah)}</td>
+              <td style="text-align:right;">${esc(t.qtyDosis)}</td>
+              <td>${esc(t.keterangan || '-')}</td>
+            </tr>`).join('');
+          PantasUI.printHtml(`
+            <div class="f4-doc" style="padding:12mm 14mm;">
+              ${PantasUI.buildKopHeaderHtml(kop)}
+              <div class="f4-title">Laporan Pemakaian &amp; Stok Opname Vaksin Rutin / BIAS<br><span style="font-size:9pt; font-weight:400;">Bulan: ${esc(bulan)} · Satuan: Dosis</span></div>
+              <div style="font-weight:700; margin-top:8px;">Stok Opname per Batch</div>
+              <table>
+                <thead><tr><th>No</th><th>Nama Vaksin</th><th>Jenis</th><th>No. Batch</th><th>Tgl ED</th><th>Stok (Dosis)</th></tr></thead>
+                <tbody>${bRows || '<tr><td colspan="6" style="text-align:center;">Belum ada batch</td></tr>'}</tbody>
+              </table>
+              <div style="font-weight:700; margin-top:14px;">Transaksi Vaksin Bulan ${esc(bulan)}</div>
+              <table>
+                <thead><tr><th>No</th><th>Tanggal</th><th>Vaksin</th><th>Kegiatan</th><th>Arah</th><th>Qty (Dosis)</th><th>Keterangan</th></tr></thead>
+                <tbody>${tRows || '<tr><td colspan="7" style="text-align:center;">Belum ada transaksi</td></tr>'}</tbody>
+              </table>
+              <div class="f4-sign" style="justify-content:space-between;">
+                <div>
+                  <div>Programmer Imunisasi</div>
+                  <div style="height:56px;"></div>
+                  <div style="font-weight:700; text-decoration:underline;">Susi Lestari, S.Tr.Keb</div>
+                  <div>NIP. 199506012024212036</div>
+                </div>
+                <div>
+                  <div>Sanden, ${PantasUI.todayStr()}</div>
+                  <div>Pengelola Logistik Vaksin</div>
+                  <div style="height:56px;"></div>
+                  <div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div>
+                  <div>NIP. 199510092019022001</div>
+                </div>
+              </div>
+            </div>`, '215mm 330mm');
+        });
+      };
+
+      loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat vaksin.', 'err'));
+    })();
+  </script>
+</body>
+</html>

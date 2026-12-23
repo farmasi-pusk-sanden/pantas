@@ -1,20 +1,25 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.2.0 | index.html — Gerbang SSO 1 Pintu & Dashboard Utama -->
+<!-- PANTAS v3.3.0 | index.html — Gerbang SSO & Dashboard Modern m-Banking / Mobile Akademik -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v3.2.0 — Portal Farmasi Puskesmas Sanden</title>
+  <title>PANTAS v3.3.0 — Portal Farmasi Puskesmas Sanden</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
+<body class="has-bottom-nav">
   <!-- LOGIN SSO SATU PINTU -->
   <section id="viewAuth" class="auth-wrap hidden">
     <div class="auth-card">
-      <div class="brand-badge">P</div>
-      <h1>PANTAS <span class="ver-badge">v3.2.0</span></h1>
+      <div class="brand-badge">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v18M3 12h18"/>
+          <rect x="4" y="4" width="16" height="16" rx="5"/>
+        </svg>
+      </div>
+      <h1>PANTAS <span class="ver-badge">v3.3.0</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <form id="loginForm">
         <div class="field">
@@ -41,7 +46,31 @@
   <div id="viewDash" class="hidden">
     <header id="pantasTopbar"></header>
     <main class="container" id="dashContent"></main>
-    <footer class="page-footer">PANTAS Multi-Page PWA <span id="footVer">v3.2.0</span> · UPTD Puskesmas Sanden</footer>
+    <footer class="page-footer">PANTAS Multi-Page PWA <span id="footVer">v3.3.0</span> · UPTD Puskesmas Sanden</footer>
+
+    <!-- STICKY MOBILE BOTTOM NAVIGATION -->
+    <nav class="mb-bottom-nav no-print" id="mbBottomNav" aria-label="Navigasi utama">
+      <a class="mb-nav-btn active" href="./index.html">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
+        <span>Beranda</span>
+      </a>
+      <a class="mb-nav-btn" href="./antrian.html">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
+        <span>Antrian</span>
+      </a>
+      <a class="mb-nav-btn" href="./suhu.html">
+        <svg viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 9v5"/></svg>
+        <span>Suhu</span>
+      </a>
+      <a class="mb-nav-btn" href="./klaim.html">
+        <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        <span>Klaim</span>
+      </a>
+      <a class="mb-nav-btn" href="./kop.html" id="navLastBtn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span id="navLastLbl">KOP</span>
+      </a>
+    </nav>
   </div>
 
   <script src="./config.js"></script>
@@ -57,9 +86,57 @@
         ranap: './ranap.html',
         klaim: './klaim.html',
         medbag: './medbag.html',
-        unit: './unit.html'
+        unit: './unit.html',
+        supervisi: './supervisi.html',
+        lplpo: './lplpo.html',
+        vaksin: './vaksin.html'
       };
+
+      const SHORT_LABEL = {
+        antrian: 'Antrian',
+        psychokey: 'PsychoKey',
+        ranap: 'Farmasi Ranap',
+        medbag: 'MedBag',
+        unit: 'Farmasi Unit',
+        lplpo: 'LPLPO',
+        vaksin: 'Vaksin & BIAS',
+        suhu: 'Suhu Ruang',
+        supervisi: 'Supervisi',
+        notulen: 'Notulen',
+        formularium: 'Formularium',
+        sop: 'SOP Farmasi',
+        lms: 'LMS PKL',
+        klaim: 'Klaim BPJS',
+        kop: 'Setting KOP'
+      };
+
+      const ICON_MAP = {
+        antrian:     { cls: 'ic-teal',    svg: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>' },
+        psychokey:   { cls: 'ic-rose',    svg: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M19 4l2 2"/>' },
+        ranap:       { cls: 'ic-sky',     svg: '<path d="M3 10v9M21 14v5M3 15h18"/><path d="M7 15v-3a2 2 0 0 1 2-2h7a3 3 0 0 1 3 3v2"/><circle cx="6.5" cy="10.5" r="1.5"/>' },
+        medbag:      { cls: 'ic-amber',   svg: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M12 11v5M9.5 13.5h5"/>' },
+        unit:        { cls: 'ic-cyan',    svg: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M12 8v6M10 21v-4h4v4"/>' },
+        lplpo:       { cls: 'ic-emerald', svg: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>' },
+        vaksin:      { cls: 'ic-indigo',  svg: '<path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5"/><path d="m9 11 4 4M5 19l-3 3"/>' },
+        suhu:        { cls: 'ic-sky',     svg: '<path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 9v5"/>' },
+        supervisi:   { cls: 'ic-teal',    svg: '<path d="M9 11l3 3 5-5"/><rect x="4" y="4" width="16" height="16" rx="3"/>' },
+        notulen:     { cls: 'ic-slate',   svg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>' },
+        formularium: { cls: 'ic-slate',   svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>' },
+        sop:         { cls: 'ic-slate',   svg: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 12h6M9 16h6"/>' },
+        lms:         { cls: 'ic-slate',   svg: '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/>' },
+        klaim:       { cls: 'ic-violet',  svg: '<path d="M4 4h16v16l-3-2-3 2-2-2-2 2-3-2-3 2Z"/><path d="M8 9h8M8 13h5"/>' },
+        kop:         { cls: 'ic-emerald', svg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>' }
+      };
+
       const esc = PantasUI.esc;
+
+      function greetText() {
+        const h = new Date().getHours();
+        if (h < 11) return 'Selamat pagi';
+        if (h < 15) return 'Selamat siang';
+        if (h < 18) return 'Selamat sore';
+        return 'Selamat malam';
+      }
 
       function showAuth() {
         document.getElementById('viewAuth').classList.remove('hidden');
@@ -75,6 +152,16 @@
         document.getElementById('footVer').textContent = PantasUI.version();
         PantasUI.renderTopbar('PANTAS Farmasi', session);
 
+        const navLastBtn = document.getElementById('navLastBtn');
+        const navLastLbl = document.getElementById('navLastLbl');
+        if (session.user.role === 'ADMIN') {
+          navLastBtn.href = './kop.html';
+          navLastLbl.textContent = 'KOP';
+        } else {
+          navLastBtn.href = './cek.html';
+          navLastLbl.textContent = 'Cek Obat';
+        }
+
         const s = PantasAPI.getLocalCache('dashboard_summary') || {
           antrianMenunggu: '–', psikoBelumKembali: '–', tasDipinjam: '–',
           suhuAlertHariIni: '–', ranapAktif: '–', totalMasterObat: '–'
@@ -86,44 +173,90 @@
           grouped[m.group].push(m);
         });
 
-        const groupsHtml = Object.keys(grouped).map(gName => `
-          <div class="section-head"><h2>${esc(gName)}</h2></div>
-          <div class="mod-grid">
-            ${grouped[gName].map(m => {
-              const target = PAGE_MAP[m.id];
-              return target
-                ? `<a class="mod-card" href="${target}" style="text-decoration:none; color:inherit;">
-                    <div class="mod-top"><span class="mod-group-tag">${esc(m.group)}</span><span class="mod-status ready">Aktif</span></div>
-                    <div class="mod-title">${esc(m.title)}</div>
-                    <div class="mod-desc">${esc(m.desc)}</div>
-                   </a>`
-                : `<button type="button" class="mod-card" data-next="${esc(m.title)}">
-                    <div class="mod-top"><span class="mod-group-tag">${esc(m.group)}</span><span class="mod-status next">Berikutnya</span></div>
-                    <div class="mod-title">${esc(m.title)}</div>
-                    <div class="mod-desc">${esc(m.desc)}</div>
-                   </button>`;
-            }).join('')}
-          </div>`).join('');
+        const groupsHtml = Object.keys(grouped).map(gName => {
+          const items = grouped[gName];
+          const activeCount = items.filter(m => Boolean(PAGE_MAP[m.id])).length;
+          return `
+            <section class="mb-group-card">
+              <div class="mb-group-head">
+                <h2 class="mb-group-title">${esc(gName)}</h2>
+                <span class="mb-group-count">${activeCount}/${items.length} aktif</span>
+              </div>
+              <div class="mb-icon-grid">
+                ${items.map(m => {
+                  const target = PAGE_MAP[m.id];
+                  const ic = ICON_MAP[m.id] || ICON_MAP.notulen;
+                  const lbl = SHORT_LABEL[m.id] || m.title;
+                  const inner = `
+                    <div class="mb-icon-box ${ic.cls}">
+                      <svg class="ic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">${ic.svg}</svg>
+                      ${target ? '<span class="mb-dot" title="Modul aktif"></span>' : ''}
+                    </div>
+                    <span class="mb-label">${esc(lbl)}</span>`;
+                  return target
+                    ? `<a class="mb-item" href="${target}" title="${esc(m.title)} — ${esc(m.desc)}">${inner}</a>`
+                    : `<button type="button" class="mb-item is-next" data-next="${esc(m.title)}" title="${esc(m.title)} (segera hadir)">${inner}</button>`;
+                }).join('')}
+              </div>
+            </section>`;
+        }).join('');
 
         document.getElementById('dashContent').innerHTML = `
-          <div class="kpi-grid">
-            <div class="kpi-card"><div class="kpi-label">Antrian Aktif</div><div class="kpi-value">${esc(s.antrianMenunggu)}</div></div>
-            <div class="kpi-card ${Number(s.psikoBelumKembali) > 0 ? 'warn' : 'ok'}"><div class="kpi-label">Kunci Psiko</div><div class="kpi-value">${esc(s.psikoBelumKembali)}</div></div>
-            <div class="kpi-card ${Number(s.tasDipinjam) > 0 ? 'warn' : ''}"><div class="kpi-label">MedBag Keluar</div><div class="kpi-value">${esc(s.tasDipinjam)}</div></div>
-            <div class="kpi-card ${Number(s.suhuAlertHariIni) > 0 ? 'danger' : 'ok'}"><div class="kpi-label">Alert Suhu</div><div class="kpi-value">${esc(s.suhuAlertHariIni)}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Pasien Ranap</div><div class="kpi-value">${esc(s.ranapAktif)}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Master Obat</div><div class="kpi-value">${esc(s.totalMasterObat)}</div></div>
+          <section class="mb-hero">
+            <div class="mb-hero-top">
+              <div>
+                <div class="mb-greet-sub">${greetText()} · UPTD Puskesmas Sanden</div>
+                <div class="mb-greet-name">${esc(session.user.nama || session.user.username)}</div>
+              </div>
+              <span class="mb-role-chip">${esc(session.user.role)}</span>
+            </div>
+            <div class="mb-hero-stats" id="heroStats">
+              <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.antrianMenunggu)}</div><div class="mb-stat-lbl">Antrian</div></div>
+              <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.psikoBelumKembali)}</div><div class="mb-stat-lbl">Kunci Psiko</div></div>
+              <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.tasDipinjam)}</div><div class="mb-stat-lbl">MedBag</div></div>
+              <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.suhuAlertHariIni)}</div><div class="mb-stat-lbl">Alert Suhu</div></div>
+              <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.ranapAktif)}</div><div class="mb-stat-lbl">Ranap</div></div>
+              <div class="mb-stat-pill"><div class="mb-stat-val">${esc(s.totalMasterObat)}</div><div class="mb-stat-lbl">Master Obat</div></div>
+            </div>
+          </section>
+
+          <div class="mb-quick-bar">
+            <a class="mb-quick-pill" href="./cek.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              Cek Obat Publik
+            </a>
+            <a class="mb-quick-pill" href="./tv.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+              TV Antrian
+            </a>
+            <a class="mb-quick-pill" href="./supervisi.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 5-5"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+              Supervisi Baru
+            </a>
+            <a class="mb-quick-pill" href="./lplpo.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+              Input LPLPO
+            </a>
+            <a class="mb-quick-pill" href="./vaksin.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4M19 9 8.7 19.3a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5"/></svg>
+              Dosis Vaksin
+            </a>
+            ${session.user.role === 'ADMIN' ? `<a class="mb-quick-pill" href="./users.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              Kelola Akun
+            </a>` : ''}
           </div>
+
           ${groupsHtml}`;
 
         document.querySelectorAll('[data-next]').forEach(btn => {
-          btn.onclick = () => PantasUI.toast(`Modul "${btn.dataset.next}" disiapkan pada rilis berikutnya.`, 'warn');
+          btn.onclick = () => PantasUI.toast(`Modul "${btn.dataset.next}" disiapkan pada rilis v3.4.0.`, 'warn');
         });
 
         if (PantasAPI.isConfigured()) {
           PantasAPI.request('dashboard.summary', {}).then(res => {
             PantasAPI.setLocalCache('dashboard_summary', res.data);
-            const vals = document.querySelectorAll('#dashContent .kpi-value');
+            const vals = document.querySelectorAll('#heroStats .mb-stat-val');
             if (vals.length === 6) {
               vals[0].textContent = res.data.antrianMenunggu;
               vals[1].textContent = res.data.psikoBelumKembali;
