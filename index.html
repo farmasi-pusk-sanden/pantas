@@ -28,7 +28,10 @@
       </form>
       <div class="auth-footer">
         <span class="muted small" id="authStatusNotice"></span>
-        <button type="button" class="btn btn-ghost btn-sm" id="btnOpenTv">Layar TV Antrian →</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenCek">Cek Obat →</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenTv">TV Antrian →</button>
+        </div>
       </div>
     </div>
   </section>
@@ -69,11 +72,18 @@
     <div class="tv-marquee"><span id="tvRunning">Mohon kesabarannya Bapak/Ibu, khusus resep PRB akan membutuhkan waktu verifikasi lebih lama.</span></div>
   </section>
 
+  <!-- HALAMAN UMUM #cek (TANPA LOGIN — PASIEN CARI NAMA) -->
+  <section id="viewCek" class="cek-wrap hidden"></section>
+
+  <!-- AREA CETAK KHUSUS (F4 / ETIKET 60x40mm) -->
+  <div id="printArea" class="print-only"></div>
+
   <div id="toastStack" class="toast-stack no-print"></div>
   <div id="modalRoot" class="hidden no-print"></div>
 
   <script src="./config.js"></script>
   <script src="./api.js"></script>
+  <script src="./modules_t2.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
