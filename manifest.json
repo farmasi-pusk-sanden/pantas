@@ -1,0 +1,20 @@
+{
+  "name": "PANTAS — Portal Farmasi Puskesmas Sanden",
+  "short_name": "PANTAS",
+  "description": "Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi UPTD Puskesmas Sanden",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0fdfa",
+  "theme_color": "#0f766e",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f766e'/%3E%3Cpath d='M96 42v108M42 96h108' stroke='%23ffffff' stroke-width='24' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

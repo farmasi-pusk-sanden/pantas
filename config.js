@@ -1,0 +1,12 @@
+/**
+ * Konfigurasi Frontend PWA PANTAS (GitHub Pages)
+ * Sudah terhubung ke Web App GAS aktif Anda.
+ */
+window.PANTAS_CONFIG = Object.freeze({
+  APP_NAME: 'PANTAS — Portal Farmasi Puskesmas Sanden',
+  SHORT_NAME: 'PANTAS',
+  VERSION: '1.0.0',
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxFogFfomSQOCjD95sDlrwRMXbUfw3GkSQumowvoMSUYAQcGrvd4505tYHT42QjjIQAYw/exec',
+  TV_TOKEN_DEFAULT: 'SANDEN-TV-APOTEK-INDUK-2027',
+  REQUEST_TIMEOUT_MS: 20000
+});
