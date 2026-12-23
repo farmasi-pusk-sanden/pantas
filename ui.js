@@ -1,5 +1,5 @@
 /**
- * PANTAS v3.6.1 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v3.7.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.6.1';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.7.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=3.6.1', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=3.7.0', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -193,9 +193,24 @@ window.PantasUI = (() => {
     }
   }
 
-  function buildKopHeaderHtml(kop) {
-    if (kop && kop.kopImageDataUrl) {
-      return `<div class="f4-kop"><img src="${kop.kopImageDataUrl}" alt="KOP"></div>`;
+  function getKopLandscapeLocal() {
+    try { return localStorage.getItem('pantas_kop_landscape') || ''; } catch (_) { return ''; }
+  }
+
+  function setKopLandscapeLocal(dataUrl) {
+    try {
+      if (dataUrl) localStorage.setItem('pantas_kop_landscape', dataUrl);
+      else localStorage.removeItem('pantas_kop_landscape');
+    } catch (_) {}
+  }
+
+  function buildKopHeaderHtml(kop, orientation) {
+    const isLand = String(orientation || '').toLowerCase() === 'landscape';
+    const landImg = (kop && kop.kopLandscapeDataUrl) || getKopLandscapeLocal();
+    const portImg = (kop && kop.kopImageDataUrl) || '';
+    const imgSrc = isLand ? (landImg || portImg) : portImg;
+    if (imgSrc) {
+      return `<div class="doc-kop ${isLand ? 'is-landscape' : 'is-portrait'}"><img src="${imgSrc}" alt="KOP Surat"></div>`;
     }
     return `<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:10px;">
       <div style="font-size:10pt; font-weight:700;">${esc((kop && kop.dinasInduk) || 'PEMERINTAH KABUPATEN BANTUL — DINAS KESEHATAN')}</div>
@@ -210,7 +225,16 @@ window.PantasUI = (() => {
     if (oldStyle) oldStyle.remove();
     const st = document.createElement('style');
     st.id = 'pantasDynamicPageStyle';
-    st.textContent = `@media print { @page { size: ${pageSizeCss}; margin: 0; } }`;
+    const raw = String(pageSizeCss || 'A4 portrait').trim().toLowerCase();
+    const isEtiket = raw.includes('60mm') || raw.includes('40mm');
+    const isLand = !isEtiket && (raw.includes('landscape') || raw.includes('330mm 215mm') || raw.includes('330mm 210mm') || raw.includes('297mm 210mm'));
+    if (isEtiket) {
+      st.textContent = `@media print { @page { size: 60mm 40mm; margin: 0; } }`;
+    } else if (isLand) {
+      st.textContent = `@media print { @page { size: A4 landscape; margin: 10mm 12mm; } }`;
+    } else {
+      st.textContent = `@media print { @page { size: A4 portrait; margin: 12mm 14mm 14mm 14mm; } }`;
+    }
     document.head.appendChild(st);
     document.getElementById('printArea').innerHTML = html;
     setTimeout(() => window.print(), 120);
@@ -245,7 +269,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v3.6.1) ---- */
+  /* ---- PWA Install Manager (v3.7.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -335,6 +359,6 @@ window.PantasUI = (() => {
     esc, todayStr, thisMonth, fmtTime, fmtDateTime, version,
     ensureShellContainers, toast, showModal, closeModal, withLoader,
     requireLogin, renderTopbar, ensureKop, setKopCache: (k) => { _kopCache = k; },
-    buildKopHeaderHtml, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner
+    buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner
   };
 })();

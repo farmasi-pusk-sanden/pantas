@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.6.1 | psychokey.html — PsychoKey (Kendali Kunci Psikotropika/Narkotika) -->
+<!-- PANTAS v3.7.0 | psychokey.html — PsychoKey (Kendali Kunci Psikotropika/Narkotika) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PsychoKey — PANTAS v3.6.1</title>
-  <link rel="stylesheet" href="./styles.css?v=3.6.1">
+  <title>PsychoKey — PANTAS v3.7.0</title>
+  <link rel="stylesheet" href="./styles.css?v=3.7.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -17,11 +17,11 @@
     </div>
     <div id="psiBody"><div class="panel muted">Memuat status kunci lemari...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v3.6.1 · Modul PsychoKey</footer>
+  <footer class="page-footer">PANTAS v3.7.0 · Modul PsychoKey</footer>
 
-  <script src="./config.js?v=3.6.1"></script>
-  <script src="./api.js?v=3.6.1"></script>
-  <script src="./ui.js?v=3.6.1"></script>
+  <script src="./config.js?v=3.7.0"></script>
+  <script src="./api.js?v=3.7.0"></script>
+  <script src="./ui.js?v=3.7.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -106,6 +106,16 @@
       }
 
       load().catch(err => { document.getElementById('psiBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+      const _btnPP = document.getElementById('btnPrintPsiko');
+      if (_btnPP) {
+        _btnPP.onclick = () => PantasUI.withLoader(_btnPP, 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          const res = await PantasAPI.request('psiko.list', {});
+          const logs = (res.data && res.data.logs) || [];
+          const rows = logs.map((l, i) => `<tr><td style="text-align:center;">${i+1}</td><td>${esc(l.TANGGAL || l.tanggal || '-')}</td><td>${esc(l.JAM_AMBIL || l.jamAmbil || '-')}</td><td>${esc(l.JAM_KEMBALI || l.jamKembali || '-')}</td><td>${esc(l.NAMA_PETUGAS || l.petugas || '-')}</td><td>${esc(l.KEPERLUAN || l.keperluan || '-')}</td><td>${esc(l.STATUS || l.status || '-')}</td></tr>`).join('');
+          PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'portrait')}<div class="f4-title">Log Akses Kunci Lemari Psikotropika &amp; Narkotika</div><table><thead><tr><th>No</th><th>Tanggal</th><th>Jam Ambil</th><th>Jam Kembali</th><th>Petugas</th><th>Keperluan</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Belum ada log akses.</td></tr>'}</tbody></table><div class="f4-sign"><div><div>Sanden, ${PantasUI.todayStr()}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'A4 portrait');
+        });
+      }
     })();
   </script>
 </body>

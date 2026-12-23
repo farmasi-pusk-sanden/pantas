@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.6.1 | lplpo.html — Laporan LPLPO Dinkes Kabupaten Bantul -->
+<!-- PANTAS v3.7.0 | lplpo.html — Laporan LPLPO Dinkes Kabupaten Bantul -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Laporan LPLPO — PANTAS v3.6.1</title>
-  <link rel="manifest" href="./manifest.json?v=3.6.1">
+  <title>Laporan LPLPO — PANTAS v3.7.0</title>
+  <link rel="manifest" href="./manifest.json?v=3.7.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=3.6.1">
+  <link rel="stylesheet" href="./styles.css?v=3.7.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -19,7 +19,8 @@
       <div class="row-actions" style="align-items:center;">
         <input type="month" id="lplpoPeriode" style="width:auto;">
         <button type="button" class="btn btn-sm" id="btnLplpoLoad">Muat</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btnLplpoPrint">Cetak F4 Landscape</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnLplpoPrint">Cetak LPLPO Utama</button>
+        <button type="button" class="btn btn-sm" id="btnLplpoMandiri">Cetak LPLPO Mandiri</button>
       </div>
     </div>
 
@@ -36,6 +37,7 @@
       <button type="button" class="tab-btn active" data-tab="terima">Penerimaan Obat</button>
       <button type="button" class="tab-btn" data-tab="opname">Stok Opname</button>
       <button type="button" class="tab-btn" data-tab="karantina">Karantina ED</button>
+      <button type="button" class="tab-btn" data-tab="neared">Near ED</button>
       <button type="button" class="tab-btn" data-tab="rekap">Rekap Periode</button>
     </div>
 
@@ -99,6 +101,20 @@
       </div>
     </section>
 
+    <!-- TAB NEAR ED -->
+    <section class="panel hidden" id="tabNeared">
+      <div class="row-actions" style="justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="muted small">Obat/BMHP dengan tanggal ED ≤ 90 hari ke depan atau sudah kedaluwarsa.</span>
+        <button type="button" class="btn btn-sm btn-primary" id="btnCsvNearEd">Download CSV Near ED</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th></tr></thead>
+          <tbody id="nearEdBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- TAB REKAP -->
     <section class="panel hidden" id="tabRekap">
       <div class="table-wrap">
@@ -109,11 +125,11 @@
       </div>
     </section>
   </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v3.6.1 · Laporan LPLPO · UPTD Puskesmas Sanden</footer>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.7.0 · Laporan LPLPO · UPTD Puskesmas Sanden</footer>
 
-  <script src="./config.js?v=3.6.1"></script>
-  <script src="./api.js?v=3.6.1"></script>
-  <script src="./ui.js?v=3.6.1"></script>
+  <script src="./config.js?v=3.7.0"></script>
+  <script src="./api.js?v=3.7.0"></script>
+  <script src="./ui.js?v=3.7.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -139,6 +155,7 @@
           document.getElementById('tabTerima').classList.toggle('hidden', t !== 'terima');
           document.getElementById('tabOpname').classList.toggle('hidden', t !== 'opname');
           document.getElementById('tabKarantina').classList.toggle('hidden', t !== 'karantina');
+          document.getElementById('tabNeared').classList.toggle('hidden', t !== 'neared');
           document.getElementById('tabRekap').classList.toggle('hidden', t !== 'rekap');
         };
       });
@@ -277,7 +294,7 @@
           }).join('');
           PantasUI.printHtml(`
             <div class="f4-doc" style="padding:10mm 12mm;">
-              ${PantasUI.buildKopHeaderHtml(kop)}
+              ${PantasUI.buildKopHeaderHtml(kop, 'landscape')}
               <div class="f4-title">Rekap Laporan LPLPO — Periode ${esc(periode)}<br><span style="font-size:9pt; font-weight:400;">Format Dinas Kesehatan Kabupaten Bantul</span></div>
               <table>
                 <thead><tr><th>No</th><th>Kode</th><th>Nama Obat / BMHP</th><th>Satuan</th><th>Kelompok</th><th>Penerimaan</th><th>Stok Opname</th></tr></thead>
@@ -298,10 +315,53 @@
                   <div>NIP. 199210252022032012</div>
                 </div>
               </div>
-            </div>`, '330mm 215mm');
+            </div>`, 'A4 landscape');
         });
       };
 
+      function getNearEdRows() {
+        const now = new Date(); now.setHours(0,0,0,0);
+        const list = [];
+        const pushRow = (src, nm, batch, ed, qty) => {
+          if (!ed) return;
+          const d = new Date(ed + 'T00:00:00');
+          if (isNaN(d)) return;
+          const days = Math.round((d - now) / 86400000);
+          if (days <= 90) list.push({ src, nm, batch: batch || '-', ed, qty: qty || 0, days });
+        };
+        state.terima.forEach(r => pushRow('Penerimaan', r.namaObat, r.batch, r.tglEd, r.qty));
+        state.karantina.forEach(r => pushRow('Karantina', r.namaObat, r.batch, r.tglEd, r.qty));
+        return list.sort((a, b) => a.days - b.days);
+      }
+      function renderNearEd() {
+        const rows = getNearEdRows();
+        const body = document.getElementById('nearEdBody');
+        if (!body) return;
+        body.innerHTML = rows.length
+          ? rows.map(r => `<tr><td>${esc(r.src)}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td>${esc(r.qty)}</td><td><span class="badge ${r.days <= 30 ? 'dot-merah' : 'dot-kuning'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td></tr>`).join('')
+          : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada obat Near ED (≤ 90 hari).</td></tr>';
+      }
+      const _origRender = render;
+      render = () => { _origRender(); renderNearEd(); };
+      document.getElementById('btnCsvNearEd').onclick = () => {
+        const rows = getNearEdRows();
+        const csv = [['Sumber','Nama Obat','Batch','Tgl ED','Qty','Sisa Hari'], ...rows.map(r => [r.src, r.nm, r.batch, r.ed, r.qty, r.days])]
+          .map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        a.download = `Near_ED_LPLPO_${document.getElementById('lplpoPeriode').value || PantasUI.todayStr()}.csv`;
+        a.click();
+        PantasUI.toast('CSV Near ED berhasil diunduh.', 'ok');
+      };
+      document.getElementById('btnLplpoMandiri').onclick = () => {
+        PantasUI.withLoader(document.getElementById('btnLplpoMandiri'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          const periode = document.getElementById('lplpoPeriode').value;
+          const rows = state.terima.filter(t => String(t.sumber || '').toLowerCase() !== 'ifk bantul')
+            .map((t, i) => `<tr><td style="text-align:center;">${i+1}</td><td>${esc(t.tanggal)}</td><td>${esc(t.namaObat)}</td><td>${esc(t.sumber)}</td><td>${esc(t.batch || '-')}</td><td>${esc(t.tglEd || '-')}</td><td style="text-align:right;">${esc(t.qty)}</td></tr>`).join('');
+          PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'landscape')}<div class="f4-title">Laporan LPLPO Mandiri / Pengadaan Non-IFK — ${esc(periode)}</div><table><thead><tr><th>No</th><th>Tanggal</th><th>Nama Obat / BMHP</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Belum ada penerimaan mandiri periode ini.</td></tr>'}</tbody></table><div class="f4-sign" style="justify-content:space-between;"><div><div>Pengelola Obat</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div><div>NIP. 199510092019022001</div></div><div><div>Sanden, ${PantasUI.todayStr()}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'A4 landscape');
+        });
+      };
       loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat LPLPO.', 'err'));
     })();
   </script>

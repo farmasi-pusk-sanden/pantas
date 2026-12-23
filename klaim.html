@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.6.1 | klaim.html — Sinkronisasi Klaim BPJS (Tahunan, Koreksi, STJM & Bukti Klaim) -->
+<!-- PANTAS v3.7.0 | klaim.html — Sinkronisasi Klaim BPJS (Tahunan, Koreksi, STJM & Bukti Klaim) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Sinkronisasi Klaim BPJS — PANTAS v3.6.1</title>
-  <link rel="stylesheet" href="./styles.css?v=3.6.1">
+  <title>Sinkronisasi Klaim BPJS — PANTAS v3.7.0</title>
+  <link rel="stylesheet" href="./styles.css?v=3.7.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -27,9 +27,9 @@
           <div><label>Jenis Klaim</label><select id="fltJenis" style="min-width:130px;"><option value="">Semua Jenis</option><option value="PRB">PRB</option><option value="PERSALINAN">Persalinan</option><option value="ANC">ANC</option><option value="RANAP">Ranap</option></select></div>
         </div>
         <div class="row-actions">
-          <button type="button" class="btn btn-sm" id="btnPrintRekap">Cetak Rekap (F4 L)</button>
-          <button type="button" class="btn btn-sm" id="btnPrintStjm">Cetak STJM (F4 P)</button>
-          <button type="button" class="btn btn-sm" id="btnPrintBukti">Cetak Bukti Klaim (F4 P)</button>
+          <button type="button" class="btn btn-sm" id="btnPrintRekap">Cetak Rekap (A4 L)</button>
+          <button type="button" class="btn btn-sm" id="btnPrintStjm">Cetak STJM (A4 P)</button>
+          <button type="button" class="btn btn-sm" id="btnPrintBukti">Cetak Bukti Klaim (A4 P)</button>
         </div>
       </div>
     </div>
@@ -37,11 +37,11 @@
     <div class="kpi-grid" id="klaimKpi"></div>
     <div class="panel table-wrap" id="klaimTable"><p class="muted">Memuat data klaim...</p></div>
   </main>
-  <footer class="page-footer">PANTAS v3.6.1 · Modul Sinkronisasi Klaim BPJS</footer>
+  <footer class="page-footer">PANTAS v3.7.0 · Modul Sinkronisasi Klaim BPJS</footer>
 
-  <script src="./config.js?v=3.6.1"></script>
-  <script src="./api.js?v=3.6.1"></script>
-  <script src="./ui.js?v=3.6.1"></script>
+  <script src="./config.js?v=3.7.0"></script>
+  <script src="./api.js?v=3.7.0"></script>
+  <script src="./ui.js?v=3.7.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -192,7 +192,7 @@
           <div class="f4-title">SURAT PERNYATAAN TANGGUNG JAWAB MUTLAK (STJM)<br>KLAIM BPJS TAHUN ${esc(state.year)}</div>
           <p style="line-height:1.6;">Yang bertanda tangan di bawah ini menyatakan bertanggung jawab penuh atas kebenaran data dan dokumen pengajuan klaim pelayanan kesehatan UPTD Puskesmas Sanden dengan total nilai pengajuan sebesar <strong>${rp(total)}</strong> (${rows.length} baris rekap).</p>
           <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Yang Menyatakan,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
-        </div>`, '210mm 330mm');
+        </div>`, 'A4 portrait');
       });
 
       document.getElementById('btnPrintBukti').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintBukti'), 'Menyiapkan...', async () => {
@@ -210,7 +210,7 @@
           <table><thead><tr><th>No</th><th>Bulan</th><th>Jenis</th><th>IF Sanden</th><th>Diajukan</th><th>Diterima Bersih</th></tr></thead>
           <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.bulan)}</td><td>${esc(r.jenisKlaim)}</td><td>${r.jmlKlaimIfSanden}</td><td>${rp(r.biayaDiajukan)}</td><td>${rp(r.diterimaBersih)}</td></tr>`).join('') || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody></table>
           <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
-        </div>`, '210mm 330mm');
+        </div>`, 'A4 portrait');
       });
 
       loadYear(state.year).catch(err => { document.getElementById('klaimTable').innerHTML = `<p class="muted">${esc(err.message)}</p>`; });

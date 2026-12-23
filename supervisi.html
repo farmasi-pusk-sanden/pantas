@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v3.6.1 | supervisi.html — Supervisi Farmasi Satelit (KMK HK.01.07/MENKES/165/2023) -->
+<!-- PANTAS v3.7.0 | supervisi.html — Supervisi Farmasi Satelit (KMK HK.01.07/MENKES/165/2023) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Supervisi Farmasi — PANTAS v3.6.1</title>
-  <link rel="manifest" href="./manifest.json?v=3.6.1">
+  <title>Supervisi Farmasi — PANTAS v3.7.0</title>
+  <link rel="manifest" href="./manifest.json?v=3.7.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=3.6.1">
+  <link rel="stylesheet" href="./styles.css?v=3.7.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -18,7 +18,7 @@
       <h2>Supervisi Farmasi</h2>
       <div class="row-actions">
         <button type="button" class="btn btn-sm" id="btnSupRefresh">Muat Ulang</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btnSupPrint">Cetak Rekap F4</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnSupPrint">Cetak Rekap A4</button>
       </div>
     </div>
 
@@ -93,7 +93,7 @@
               <th>PJ Ruangan</th>
               <th>Skor</th>
               <th>Tindak Lanjut</th>
-              <th>Bukti</th>
+              <th>Bukti</th><th>Cetak</th>
             </tr>
           </thead>
           <tbody id="supRekapBody"></tbody>
@@ -101,11 +101,11 @@
       </div>
     </section>
   </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v3.6.1 · Supervisi Farmasi · UPTD Puskesmas Sanden</footer>
+  <footer class="page-footer">PANTAS Multi-Page PWA v3.7.0 · Supervisi Farmasi · UPTD Puskesmas Sanden</footer>
 
-  <script src="./config.js?v=3.6.1"></script>
-  <script src="./api.js?v=3.6.1"></script>
-  <script src="./ui.js?v=3.6.1"></script>
+  <script src="./config.js?v=3.7.0"></script>
+  <script src="./api.js?v=3.7.0"></script>
+  <script src="./ui.js?v=3.7.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -154,6 +154,14 @@
           </tr>`).join('');
         document.querySelectorAll('.sup-status').forEach(s => { s.onchange = updateLiveScore; });
         updateLiveScore();
+        document.querySelectorAll('[data-sup-print]').forEach(btn => {
+          btn.onclick = () => PantasUI.withLoader(btn, 'Menyiapkan...', async () => {
+            const r = state.rekap.find(x => x.id === btn.dataset.supPrint);
+            if (!r) return;
+            const kop = await PantasUI.ensureKop();
+            PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'portrait')}<div class="f4-title">Laporan Hasil Supervisi Farmasi Satelit<br><span style="font-size:9pt; font-weight:400;">Acuan: KMK HK.01.07/MENKES/165/2023</span></div><table><tr><th style="width:160px; text-align:left;">Unit / Ruangan</th><td>${esc(r.unitNama)}</td></tr><tr><th style="text-align:left;">Tanggal Audit</th><td>${esc(r.tanggal)}</td></tr><tr><th style="text-align:left;">Petugas Supervisor</th><td>${esc(r.petugas)}</td></tr><tr><th style="text-align:left;">PJ Ruangan</th><td>${esc(r.pjRuangan || '-')}</td></tr><tr><th style="text-align:left;">Skor Kepatuhan</th><td><strong>${esc(r.skorPersen)}%</strong></td></tr><tr><th style="text-align:left;">Tindak Lanjut</th><td>${esc(r.tindakLanjut || '-')}</td></tr></table><div class="f4-sign" style="justify-content:space-between;"><div><div>PJ Ruangan</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">${esc(r.pjRuangan || '.......................')}</div></div><div><div>Sanden, ${esc(r.tanggal)}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'A4 portrait');
+          });
+        });
 
         document.getElementById('supTotal').textContent = state.rekap.length;
         const avg = state.rekap.length
@@ -171,10 +179,10 @@
                 <td>${esc(r.pjRuangan || '-')}</td>
                 <td><span class="badge ${cls}">${esc(r.skorPersen)}%</span></td>
                 <td>${esc(r.tindakLanjut || '-')}</td>
-                <td>${r.buktiUrl ? `<a href="${esc(r.buktiUrl)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td>
+                <td>${r.buktiUrl ? `<a href="${esc(r.buktiUrl)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td><td><button type="button" class="btn btn-sm" data-sup-print="${esc(r.id)}">A4</button></td>
               </tr>`;
             }).join('')
-          : '<tr><td colspan="7" class="muted" style="text-align:center;">Belum ada riwayat supervisi.</td></tr>';
+          : '<tr><td colspan="8" class="muted" style="text-align:center;">Belum ada riwayat supervisi.</td></tr>';
       }
 
       async function loadData() {
@@ -247,7 +255,7 @@
               <div class="f4-title">Rekapitulasi Supervisi Farmasi Satelit<br><span style="font-size:9pt; font-weight:400;">Acuan: KMK HK.01.07/MENKES/165/2023</span></div>
               <table>
                 <thead><tr><th>No</th><th>Tanggal</th><th>Unit</th><th>Petugas</th><th>PJ Ruangan</th><th>Skor</th><th>Tindak Lanjut</th></tr></thead>
-                <tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Tidak ada data</td></tr>'}</tbody>
+                <tbody>${rows || '<tr><td colspan="8" style="text-align:center;">Tidak ada data</td></tr>'}</tbody>
               </table>
               <div class="f4-sign">
                 <div>
@@ -258,7 +266,7 @@
                   <div>NIP. 199210252022032012</div>
                 </div>
               </div>
-            </div>`, '215mm 330mm');
+            </div>`, 'A4 portrait');
         });
       };
 
