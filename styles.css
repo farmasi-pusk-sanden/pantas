@@ -305,7 +305,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .etiket-page { border: none; }
 }
 
-/* ---- v3.6.0: Multi-Page Version Badge & Print Override ---- */
+/* ---- v3.6.1: Multi-Page Version Badge & Print Override ---- */
 .ver-badge {
   display: inline-block; font-size: 0.68rem; font-weight: 700;
   padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1;
@@ -320,7 +320,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .print-only { display: block !important; }
 }
 
-/* ---- v3.6.0: Polish Tampilan Mobile & Desktop ---- */
+/* ---- v3.6.1: Polish Tampilan Mobile & Desktop ---- */
 .mod-group-tag {
   font-size: 0.7rem; font-weight: 700; color: var(--primary-dark);
   background: var(--surface-alt); border: 1px solid var(--primary-soft);
@@ -350,7 +350,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   th, td { padding: 8px 10px; font-size: 0.82rem; }
 }
 
-/* ---- v3.6.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
+/* ---- v3.6.1: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
 .mb-hero {
   background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0284c7 100%);
   color: #fff;
@@ -651,7 +651,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .mb-bottom-nav { display: none !important; }
 }
 
-/* ---- v3.6.0: Clean Single-Row Header (Mobile & Desktop) ---- */
+/* ---- v3.6.1: Clean Single-Row Header (Mobile & Desktop) ---- */
 .topbar.topbar-clean {
   flex-wrap: nowrap !important;
   align-items: center;
@@ -718,7 +718,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
   .topbar-logout-txt { display: none; }
 }
 
-/* ---- v3.6.0: Banner Install Aplikasi PWA ---- */
+/* ---- v3.6.1: Banner Install Aplikasi PWA ---- */
 .pwa-install-banner {
   display: flex;
   align-items: center;
@@ -791,7 +791,7 @@ th { background: var(--surface-alt); color: var(--primary-dark); font-weight: 70
 }
 .pwa-install-close:hover { background: rgba(15, 118, 110, 0.1); color: var(--text); }
 
-/* ---- v3.6.0: Fixed-Height Stable Header Across All Pages ---- */
+/* ---- v3.6.1: Fixed-Height Stable Header Across All Pages ---- */
 header#pantasTopbar {
   min-height: 58px;
   height: 58px;

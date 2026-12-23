@@ -1,5 +1,5 @@
 /**
- * PANTAS v3.6.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v3.6.1 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.6.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v3.6.1';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=3.6.0', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=3.6.1', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -183,7 +183,69 @@ window.PantasUI = (() => {
       _kopCache = res.data;
       return _kopCache;
     } catch (_) {
-      /* ---- PWA Install Manager (v3.6.0) ---- */
+      return {
+        namaInstansi: 'UPTD PUSKESMAS SANDEN',
+        dinasInduk: 'DINAS KESEHATAN KAB. BANTUL',
+        alamat: 'Sanden, Bantul, DI Yogyakarta',
+        waInfoObat: (window.PANTAS_CONFIG && window.PANTAS_CONFIG.WA_INFO_OBAT) || '089525652646',
+        kopImageDataUrl: ''
+      };
+    }
+  }
+
+  function buildKopHeaderHtml(kop) {
+    if (kop && kop.kopImageDataUrl) {
+      return `<div class="f4-kop"><img src="${kop.kopImageDataUrl}" alt="KOP"></div>`;
+    }
+    return `<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:10px;">
+      <div style="font-size:10pt; font-weight:700;">${esc((kop && kop.dinasInduk) || 'PEMERINTAH KABUPATEN BANTUL — DINAS KESEHATAN')}</div>
+      <div style="font-size:14pt; font-weight:800;">${esc((kop && kop.namaInstansi) || 'UPTD PUSKESMAS SANDEN')}</div>
+      <div style="font-size:8.5pt;">${esc((kop && kop.alamat) || 'Sanden, Bantul, DI Yogyakarta')}</div>
+    </div>`;
+  }
+
+  function printHtml(html, pageSizeCss) {
+    ensureShellContainers();
+    const oldStyle = document.getElementById('pantasDynamicPageStyle');
+    if (oldStyle) oldStyle.remove();
+    const st = document.createElement('style');
+    st.id = 'pantasDynamicPageStyle';
+    st.textContent = `@media print { @page { size: ${pageSizeCss}; margin: 0; } }`;
+    document.head.appendChild(st);
+    document.getElementById('printArea').innerHTML = html;
+    setTimeout(() => window.print(), 120);
+  }
+
+  function compressImage(file, maxW, quality, mimePref) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+      r.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Format gambar tidak valid.'));
+        img.onload = () => {
+          const mw = maxW || 1000;
+          const sc = img.width > mw ? mw / img.width : 1;
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * sc);
+          cv.height = Math.round(img.height * sc);
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          let out = cv.toDataURL(mimePref || 'image/jpeg', quality || 0.8);
+          if (mimePref === 'image/webp' && !out.startsWith('data:image/webp')) {
+            out = cv.toDataURL('image/jpeg', quality || 0.8);
+          }
+          resolve(out);
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+
+  /* ---- PWA Install Manager (v3.6.1) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -268,67 +330,6 @@ window.PantasUI = (() => {
     updateInstallBanners();
   }
 
-  return {
-        namaInstansi: 'UPTD PUSKESMAS SANDEN',
-        dinasInduk: 'DINAS KESEHATAN KAB. BANTUL',
-        alamat: 'Sanden, Bantul, DI Yogyakarta',
-        waInfoObat: (window.PANTAS_CONFIG && window.PANTAS_CONFIG.WA_INFO_OBAT) || '089525652646',
-        kopImageDataUrl: ''
-      };
-    }
-  }
-
-  function buildKopHeaderHtml(kop) {
-    if (kop && kop.kopImageDataUrl) {
-      return `<div class="f4-kop"><img src="${kop.kopImageDataUrl}" alt="KOP"></div>`;
-    }
-    return `<div style="text-align:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:10px;">
-      <div style="font-size:10pt; font-weight:700;">${esc((kop && kop.dinasInduk) || 'PEMERINTAH KABUPATEN BANTUL — DINAS KESEHATAN')}</div>
-      <div style="font-size:14pt; font-weight:800;">${esc((kop && kop.namaInstansi) || 'UPTD PUSKESMAS SANDEN')}</div>
-      <div style="font-size:8.5pt;">${esc((kop && kop.alamat) || 'Sanden, Bantul, DI Yogyakarta')}</div>
-    </div>`;
-  }
-
-  function printHtml(html, pageSizeCss) {
-    ensureShellContainers();
-    const oldStyle = document.getElementById('pantasDynamicPageStyle');
-    if (oldStyle) oldStyle.remove();
-    const st = document.createElement('style');
-    st.id = 'pantasDynamicPageStyle';
-    st.textContent = `@media print { @page { size: ${pageSizeCss}; margin: 0; } }`;
-    document.head.appendChild(st);
-    document.getElementById('printArea').innerHTML = html;
-    setTimeout(() => window.print(), 120);
-  }
-
-  function compressImage(file, maxW, quality, mimePref) {
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onerror = () => reject(new Error('Gagal membaca file gambar.'));
-      r.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('Format gambar tidak valid.'));
-        img.onload = () => {
-          const mw = maxW || 1000;
-          const sc = img.width > mw ? mw / img.width : 1;
-          const cv = document.createElement('canvas');
-          cv.width = Math.round(img.width * sc);
-          cv.height = Math.round(img.height * sc);
-          const ctx = cv.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, cv.width, cv.height);
-          ctx.drawImage(img, 0, 0, cv.width, cv.height);
-          let out = cv.toDataURL(mimePref || 'image/jpeg', quality || 0.8);
-          if (mimePref === 'image/webp' && !out.startsWith('data:image/webp')) {
-            out = cv.toDataURL('image/jpeg', quality || 0.8);
-          }
-          resolve(out);
-        };
-        img.src = r.result;
-      };
-      r.readAsDataURL(file);
-    });
-  }
 
   return {
     esc, todayStr, thisMonth, fmtTime, fmtDateTime, version,
