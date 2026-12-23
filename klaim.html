@@ -1,22 +1,19 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.0.0 | klaim.html — Sinkronisasi Klaim BPJS (Tahunan, Koreksi, STJM & Bukti Klaim) -->
+<!-- PANTAS v4.2.0 | klaim.html — Sinkronisasi Klaim BPJS (Tahunan, Koreksi, STJM & Bukti Klaim) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Sinkronisasi Klaim BPJS — PANTAS v4.0.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.0.0">
+  <title>Sinkronisasi Klaim BPJS — PANTAS v4.2.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.2.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
   <main class="container">
-    <div class="section-head">
-      <h2>Sinkronisasi Klaim BPJS</h2>
-      <div class="row-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="btnAddKlaim">+ Input Klaim</button>
-        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
-      </div>
+    <div class="btn-pair">
+      <button type="button" class="btn btn-primary btn-sm" id="btnAddKlaim">+ Input Klaim</button>
+      <button type="button" class="btn btn-sm" id="btnExportKlaimCsv">Ekspor CSV</button>
     </div>
 
     <div class="panel">
@@ -37,11 +34,11 @@
     <div class="kpi-grid" id="klaimKpi"></div>
     <div class="panel table-wrap" id="klaimTable"><p class="muted">Memuat data klaim...</p></div>
   </main>
-  <footer class="page-footer">PANTAS v4.0.0 · Modul Sinkronisasi Klaim BPJS</footer>
+  <footer class="page-footer">PANTAS v4.2.0 · Modul Sinkronisasi Klaim BPJS</footer>
 
-  <script src="./config.js?v=4.0.0"></script>
-  <script src="./api.js?v=4.0.0"></script>
-  <script src="./ui.js?v=4.0.0"></script>
+  <script src="./config.js?v=4.2.0"></script>
+  <script src="./api.js?v=4.2.0"></script>
+  <script src="./ui.js?v=4.2.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -214,6 +211,34 @@
       });
 
       loadYear(state.year).catch(err => { document.getElementById('klaimTable').innerHTML = `<p class="muted">${esc(err.message)}</p>`; });
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const btn = document.getElementById('btnExportKlaimCsv');
+      if (!btn) return;
+      btn.onclick = () => PantasUI.withLoader(btn, 'Mengekspor...', async () => {
+        const tahun = document.getElementById('fltYear').value || new Date().getFullYear();
+        const bulanTrf = document.getElementById('fltTrf').value || '';
+        const jenis = document.getElementById('fltJenis').value || '';
+        const res = await PantasAPI.request('klaim.list', { tahun: Number(tahun) });
+        let rows = (res.data && (res.data.items || res.data)) || [];
+        if (bulanTrf) rows = rows.filter(r => String(r.bulanTransfer || r.bulanTrf || '').includes(bulanTrf));
+        if (jenis) rows = rows.filter(r => String(r.jenisKlaim || r.jenis || '').toUpperCase() === jenis);
+        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const lines = [['No','Tahun','Jenis','Bulan Layanan','Bulan Transfer','Nominal Pengajuan','Nominal Cair','Selisih','Status','Catatan'].map(q).join(',')];
+        rows.forEach((r, i) => {
+          lines.push([i+1, r.tahun || tahun, r.jenisKlaim || r.jenis || '', r.bulanLayanan || '', r.bulanTransfer || r.bulanTrf || '', r.nominalPengajuan || r.pengajuan || 0, r.nominalCair || r.cair || 0, r.selisih || 0, r.status || '', r.catatan || ''].map(q).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Klaim_BPJS_${tahun}.csv`;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+        PantasUI.toast(`CSV Klaim BPJS ${tahun} berhasil diekspor.`, 'ok');
+      });
     })();
   </script>
 </body>

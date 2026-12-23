@@ -1,34 +1,32 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.0.0 | ranap.html — Farmasi Ranap (UDD H1–H5, BMHP, SOAP, Obat Pulang & F4) -->
+<!-- PANTAS v4.2.0 | ranap.html — Farmasi Ranap (UDD H1–H5, BMHP, SOAP, Obat Pulang & F4) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Ranap — PANTAS v4.0.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.0.0">
+  <title>Farmasi Ranap — PANTAS v4.2.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.2.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
   <main class="container">
     <div class="section-head">
-      <h2>Farmasi Ranap (Rawat Inap 24 Jam)</h2>
       <div class="row-actions">
         <button type="button" class="btn btn-primary btn-sm" id="btnNewRanap">+ Pasien Masuk Baru</button>
-        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
-      </div>
+</div>
     </div>
     <div class="tabs">
       <button type="button" class="tab-btn active" id="tabList">Daftar Pasien</button>
-      <button type="button" class="tab-btn" id="tabForm">Form Pelayanan &amp; Pulang</button>
+      <button type="button" class="tab-btn" id="tabForm">Pelayanan &amp; Pulang</button>
     </div>
     <div id="ranapBody"><div class="panel muted">Memuat data pasien rawat inap...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v4.0.0 · Modul Farmasi Ranap</footer>
+  <footer class="page-footer">PANTAS v4.2.0 · Modul Farmasi Ranap</footer>
 
-  <script src="./config.js?v=4.0.0"></script>
-  <script src="./api.js?v=4.0.0"></script>
-  <script src="./ui.js?v=4.0.0"></script>
+  <script src="./config.js?v=4.2.0"></script>
+  <script src="./api.js?v=4.2.0"></script>
+  <script src="./ui.js?v=4.2.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);

@@ -1,5 +1,5 @@
 /**
- * PANTAS v4.0.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v4.2.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.0.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.2.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4.0.0', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=4.2.0', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -269,7 +269,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v4.0.0) ---- */
+  /* ---- PWA Install Manager (v4.2.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -355,10 +355,133 @@ window.PantasUI = (() => {
   }
 
 
+
+  /* ---- Custom-Themed Dropdown Enhancer (v4.2.0) ---- */
+  let _openSelMenu = null;
+  let _openSelWrap = null;
+
+  function closeCustomSelect() {
+    if (_openSelMenu) { _openSelMenu.remove(); _openSelMenu = null; }
+    if (_openSelWrap) { _openSelWrap.classList.remove('open'); _openSelWrap = null; }
+  }
+
+  function enhanceSelect(sel) {
+    if (!sel || sel.dataset.pEnhanced === '1' || sel.multiple || sel.dataset.native === '1') return;
+    if (!sel.parentNode || sel.classList.contains('p-sel-native')) return;
+    sel.dataset.pEnhanced = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'p-sel-wrap';
+    if (sel.style && sel.style.width === 'auto') {
+      wrap.style.width = 'auto';
+      wrap.style.minWidth = '150px';
+    }
+    sel.parentNode.insertBefore(wrap, sel);
+    sel.classList.add('p-sel-native');
+    wrap.appendChild(sel);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'p-sel-btn';
+    btn.disabled = !!sel.disabled;
+    const lbl = document.createElement('span');
+    lbl.className = 'p-sel-label';
+    btn.appendChild(lbl);
+    btn.insertAdjacentHTML('beforeend', '<svg class="p-sel-chev" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+    wrap.appendChild(btn);
+
+    const syncLabel = () => {
+      btn.disabled = !!sel.disabled;
+      const opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+      lbl.textContent = opt ? opt.text : '— Pilih —';
+    };
+    syncLabel();
+    sel.addEventListener('change', syncLabel);
+
+    const mo = new MutationObserver(syncLabel);
+    mo.observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected', 'value'] });
+
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (sel.disabled) return;
+      if (_openSelWrap === wrap) { closeCustomSelect(); return; }
+      closeCustomSelect();
+
+      const menu = document.createElement('div');
+      menu.className = 'p-sel-menu is-inline no-print';
+      const opts = Array.from(sel.options || []);
+      opts.forEach((opt, idx) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'p-sel-opt' + (idx === sel.selectedIndex ? ' selected' : '');
+        item.disabled = !!opt.disabled;
+        const txtSpan = document.createElement('span');
+        txtSpan.textContent = opt.text;
+        item.appendChild(txtSpan);
+        if (idx === sel.selectedIndex) {
+          item.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>');
+        }
+        item.addEventListener('click', (e2) => {
+          e2.preventDefault();
+          e2.stopPropagation();
+          if (opt.disabled) return;
+          sel.selectedIndex = idx;
+          sel.value = opt.value;
+          syncLabel();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          closeCustomSelect();
+        });
+        menu.appendChild(item);
+      });
+
+      wrap.appendChild(menu);
+      wrap.classList.add('open');
+      _openSelMenu = menu;
+      _openSelWrap = wrap;
+    });
+  }
+
+  function initCustomSelects(root) {
+    try {
+      const scope = root && root.querySelectorAll ? root : document;
+      scope.querySelectorAll('select').forEach(enhanceSelect);
+    } catch (_) {}
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', (e) => {
+      if (_openSelMenu && !_openSelMenu.contains(e.target) && (!_openSelWrap || !_openSelWrap.contains(e.target))) {
+        closeCustomSelect();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeCustomSelect();
+    });
+    window.addEventListener('resize', closeCustomSelect);
+    const bootSelects = () => {
+      initCustomSelects(document);
+      if (typeof MutationObserver !== 'undefined' && document.body) {
+        const bodyObs = new MutationObserver((muts) => {
+          muts.forEach((m) => {
+            m.addedNodes && m.addedNodes.forEach((n) => {
+              if (n.nodeType !== 1) return;
+              if (n.tagName === 'SELECT') enhanceSelect(n);
+              else if (n.querySelectorAll) n.querySelectorAll('select').forEach(enhanceSelect);
+            });
+          });
+        });
+        bodyObs.observe(document.body, { childList: true, subtree: true });
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootSelects);
+    else setTimeout(bootSelects, 0);
+  }
+
   return {
     esc, todayStr, thisMonth, fmtTime, fmtDateTime, version,
     ensureShellContainers, toast, showModal, closeModal, withLoader,
     requireLogin, renderTopbar, ensureKop, setKopCache: (k) => { _kopCache = k; },
-    buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner
+    buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner, initCustomSelects
   };
 })();

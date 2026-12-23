@@ -1,23 +1,22 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.0.0 | unit.html — Farmasi Unit & Kotak Emergency Bulanan (F4 Portrait) -->
+<!-- PANTAS v4.2.0 | unit.html — Farmasi Unit & Kotak Emergency Bulanan (F4 Portrait) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Unit — PANTAS v4.0.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.0.0">
+  <title>Farmasi Unit — PANTAS v4.2.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.2.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
   <main class="container">
-    <div class="section-head">
-      <h2>Farmasi Unit &amp; Kotak Emergency</h2>
-      <div class="row-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="btnAddStok">+ Tambah Stok Unit</button>
-        <button type="button" class="btn btn-sm" id="btnPrintEmg">Cetak Laporan Emergency F4</button>
-        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">← Menu Utama</a>
-      </div>
+    <div class="btn-pair">
+      <button type="button" class="btn btn-primary btn-sm" id="btnAddStok">+ Tambah Stok</button>
+      <button type="button" class="btn btn-sm" id="btnPrintEmg">Cetak Emergency</button>
+    </div>
+    <div style="margin-bottom:12px;">
+      <button type="button" class="btn btn-sm" id="btnUnitCsv" style="width:100%;">Unduh CSV Stok Unit (Excel)</button>
     </div>
 
     <div class="panel">
@@ -29,16 +28,16 @@
     </div>
 
     <div class="tabs">
-      <button type="button" class="tab-btn active" data-t="stok">Ketersediaan Stok</button>
-      <button type="button" class="tab-btn" data-t="mutasi">Kartu Mutasi &amp; Refill</button>
+      <button type="button" class="tab-btn active" data-t="stok">Stok Unit</button>
+      <button type="button" class="tab-btn" data-t="mutasi">Mutasi &amp; Refill</button>
     </div>
     <div id="unitBody"><div class="panel muted">Memuat data farmasi unit...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v4.0.0 · Farmasi Unit &amp; Kotak Emergency</footer>
+  <footer class="page-footer">PANTAS v4.2.0 · Farmasi Unit &amp; Kotak Emergency</footer>
 
-  <script src="./config.js?v=4.0.0"></script>
-  <script src="./api.js?v=4.0.0"></script>
-  <script src="./ui.js?v=4.0.0"></script>
+  <script src="./config.js?v=4.2.0"></script>
+  <script src="./api.js?v=4.2.0"></script>
+  <script src="./ui.js?v=4.2.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -180,6 +179,33 @@
       });
 
       load().catch(err => { document.getElementById('unitBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const btn = document.getElementById('btnUnitCsv');
+      if (!btn) return;
+      btn.onclick = () => PantasUI.withLoader(btn, 'Mengunduh...', async () => {
+        const res = await PantasAPI.request('unit.listStok', {});
+        let rows = (res.data && (res.data.items || res.data)) || [];
+        const uf = document.getElementById('uFilter').value;
+        const tf = document.getElementById('uTipe').value;
+        if (uf) rows = rows.filter(r => r.unit === uf);
+        if (tf) rows = rows.filter(r => r.tipe === tf);
+        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const lines = [['No','Unit','Tipe','Nama Obat','Satuan','Stok','Stok Min','No Batch','Tgl ED'].map(q).join(',')];
+        rows.forEach((r, i) => {
+          lines.push([i+1, r.unit || '', r.tipe || '', r.namaObat || r.nama || '', r.satuan || '', r.stok || 0, r.stokMin || 0, r.batch || '', r.tglEd || ''].map(q).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Stok_Farmasi_Unit_${PantasUI.todayStr()}.csv`;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+        PantasUI.toast('CSV stok farmasi unit berhasil diunduh.', 'ok');
+      });
     })();
   </script>
 </body>

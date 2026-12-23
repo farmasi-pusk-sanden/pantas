@@ -1,30 +1,32 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.0.0 | lplpo.html — Laporan LPLPO Dinkes Kabupaten Bantul -->
+<!-- PANTAS v4.2.0 | lplpo.html — Laporan LPLPO Dinkes Kabupaten Bantul -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Laporan LPLPO — PANTAS v4.0.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.0.0">
+  <title>Laporan LPLPO — PANTAS v4.2.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.2.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.0.0">
+  <link rel="stylesheet" href="./styles.css?v=4.2.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
   <main class="container">
-    <div class="section-head">
-      <h2>Laporan LPLPO</h2>
-      <div class="row-actions" style="align-items:center;">
-        <input type="month" id="lplpoPeriode" style="width:auto;">
+    <div class="panel" style="padding:12px;">
+      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:8px;">
+        <input type="month" id="lplpoPeriode">
         <button type="button" class="btn btn-sm" id="btnLplpoLoad">Muat</button>
+      </div>
+      <div class="btn-pair" style="margin-bottom:8px;">
         <button type="button" class="btn btn-sm btn-primary" id="btnLplpoPrint">Cetak LPLPO Utama</button>
         <button type="button" class="btn btn-sm" id="btnLplpoMandiri">Cetak LPLPO Mandiri</button>
       </div>
+      <button type="button" class="btn btn-sm" id="btnLplpoCsv" style="width:100%;">Unduh CSV LPLPO Periode</button>
     </div>
 
-    <div class="kpi-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+    <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label">Master Obat</div><div class="kpi-value" id="lpMasterCnt">0</div></div>
       <div class="kpi-card ok"><div class="kpi-label">Penerimaan</div><div class="kpi-value" id="lpTerimaCnt">0</div></div>
       <div class="kpi-card"><div class="kpi-label">Opname Tercatat</div><div class="kpi-value" id="lpOpnameCnt">0</div></div>
@@ -125,11 +127,11 @@
       </div>
     </section>
   </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v4.0.0 · Laporan LPLPO · UPTD Puskesmas Sanden</footer>
+  <footer class="page-footer">PANTAS Multi-Page PWA v4.2.0 · Laporan LPLPO · UPTD Puskesmas Sanden</footer>
 
-  <script src="./config.js?v=4.0.0"></script>
-  <script src="./api.js?v=4.0.0"></script>
-  <script src="./ui.js?v=4.0.0"></script>
+  <script src="./config.js?v=4.2.0"></script>
+  <script src="./api.js?v=4.2.0"></script>
+  <script src="./ui.js?v=4.2.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -363,6 +365,38 @@
         });
       };
       loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat LPLPO.', 'err'));
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const btn = document.getElementById('btnLplpoCsv');
+      if (!btn) return;
+      btn.onclick = () => PantasUI.withLoader(btn, 'Mengunduh...', async () => {
+        const periode = document.getElementById('lplpoPeriode').value || PantasUI.thisMonth();
+        const res = await PantasAPI.request('lplpo.list', { periode });
+        const d = res.data || {};
+        const items = d.rekap || d.master || d.items || [];
+        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const rows = [];
+        rows.push(['No', 'Nama Obat', 'Satuan', 'Stok Awal', 'Penerimaan', 'Pemakaian', 'Sisa Stok', 'ED Terdekat'].map(q).join(','));
+        if (items.length) {
+          items.forEach((it, i) => {
+            rows.push([i+1, it.namaObat || it.nama || '', it.satuan || '', it.stokAwal || 0, it.penerimaan || it.terima || 0, it.pemakaian || it.keluar || 0, it.sisaStok || it.stokAkhir || 0, it.tglEd || it.ed || ''].map(q).join(','));
+          });
+        } else {
+          (d.terima || []).forEach((it, i) => {
+            rows.push([i+1, it.namaObat || '', it.satuan || '', '', it.jumlah || it.qty || '', '', '', it.tglEd || ''].map(q).join(','));
+          });
+        }
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `LPLPO_${periode}.csv`;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+        PantasUI.toast(`CSV LPLPO ${periode} diunduh.`, 'ok');
+      });
     })();
   </script>
 </body>
