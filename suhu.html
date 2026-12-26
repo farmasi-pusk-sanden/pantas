@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.10.1 | suhu.html — Monitoring Suhu & Cold Chain (Berbasis Peran, Status Ruang & Laporan Per Ruang F4) -->
+<!-- PANTAS v4.10.2 | suhu.html — Monitoring Suhu & Cold Chain (Berbasis Peran, Status Ruang & Laporan Per Ruang F4) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Monitoring Suhu — PANTAS v4.10.1</title>
-  <link rel="stylesheet" href="./styles.css?v=4.10.1">
+  <title>Monitoring Suhu — PANTAS v4.10.2</title>
+  <link rel="stylesheet" href="./styles.css?v=4.10.2">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -14,11 +14,11 @@
     <div id="suhuTabsWrap"></div>
     <div id="suhuBody"><div class="panel muted">Memuat data ruangan...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v4.10.1 · Modul Monitoring Suhu</footer>
+  <footer class="page-footer">PANTAS v4.10.2 · Modul Monitoring Suhu</footer>
 
-  <script src="./config.js?v=4.10.1"></script>
-  <script src="./api.js?v=4.10.1"></script>
-  <script src="./ui.js?v=4.10.1"></script>
+  <script src="./config.js?v=4.10.2"></script>
+  <script src="./api.js?v=4.10.2"></script>
+  <script src="./ui.js?v=4.10.2"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
@@ -107,13 +107,13 @@
       function buildSessionCharts(rows, hasKulkas, filterSesi, compact) {
         const pagi = rows.filter(x => String(x.sesi || '').toUpperCase() === 'PAGI');
         const siang = rows.filter(x => String(x.sesi || '').toUpperCase() === 'SIANG');
-        const card = (title, list) => `<div style="border:1px solid #e2e8f0; border-radius:10px; padding:${compact ? '8px' : '10px'}; background:#fff;">
+        const card = (title, list) => `<div style="border:1px solid #e2e8f0; border-radius:10px; padding:${compact ? '8px' : '10px'}; background:#fff; page-break-inside:avoid;">
           <div style="font-weight:700; font-size:${compact ? '8.5pt' : '0.86rem'}; color:#0f766e; margin-bottom:6px;">${esc(title)} <span class="muted" style="font-weight:500;">(${list.length} data)</span></div>
           <div class="chart-box" style="margin:0;">${buildChart(list, hasKulkas)}</div>
         </div>`;
         if (filterSesi === 'PAGI') return card('Grafik Sesi Pagi (07.30 WIB)', pagi);
         if (filterSesi === 'SIANG') return card('Grafik Sesi Siang (13.00 WIB)', siang);
-        return `<div class="${compact ? '' : 'grid-2'}" style="${compact ? 'display:grid; grid-template-columns:1fr 1fr; gap:8px;' : 'gap:12px;'}">
+        return `<div style="display:flex; flex-direction:column; gap:${compact ? '10px' : '12px'};">
           ${card('Sesi Pagi (07.30 WIB)', pagi)}
           ${card('Sesi Siang (13.00 WIB)', siang)}
         </div>`;
