@@ -1,5 +1,5 @@
 /**
- * PANTAS v4.10.2 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v4.12.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.10.2';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.12.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4.10.2', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=4.12.0', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -296,7 +296,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v4.10.2) ---- */
+  /* ---- PWA Install Manager (v4.12.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -383,7 +383,7 @@ window.PantasUI = (() => {
 
 
 
-  /* ---- Custom-Themed Dropdown Enhancer (v4.10.2) ---- */
+  /* ---- Custom-Themed Dropdown Enhancer (v4.12.0) ---- */
   let _openSelMenu = null;
   let _openSelWrap = null;
 
