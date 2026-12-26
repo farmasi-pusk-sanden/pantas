@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.15.0 | suhu.html — Aplikasi Monitoring Suhu & Cold Chain (App Shell, Splash SSO, Sidebar/Bottom Nav) -->
+<!-- PANTAS v4.16.0 | suhu.html — Aplikasi Monitoring Suhu & Cold Chain (App Shell, Splash SSO, Sidebar/Bottom Nav) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <title>Monitoring Suhu — UPTD Puskesmas Sanden</title>
-  <link rel="stylesheet" href="./styles.css?v=4.15.0">
+  <link rel="stylesheet" href="./styles.css?v=4.16.0">
 </head>
 <body class="suhu-app-body">
   <!-- Full-page SSO Loading Splash -->
@@ -32,7 +32,7 @@
         </div>
         <div>
           <div style="font-weight:800; font-size:0.96rem; color:#0f172a; line-height:1.15;">Monitoring Suhu</div>
-          <div class="small muted" style="font-size:0.74rem;">Puskesmas Sanden · v4.15.0</div>
+          <div class="small muted" style="font-size:0.74rem;">Puskesmas Sanden · v4.16.0</div>
         </div>
       </div>
       <nav class="suhu-nav-list" id="suhuSidebarNav"></nav>
@@ -69,9 +69,9 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="suhu-bottom-nav" id="suhuBottomNav"></nav>
 
-  <script src="./config.js?v=4.15.0"></script>
-  <script src="./api.js?v=4.15.0"></script>
-  <script src="./ui.js?v=4.15.0"></script>
+  <script src="./config.js?v=4.16.0"></script>
+  <script src="./api.js?v=4.16.0"></script>
+  <script src="./ui.js?v=4.16.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
@@ -85,6 +85,32 @@
       const canReport = isStaff || isViewer || isKoor;
 
       const KEPALA_DEFAULT = { nama: 'drg. Nunik Novitasari, M.H.', nip: '198111012009032007' };
+      const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const BULAN_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      function formatBulanId(ym) {
+        const [y, m] = String(ym || '').split('-').map(Number);
+        if (!y || !m || m < 1 || m > 12) return String(ym || '-');
+        return `${BULAN_ID[m - 1]} ${y}`;
+      }
+      function formatTanggalId(iso) {
+        const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
+        if (!y || !m || !d) return String(iso || '-');
+        return `${d} ${BULAN_ID[m - 1]} ${y}`;
+      }
+      function formatTglPendek(iso) {
+        const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
+        if (!y || !m || !d) return String(iso || '-');
+        return `${d} ${BULAN_SHORT[m - 1]} ${y}`;
+      }
+      function formatTglGrafik(iso) {
+        const [, m, d] = String(iso || '').slice(0, 10).split('-');
+        return (m && d) ? `${Number(d)}/${Number(m)}` : String(iso || '').slice(5);
+      }
+      function formatKoorLabel(nama) {
+        const n = String(nama || '').trim();
+        if (!n) return 'Koordinator Ruang';
+        return /^(ruang|gudang|poli)\b/i.test(n) ? `Koordinator ${n}` : `Koordinator Ruang ${n}`;
+      }
 
       const ICONS = {
         beranda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
@@ -209,67 +235,86 @@
         return { ruangText, kulkasText, lembabText, rekom, htmlItems, kulkasOutliers };
       }
 
-      function buildChart(logs, hasKulkas) {
-        if (!logs.length) return `<div class="muted small" style="padding:14px;">Belum ada titik suhu untuk ditampilkan.</div>`;
-        const w = 680, h = 210, pad = 34;
+      function buildChart(logs, hasKulkas, compact) {
+        if (!logs.length) return `<div class="muted small" style="padding:10px;">Belum ada titik suhu untuk ditampilkan.</div>`;
+        const w = 680, h = compact ? 132 : 196, padL = 34, padR = 18, padT = 16, padB = 34;
         const pts = logs.slice(-62);
         const allY = [];
         pts.forEach(p => {
           if (p.suhuRuang !== null && p.suhuRuang !== undefined) allY.push(Number(p.suhuRuang));
           if (hasKulkas && p.suhuKulkas !== null && p.suhuKulkas !== undefined) allY.push(Number(p.suhuKulkas));
         });
-        if (!allY.length) return `<div class="muted small" style="padding:14px;">Belum ada titik suhu untuk ditampilkan.</div>`;
+        if (!allY.length) return `<div class="muted small" style="padding:10px;">Belum ada titik suhu untuk ditampilkan.</div>`;
         const minY = Math.min(hasKulkas ? 0 : 14, Math.floor(Math.min(...allY) - 2));
-        const maxY = Math.max(32, Math.ceil(Math.max(...allY) + 2));
-        const xOf = (i) => pad + (pts.length === 1 ? (w - 2 * pad) / 2 : (i / (pts.length - 1)) * (w - 2 * pad));
-        const yOf = (v) => (h - pad) - ((v - minY) / (maxY - minY || 1)) * (h - 2 * pad);
+        const maxY = Math.max(32, Math.ceil(Math.max(...allY) + 3));
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const xOf = (i) => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+        const yOf = (v) => padT + plotH - ((v - minY) / (maxY - minY || 1)) * plotH;
+        const showVal = pts.length <= 6;
         const line = (field, color) => {
-          const valid = pts.map((p, i) => (p[field] !== null && p[field] !== undefined ? { x: xOf(i), y: yOf(Number(p[field])), v: p[field], lbl: `${p.tanggal.slice(5)} ${p.sesi}` } : null)).filter(Boolean);
+          const valid = pts.map((p, i) => (p[field] !== null && p[field] !== undefined ? { x: xOf(i), y: yOf(Number(p[field])), v: Number(p[field]).toFixed(1), lbl: `${formatTglPendek(p.tanggal)} ${p.sesi}` } : null)).filter(Boolean);
           if (!valid.length) return '';
-          return `<path d="${valid.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.2"/>` +
-            valid.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="${color}"><title>${esc(p.lbl)}: ${p.v}°C</title></circle>`).join('');
+          const path = valid.length > 1 ? `<path d="${valid.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.1"/>` : '';
+          return path + valid.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${color}" stroke="#fff" stroke-width="1"><title>${esc(p.lbl)}: ${p.v}°C</title></circle>${showVal ? `<text x="${p.x.toFixed(1)}" y="${Math.max(10, p.y - 7).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${color}">${p.v}°</text>` : ''}`).join('');
         };
         const ticks = hasKulkas ? [0, 8, 18, 30] : [18, 22, 26, 30];
         const yGrid = ticks.map(v => {
           const y = yOf(v);
-          return `<line x1="${pad}" y1="${y}" x2="${w - pad}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="6" y="${y + 4}" font-size="10" fill="#64748b">${v}°</text>`;
+          return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="0.8"/><text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">${v}°</text>`;
         }).join('');
-        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik Suhu">${yGrid}${line('suhuRuang', '#0f766e')}${hasKulkas ? line('suhuKulkas', '#0284c7') : ''}<text x="${pad}" y="${h - 8}" font-size="10" fill="#0f766e">● Suhu Ruang (18–30°C)</text>${hasKulkas ? `<text x="${pad + 150}" y="${h - 8}" font-size="10" fill="#0284c7">● Kulkas (2–8°C)</text>` : ''}</svg>`;
+        const xStep = Math.max(1, Math.ceil(pts.length / 8));
+        const xTicks = pts.map((p, i) => {
+          if (pts.length > 1 && i !== 0 && i !== pts.length - 1 && i % xStep !== 0) return '';
+          return `<text x="${xOf(i).toFixed(1)}" y="${h - 19}" text-anchor="middle" font-size="9" fill="#64748b">${esc(formatTglGrafik(p.tanggal))}</text>`;
+        }).join('');
+        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik Suhu">${yGrid}${xTicks}${line('suhuRuang', '#0f766e')}${hasKulkas ? line('suhuKulkas', '#0284c7') : ''}<text x="${padL}" y="${h - 5}" font-size="9.5" font-weight="600" fill="#0f766e">● Suhu Ruang (18–30°C)</text>${hasKulkas ? `<text x="${padL + 150}" y="${h - 5}" font-size="9.5" font-weight="600" fill="#0284c7">● Kulkas (2–8°C)</text>` : ''}</svg>`;
       }
 
-      function buildHumidityChart(logs) {
+      function buildHumidityChart(logs, compact) {
         const validAll = logs.slice(-62).filter(p => p.kelembaban !== null && p.kelembaban !== undefined && !isNaN(p.kelembaban));
-        if (!validAll.length) return `<div class="muted small" style="padding:12px;">Belum ada titik kelembaban untuk ditampilkan.</div>`;
-        const w = 680, h = 165, pad = 34;
+        if (!validAll.length) return `<div class="muted small" style="padding:10px;">Belum ada titik kelembaban untuk ditampilkan.</div>`;
+        const w = 680, h = compact ? 112 : 158, padL = 34, padR = 18, padT = 14, padB = 34;
         const vals = validAll.map(p => Number(p.kelembaban));
         const minY = Math.min(35, Math.floor(Math.min(...vals) - 5));
-        const maxY = Math.max(85, Math.ceil(Math.max(...vals) + 5));
-        const xOf = (i) => pad + (validAll.length === 1 ? (w - 2 * pad) / 2 : (i / (validAll.length - 1)) * (w - 2 * pad));
-        const yOf = (v) => (h - pad) - ((v - minY) / (maxY - minY || 1)) * (h - 2 * pad);
+        const maxY = Math.max(85, Math.ceil(Math.max(...vals) + 6));
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const xOf = (i) => padL + (validAll.length === 1 ? plotW / 2 : (i / (validAll.length - 1)) * plotW);
+        const yOf = (v) => padT + plotH - ((v - minY) / (maxY - minY || 1)) * plotH;
+        const showVal = validAll.length <= 6;
         const yGrid = [40, 60, 80].map(v => {
           const y = yOf(v);
           const isBound = v === 40 || v === 80;
-          return `<line x1="${pad}" y1="${y}" x2="${w - pad}" y2="${y}" stroke="${isBound ? '#ef4444' : '#e2e8f0'}" stroke-dasharray="3,3" stroke-width="${isBound ? '1' : '0.8'}"/><text x="4" y="${y + 4}" font-size="10" fill="${isBound ? '#dc2626' : '#64748b'}">${v}%</text>`;
+          return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="${isBound ? '#ef4444' : '#e2e8f0'}" stroke-dasharray="3,3" stroke-width="${isBound ? '0.9' : '0.8'}"/><text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="${isBound ? '#dc2626' : '#64748b'}">${v}%</text>`;
         }).join('');
-        const pts = validAll.map((p, i) => ({ x: xOf(i), y: yOf(Number(p.kelembaban)), v: p.kelembaban, lbl: `${p.tanggal.slice(5)} ${p.sesi}` }));
-        const path = `<path d="${pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#16a34a" stroke-width="2.2"/>`;
-        const dots = pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#16a34a"><title>${esc(p.lbl)}: ${p.v}%</title></circle>`).join('');
-        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik Kelembaban">${yGrid}${path}${dots}<text x="${pad}" y="${h - 8}" font-size="10" fill="#16a34a">● Kelembaban RH (%)</text><text x="${pad + 140}" y="${h - 8}" font-size="10" fill="#dc2626">-- Batas Aman 40–80%</text></svg>`;
+        const xStep = Math.max(1, Math.ceil(validAll.length / 8));
+        const xTicks = validAll.map((p, i) => {
+          if (validAll.length > 1 && i !== 0 && i !== validAll.length - 1 && i % xStep !== 0) return '';
+          return `<text x="${xOf(i).toFixed(1)}" y="${h - 19}" text-anchor="middle" font-size="9" fill="#64748b">${esc(formatTglGrafik(p.tanggal))}</text>`;
+        }).join('');
+        const pts = validAll.map((p, i) => ({ x: xOf(i), y: yOf(Number(p.kelembaban)), v: Number(p.kelembaban).toFixed(0), lbl: `${formatTglPendek(p.tanggal)} ${p.sesi}` }));
+        const path = pts.length > 1 ? `<path d="${pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#16a34a" stroke-width="2.1"/>` : '';
+        const dots = pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="#16a34a" stroke="#fff" stroke-width="1"><title>${esc(p.lbl)}: ${p.v}%</title></circle>${showVal ? `<text x="${p.x.toFixed(1)}" y="${Math.max(10, p.y - 7).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">${p.v}%</text>` : ''}`).join('');
+        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik Kelembaban">${yGrid}${xTicks}${path}${dots}<text x="${padL}" y="${h - 5}" font-size="9.5" font-weight="600" fill="#16a34a">● Kelembaban RH (%)</text><text x="${padL + 140}" y="${h - 5}" font-size="9.5" font-weight="600" fill="#dc2626">-- Batas Aman 40–80%</text></svg>`;
       }
 
       function buildSessionCharts(rows, hasKulkas, filterSesi, compact) {
         const pagi = rows.filter(x => String(x.sesi || '').toUpperCase() === 'PAGI');
         const siang = rows.filter(x => String(x.sesi || '').toUpperCase() === 'SIANG');
-        const card = (title, list) => `<div style="border:1px solid #e2e8f0; border-radius:10px; padding:${compact ? '6px 8px' : '12px'}; background:#fff; page-break-inside:avoid; break-inside:avoid;">
-          <div style="font-weight:700; font-size:${compact ? '8.5pt' : '0.9rem'}; color:#0f766e; margin-bottom:4px;">${esc(title)} <span class="muted" style="font-weight:500;">(${list.length} data)</span></div>
-          <div style="font-size:${compact ? '7.5pt' : '0.78rem'}; color:#64748b; margin-bottom:2px;">Suhu ${hasKulkas ? 'Ruang &amp; Kulkas ' : ''}(°C)</div>
-          <div class="chart-box" style="margin:0 0 ${compact ? '6px' : '10px'};">${buildChart(list, hasKulkas)}</div>
-          <div style="font-size:${compact ? '7.5pt' : '0.78rem'}; color:#64748b; margin-bottom:2px;">Kelembaban (RH %)</div>
-          <div class="chart-box" style="margin:0;">${buildHumidityChart(list)}</div>
+        const card = (title, list) => `<div style="border:1px solid #cbd5e1; border-radius:9px; padding:${compact ? '6px 9px' : '12px'}; background:#fff; page-break-inside:avoid; break-inside:avoid;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f1f5f9; padding-bottom:3px; margin-bottom:${compact ? '4px' : '8px'};">
+            <span style="font-weight:700; font-size:${compact ? '8.5pt' : '0.92rem'}; color:#0f766e;">${esc(title)}</span>
+            <span style="font-size:${compact ? '7.2pt' : '0.76rem'}; color:#64748b; font-weight:600;">${list.length} pengukuran</span>
+          </div>
+          <div style="font-size:${compact ? '7.2pt' : '0.78rem'}; color:#475569; font-weight:600; margin-bottom:1px;">Suhu ${hasKulkas ? 'Ruang &amp; Kulkas ' : ''}(°C)</div>
+          <div class="chart-box" style="margin:0 0 ${compact ? '4px' : '10px'};">${buildChart(list, hasKulkas, compact)}</div>
+          <div style="font-size:${compact ? '7.2pt' : '0.78rem'}; color:#475569; font-weight:600; margin-bottom:1px;">Kelembaban Udara (RH %)</div>
+          <div class="chart-box" style="margin:0;">${buildHumidityChart(list, compact)}</div>
         </div>`;
-        if (filterSesi === 'PAGI') return card('Grafik Sesi Pagi (07.30 WIB)', pagi);
-        if (filterSesi === 'SIANG') return card('Grafik Sesi Siang (13.00 WIB)', siang);
-        return `<div style="display:flex; flex-direction:column; gap:${compact ? '8px' : '12px'};">
+        if (filterSesi === 'PAGI') return card('Sesi Pagi (07.30 WIB)', pagi);
+        if (filterSesi === 'SIANG') return card('Sesi Siang (13.00 WIB)', siang);
+        return `<div style="display:flex; flex-direction:column; gap:${compact ? '7px' : '12px'};">
           ${card('Sesi Pagi (07.30 WIB)', pagi)}
           ${card('Sesi Siang (13.00 WIB)', siang)}
         </div>`;
@@ -639,7 +684,7 @@
         document.getElementById('suhuBody').innerHTML = `
           ${renderFilterBar('Terapkan Filter', 'btnGrfRefresh')}
           <div class="panel">
-            <div style="font-weight:700; font-size:0.96rem; margin-bottom:6px;">Statistik — ${esc(room ? room.nama : '-')} <span class="nowrap">(${esc(st.bulan)})</span></div>
+            <div style="font-weight:700; font-size:0.96rem; margin-bottom:6px;">Statistik — ${esc(room ? room.nama : '-')} <span class="nowrap">(${esc(formatBulanId(st.bulan))})</span></div>
             <div class="small muted" style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
               <span>Ruang: <strong>${stR.min}–${stR.max}°C</strong> (rata ${stR.avg}°C)</span>
               ${hasKulkas ? `<span>Kulkas: <strong>${stK.min}–${stK.max}°C</strong> (rata ${stK.avg}°C)</span>` : ''}
@@ -697,7 +742,7 @@
           </div>
 
           <div class="panel">
-            <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Riwayat Catatan — ${esc(room ? room.nama : '-')} (${esc(st.bulan)})</div>
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Riwayat Catatan — ${esc(room ? room.nama : '-')} <span class="nowrap">(${esc(formatBulanId(st.bulan))})</span></div>
             <div class="p-table-desktop table-wrap" style="padding:0; border:none; box-shadow:none; margin:0;">
               <table>
                 <thead><tr><th>Tanggal</th><th>Sesi</th><th>Ruang °C</th>${hasKulkas ? '<th>Kulkas °C</th>' : ''}<th>RH %</th><th>Status</th><th>Tindak Lanjut</th>${isStaff ? '<th>Aksi</th>' : ''}</tr></thead>
@@ -736,7 +781,7 @@
           </div>
 
           ${!isKoor ? `<div class="panel">
-            <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Ringkasan Kepatuhan Semua Ruang (${esc(st.bulan)})</div>
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Ringkasan Kepatuhan Semua Ruang <span class="nowrap">(${esc(formatBulanId(st.bulan))})</span></div>
             <div class="p-table-desktop table-wrap" style="padding:0; border:none; box-shadow:none; margin:0;">
               <table>
                 <thead><tr><th>Ruangan</th><th style="text-align:center;">Pagi</th><th style="text-align:center;">Siang</th><th style="text-align:center;">Terisi / Target</th><th style="text-align:center;">Kepatuhan</th><th style="text-align:center;">Alert</th></tr></thead>
@@ -856,41 +901,56 @@
                 if (dMap[k] === undefined) { dMap[k] = grouped.length; grouped.push({ tgl: k, items: [] }); }
                 grouped[dMap[k]].items.push(l);
               });
+              const bulanLabel = formatBulanId(st.bulan);
+              const tglId = formatTanggalId(tgl);
+              const koorTitle = formatKoorLabel(room.nama);
+              const kpiStrip = `<div class="rep-kpi-strip ${hasKulkas ? 'cols-4' : 'cols-3'}">
+                <div class="rep-kpi-item"><div class="rep-kpi-lbl">Suhu Ruang</div><div class="rep-kpi-val">${stR.avg === '-' ? '-' : stR.avg + '°C'}</div><div class="rep-kpi-sub">${stR.min === '-' ? 'Belum ada data' : `${stR.min}–${stR.max}°C`}</div></div>
+                ${hasKulkas ? `<div class="rep-kpi-item"><div class="rep-kpi-lbl">Suhu Kulkas</div><div class="rep-kpi-val">${stK.avg === '-' ? '-' : stK.avg + '°C'}</div><div class="rep-kpi-sub">${stK.min === '-' ? 'Belum ada data' : `${stK.min}–${stK.max}°C`}</div></div>` : ''}
+                <div class="rep-kpi-item"><div class="rep-kpi-lbl">Kelembaban (RH)</div><div class="rep-kpi-val">${stL.avg === '-' ? '-' : stL.avg + '%'}</div><div class="rep-kpi-sub">${stL.min === '-' ? 'Belum ada data' : `${stL.min}–${stL.max}%`}</div></div>
+                <div class="rep-kpi-item"><div class="rep-kpi-lbl">Kepatuhan</div><div class="rep-kpi-val">${compliance}%</div><div class="rep-kpi-sub">${filledSlots}/${targetSesi} sesi</div></div>
+              </div>`;
+
               const tbodies = grouped.length ? grouped.map(g => `<tbody style="page-break-inside:avoid; break-inside:avoid;">${g.items.map(l => {
                 rNo++;
+                const isAl = String(l.statusAlert || '').toUpperCase() === 'ALERT';
                 return `<tr style="page-break-inside:avoid; break-inside:avoid;">
-                  <td style="text-align:center;">${rNo}</td><td class="nowrap">${esc(l.tanggal)}</td><td style="text-align:center;">${esc(l.sesi)}</td>
+                  <td style="text-align:center;">${rNo}</td><td class="nowrap">${esc(formatTglPendek(l.tanggal))}</td><td style="text-align:center;">${esc(l.sesi)}</td>
                   <td style="text-align:center;">${esc(l.suhuRuang)}</td>${hasKulkas ? `<td style="text-align:center;">${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td>` : ''}
-                  <td style="text-align:center;">${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td style="text-align:center;">${esc(l.statusAlert)}</td>
+                  <td style="text-align:center;">${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td style="text-align:center;"><span class="${isAl ? 'rep-badge-alert' : 'rep-badge-ok'}">${esc(l.statusAlert)}</span></td>
                   <td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td>
                 </tr>`;
               }).join('')}</tbody>`).join('') : `<tbody><tr><td colspan="${hasKulkas ? 8 : 7}" style="text-align:center;">Tidak ada data</td></tr></tbody>`;
 
-              await PantasUI.printHtml(`<div class="f4-doc" style="padding:8mm 12mm;">
+              await PantasUI.printHtml(`<div class="f4-doc">
                 <div style="page-break-after:always; break-after:page;">
                   ${PantasUI.buildKopHeaderHtml(kop)}
-                  <div class="f4-title">LAPORAN MONITORING SUHU &amp; KELEMBABAN${hasKulkas ? ' / COLD CHAIN' : ''}<br>${esc(room.nama.toUpperCase())} — ${esc(st.bulan)}${esc(sesiLabel)}</div>
-                  <div style="font-size:8.5pt; margin-bottom:8px; text-align:center;">
-                    Ruang: <strong>${stR.min}–${stR.max}°C</strong> (rata ${stR.avg}°C)${hasKulkas ? ` · Kulkas: <strong>${stK.min}–${stK.max}°C</strong> (rata ${stK.avg}°C)` : ''} · RH: <strong>${stL.min}–${stL.max}%</strong> (rata ${stL.avg}%) · Kepatuhan: <strong>${compliance}%</strong>
+                  <div class="rep-title-block">
+                    <div class="rep-title-main">LAPORAN PEMANTAUAN SUHU &amp; KELEMBABAN${hasKulkas ? ' / COLD CHAIN' : ''}</div>
+                    <div class="rep-title-sub">${esc(room.nama)} &middot; Periode ${esc(bulanLabel)}${esc(sesiLabel)}</div>
                   </div>
+                  ${kpiStrip}
                   ${buildSessionCharts(rows, hasKulkas, st.lapSesi, true)}
                 </div>
                 <div>
-                  <div class="f4-title" style="margin-top:0; font-size:10.5pt;">DATA PEMANTAUAN HARIAN — ${esc(room.nama.toUpperCase())} (${esc(st.bulan)}${esc(sesiLabel)})</div>
-                  <table style="width:100%; border-collapse:collapse;">
+                  <div class="rep-title-block" style="margin-top:0;">
+                    <div class="rep-title-main" style="font-size:10.5pt;">DATA PEMANTAUAN HARIAN</div>
+                    <div class="rep-title-sub">${esc(room.nama)} &middot; Periode ${esc(bulanLabel)}${esc(sesiLabel)}</div>
+                  </div>
+                  <table class="rep-table" style="width:100%; border-collapse:collapse;">
                     <thead style="display:table-header-group;"><tr><th>No</th><th>Tanggal</th><th>Sesi</th><th>Ruang °C</th>${hasKulkas ? '<th>Kulkas °C</th>' : ''}<th>RH %</th><th>Status</th><th>Tindak Lanjut</th></tr></thead>
                     ${tbodies}
                   </table>
                 </div>
                 <div style="page-break-inside:avoid; break-inside:avoid; margin-top:14px;">
-                  <div style="border:1px solid #cbd5e1; border-radius:6px; padding:10px 12px; font-size:8.8pt; page-break-inside:avoid; break-inside:avoid;">
-                    <div style="font-weight:700; text-transform:uppercase; margin-bottom:6px; color:#0f766e;">Analisis, Kesimpulan &amp; Rekomendasi</div>
+                  <div class="rep-analysis">
+                    <div style="font-weight:700; text-transform:uppercase; margin-bottom:5px; color:#0f766e; font-size:8.4pt; letter-spacing:0.03em;">Analisis, Kesimpulan &amp; Rekomendasi</div>
                     ${analisis.htmlItems}
                   </div>
-                  <div style="text-align:center; font-size:9.5pt; margin-top:16px;">Sanden, ${esc(tgl)}</div>
+                  <div style="text-align:center; font-size:9.2pt; margin-top:16px;">Sanden, ${esc(tglId)}</div>
                   <div class="f4-sign-dual" style="margin-top:8px;">
                     <div>Kepala Puskesmas Sanden<br><br><br><br><strong style="display:inline-block; border-bottom:1px solid #000; padding:0 10px 2px;">${esc(kepNama)}</strong><br>NIP. ${esc(kepNip)}</div>
-                    <div>Koordinator Ruang ${esc(room.nama)}<br><br><br><br><strong style="display:inline-block; border-bottom:1px solid #000; padding:0 10px 2px;">${esc(koorNama)}</strong><br>NIP. ${esc(koorNip)}</div>
+                    <div>${esc(koorTitle)}<br><br><br><br><strong style="display:inline-block; border-bottom:1px solid #000; padding:0 10px 2px;">${esc(koorNama)}</strong><br>NIP. ${esc(koorNip)}</div>
                   </div>
                 </div>
               </div>`, 'F4 portrait');
