@@ -1,67 +1,93 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.3.0 | sop.html — E-SOP Farmasi (Permenkes 74/2016) -->
+<!-- PANTAS v4.6.0 | sop.html — Perpustakaan Digital E-SOP Farmasi (E-Book Soft-Swipe & Edit SOP) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>SOP Farmasi — PANTAS v4.3.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.3.0">
+  <title>SOP Farmasi — PANTAS v4.6.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.6.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.3.0">
+  <link rel="stylesheet" href="./styles.css?v=4.6.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
   <main class="container">
-    <div class="section-head">
-      <div class="row-actions" style="align-items:center;">
-        <select id="sopFilterKat" style="width:auto;">
-          <option value="">Semua Kategori</option>
-          <option value="Pengelolaan Sediaan Farmasi">Pengelolaan Sediaan Farmasi</option>
-          <option value="Pelayanan Farmasi Klinis">Pelayanan Farmasi Klinis</option>
-          <option value="Mutu & Keselamatan">Mutu &amp; Keselamatan</option>
-        </select>
-        <button type="button" class="btn btn-sm" id="btnSopReload">Muat Ulang</button>
-      </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="lib">Perpustakaan</button>
+      <button type="button" class="tab-btn" data-tab="kelola" id="tabBtnKelola">Kelola SOP</button>
     </div>
 
-    <section class="panel" id="sopFormWrap" style="margin-bottom:14px;">
-      <form id="sopForm" class="grid-3">
-        <div class="field">
-          <label for="sopKat">Kategori (Permenkes 74/2016)</label>
-          <select id="sopKat">
+    <div class="panel" style="margin-bottom:12px;">
+      <div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:start;">
+        <div class="field" style="margin:0;">
+          <select id="sopFilterKat">
+            <option value="">Semua Kategori</option>
             <option value="Pengelolaan Sediaan Farmasi">Pengelolaan Sediaan Farmasi</option>
             <option value="Pelayanan Farmasi Klinis">Pelayanan Farmasi Klinis</option>
             <option value="Mutu & Keselamatan">Mutu &amp; Keselamatan</option>
           </select>
         </div>
-        <div class="field"><label for="sopKode">Kode SOP</label><input type="text" id="sopKode" placeholder="SOP-FRM-01" required></div>
-        <div class="field"><label for="sopJudul">Judul SOP</label><input type="text" id="sopJudul" required></div>
-        <div class="field"><label for="sopVersi">Versi</label><input type="text" id="sopVersi" value="1.0" required></div>
-        <div class="field"><label for="sopTgl">Tgl Efektif</label><input type="date" id="sopTgl" required></div>
-        <div class="field"><label for="sopUrl">Tautan Google Drive / PDF</label><input type="url" id="sopUrl" placeholder="https://drive.google.com/..."></div>
-        <div class="field"><label for="sopFile">Atau Unggah File PDF</label><input type="file" id="sopFile" accept="application/pdf"></div>
-        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-          <button type="submit" class="btn btn-primary btn-block" id="btnSopSave">Simpan SOP (Versi Terbaru)</button>
+        <button type="button" class="btn btn-sm" id="btnSopReload" style="height:40px;">Muat Ulang</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: PERPUSTAKAAN DIGITAL E-SOP -->
+    <section class="panel" id="tabLib">
+      <div style="margin-bottom:6px;">
+        <strong style="font-size:1rem;">Rak Buku E-SOP Farmasi</strong>
+        <div class="small muted">Geser perlahan ke samping untuk membaca tiap dokumen SOP</div>
+      </div>
+      <div class="ebook-wrap">
+        <div class="ebook-track" id="sopTrack"></div>
+        <div class="ebook-nav">
+          <button type="button" class="btn btn-sm" id="sopPrev">‹</button>
+          <div class="ebook-dots" id="sopDots"></div>
+          <button type="button" class="btn btn-sm" id="sopNext">›</button>
         </div>
-      </form>
+      </div>
     </section>
 
-    <section class="panel">
-      <div class="table-wrap">
+    <!-- TAB 2: KELOLA & EDIT SOP -->
+    <section class="hidden" id="tabKelola">
+      <div class="panel" id="sopFormWrap" style="margin-bottom:14px;">
+        <form id="sopForm" class="grid-3">
+          <input type="hidden" id="sopId">
+          <div class="field">
+            <label for="sopKat">Kategori (Permenkes 74/2016)</label>
+            <select id="sopKat">
+              <option value="Pengelolaan Sediaan Farmasi">Pengelolaan Sediaan Farmasi</option>
+              <option value="Pelayanan Farmasi Klinis">Pelayanan Farmasi Klinis</option>
+              <option value="Mutu & Keselamatan">Mutu &amp; Keselamatan</option>
+            </select>
+          </div>
+          <div class="field"><label for="sopKode">Kode SOP</label><input type="text" id="sopKode" placeholder="SOP-FRM-01" required></div>
+          <div class="field"><label for="sopJudul">Judul SOP</label><input type="text" id="sopJudul" required></div>
+          <div class="field"><label for="sopVersi">Versi</label><input type="text" id="sopVersi" value="1.0" required></div>
+          <div class="field"><label for="sopTgl">Tgl Efektif</label><input type="date" id="sopTgl" required></div>
+          <div class="field"><label for="sopUrl">Tautan Google Drive / PDF</label><input type="url" id="sopUrl" placeholder="https://drive.google.com/..."></div>
+          <div class="field"><label for="sopFile">Atau Unggah File PDF</label><input type="file" id="sopFile" accept="application/pdf"></div>
+          <div style="display:flex; align-items:flex-end; gap:8px; margin-bottom:14px;">
+            <button type="submit" class="btn btn-primary" id="btnSopSave" style="flex:1;">Simpan SOP</button>
+            <button type="button" class="btn hidden" id="btnSopCancel">Batal</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel table-wrap">
         <table>
-          <thead><tr><th>Kode</th><th>Judul</th><th>Kategori</th><th>Versi</th><th>Tgl Efektif</th><th>Status</th><th>Dokumen</th></tr></thead>
+          <thead><tr><th>Kode</th><th>Judul</th><th>Kategori</th><th>Versi</th><th>Tgl Efektif</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody id="sopBody"></tbody>
         </table>
       </div>
     </section>
   </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v4.3.0 · SOP Farmasi · UPTD Puskesmas Sanden</footer>
+  <footer class="page-footer">PANTAS v4.6.0 · SOP Farmasi · UPTD Puskesmas Sanden</footer>
 
-  <script src="./config.js?v=4.3.0"></script>
-  <script src="./api.js?v=4.3.0"></script>
-  <script src="./ui.js?v=4.3.0"></script>
+  <script src="./config.js?v=4.6.0"></script>
+  <script src="./api.js?v=4.6.0"></script>
+  <script src="./ui.js?v=4.6.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'PKL']);
@@ -72,8 +98,41 @@
       if (!canWrite) document.getElementById('sopFormWrap').classList.add('hidden');
       document.getElementById('sopTgl').value = PantasUI.todayStr();
 
+      const SOP_SVGS = {
+        'Pengelolaan Sediaan Farmasi': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`,
+        'Pelayanan Farmasi Klinis': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
+        'Mutu & Keselamatan': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>`
+      };
+      const SOP_THEME = {
+        'Pengelolaan Sediaan Farmasi': 'theme-teal',
+        'Pelayanan Farmasi Klinis': 'theme-blue',
+        'Mutu & Keselamatan': 'theme-amber'
+      };
+
       let allItems = [];
       let fileDataUrl = '';
+
+      function switchTab(t) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+        document.getElementById('tabLib').classList.toggle('hidden', t !== 'lib');
+        document.getElementById('tabKelola').classList.toggle('hidden', t !== 'kelola');
+      }
+      document.querySelectorAll('.tab-btn').forEach(btn => { btn.onclick = () => switchTab(btn.dataset.tab); });
+
+      function resetForm() {
+        document.getElementById('sopId').value = '';
+        document.getElementById('sopKode').value = '';
+        document.getElementById('sopJudul').value = '';
+        document.getElementById('sopVersi').value = '1.0';
+        document.getElementById('sopTgl').value = PantasUI.todayStr();
+        document.getElementById('sopUrl').value = '';
+        document.getElementById('sopFile').value = '';
+        fileDataUrl = '';
+        document.getElementById('btnSopSave').textContent = 'Simpan SOP';
+        document.getElementById('btnSopCancel').classList.add('hidden');
+      }
+      document.getElementById('btnSopCancel').onclick = resetForm;
+
       document.getElementById('sopFile').onchange = (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) { fileDataUrl = ''; return; }
@@ -82,20 +141,91 @@
         r.readAsDataURL(f);
       };
 
+      function bindCarousel() {
+        const track = document.getElementById('sopTrack');
+        const dots = document.getElementById('sopDots');
+        const cards = Array.from(track.querySelectorAll('.ebook-card'));
+        if (!cards.length) { dots.innerHTML = ''; return; }
+        dots.innerHTML = cards.map((_, i) => `<button type="button" class="ebook-dot ${i === 0 ? 'active' : ''}" data-i="${i}" aria-label="Halaman ${i + 1}"></button>`).join('');
+        const step = () => cards[0].offsetWidth + 16;
+        const setActive = (idx) => dots.querySelectorAll('.ebook-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        dots.querySelectorAll('.ebook-dot').forEach(d => {
+          d.onclick = () => { track.scrollTo({ left: Number(d.dataset.i) * step(), behavior: 'smooth' }); setActive(Number(d.dataset.i)); };
+        });
+        document.getElementById('sopPrev').onclick = () => track.scrollBy({ left: -step(), behavior: 'smooth' });
+        document.getElementById('sopNext').onclick = () => track.scrollBy({ left: step(), behavior: 'smooth' });
+        track.onscroll = () => {
+          const idx = Math.max(0, Math.min(cards.length - 1, Math.round(track.scrollLeft / step())));
+          setActive(idx);
+        };
+      }
+
       function render() {
         const kat = document.getElementById('sopFilterKat').value;
         const rows = kat ? allItems.filter(x => x.kategori === kat) : allItems;
+
+        const track = document.getElementById('sopTrack');
+        track.innerHTML = rows.length
+          ? rows.map(x => `
+            <article class="ebook-card">
+              <div class="ebook-cover ${SOP_THEME[x.kategori] || 'theme-slate'}">
+                <span class="ebook-cover-badge">${esc(x.kodeSop)} · v${esc(x.versi)}</span>
+                <div class="ebook-cover-title">${esc(x.judul)}</div>
+                ${SOP_SVGS[x.kategori] || SOP_SVGS['Mutu & Keselamatan']}
+              </div>
+              <div class="ebook-meta">
+                <div class="small"><strong>${esc(x.kategori)}</strong></div>
+                <div class="small muted">Efektif: ${esc(x.tglEfektif || '-')} · ${x.isLatest ? 'Berlaku' : 'Arsip'}</div>
+                <div class="btn-pair" style="margin-top:auto; margin-bottom:0; ${canWrite ? '' : 'grid-template-columns:1fr;'}">
+                  ${x.driveUrl ? `<a class="btn btn-primary btn-sm" style="text-decoration:none; text-align:center;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Baca PDF</a>` : `<span class="muted small">Tanpa PDF</span>`}
+                  ${canWrite ? `<button type="button" class="btn btn-sm" data-sop-edit="${esc(x.id)}">Edit</button>` : ''}
+                </div>
+              </div>
+            </article>`).join('')
+          : `<article class="ebook-card">
+              <div class="ebook-cover theme-teal">
+                <span class="ebook-cover-badge">PERPUSTAKAAN E-SOP</span>
+                <div class="ebook-cover-title">Belum Ada Dokumen SOP</div>
+                ${SOP_SVGS['Mutu & Keselamatan']}
+              </div>
+              <div class="ebook-meta">
+                <div class="small muted">Tambahkan SOP di tab <strong>Kelola SOP</strong> untuk mulai menampilkan buku di rak ini.</div>
+              </div>
+            </article>`;
+        bindCarousel();
+
         document.getElementById('sopBody').innerHTML = rows.length
           ? rows.map(x => `<tr>
-              <td class="mono"><strong>${esc(x.kodeSop)}</strong></td>
+              <td class="mono nowrap"><strong>${esc(x.kodeSop)}</strong></td>
               <td>${esc(x.judul)}</td>
-              <td>${esc(x.kategori)}</td>
-              <td>v${esc(x.versi)}</td>
-              <td>${esc(x.tglEfektif || '-')}</td>
-              <td><span class="badge ${x.isLatest ? 'dot-hijau' : ''}">${x.isLatest ? 'Berlaku' : 'Arsip'}</span></td>
-              <td>${x.driveUrl ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : '<span class="muted small">-</span>'}</td>
+              <td class="small">${esc(x.kategori)}</td>
+              <td class="nowrap">v${esc(x.versi)}</td>
+              <td class="nowrap">${esc(x.tglEfektif || '-')}</td>
+              <td><span class="chip ${x.isLatest ? 'chip-ok' : 'chip-info'}">${x.isLatest ? 'Berlaku' : 'Arsip'}</span></td>
+              <td><div style="display:flex; gap:6px; flex-wrap:nowrap;">
+                ${x.driveUrl ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">PDF</a>` : ''}
+                ${canWrite ? `<button type="button" class="btn btn-sm" data-sop-edit="${esc(x.id)}">Edit</button>` : ''}
+              </div></td>
             </tr>`).join('')
           : '<tr><td colspan="7" class="muted" style="text-align:center;">Belum ada SOP terdaftar.</td></tr>';
+
+        document.querySelectorAll('[data-sop-edit]').forEach(btn => {
+          btn.onclick = () => {
+            const r = allItems.find(x => String(x.id) === String(btn.dataset.sopEdit));
+            if (!r) return;
+            document.getElementById('sopId').value = r.id;
+            document.getElementById('sopKat').value = r.kategori || 'Pengelolaan Sediaan Farmasi';
+            document.getElementById('sopKode').value = r.kodeSop || '';
+            document.getElementById('sopJudul').value = r.judul || '';
+            document.getElementById('sopVersi').value = r.versi || '1.0';
+            document.getElementById('sopTgl').value = r.tglEfektif || PantasUI.todayStr();
+            document.getElementById('sopUrl').value = r.driveUrl || '';
+            document.getElementById('btnSopSave').textContent = 'Perbarui SOP';
+            document.getElementById('btnSopCancel').classList.remove('hidden');
+            switchTab('kelola');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+        });
       }
 
       async function load() {
@@ -110,8 +240,10 @@
       document.getElementById('sopForm').onsubmit = (e) => {
         e.preventDefault();
         if (!canWrite) return;
+        const editId = document.getElementById('sopId').value.trim();
         PantasUI.withLoader(document.getElementById('btnSopSave'), 'Menyimpan...', async () => {
           await PantasAPI.enqueueWrite('sop.save', {
+            id: editId || undefined,
             kategori: document.getElementById('sopKat').value,
             kodeSop: document.getElementById('sopKode').value.trim(),
             judul: document.getElementById('sopJudul').value.trim(),
@@ -121,12 +253,8 @@
             fileDataUrl,
             isLatest: true
           });
-          PantasUI.toast('SOP berhasil disimpan sebagai versi terbaru.', 'ok');
-          document.getElementById('sopKode').value = '';
-          document.getElementById('sopJudul').value = '';
-          document.getElementById('sopUrl').value = '';
-          document.getElementById('sopFile').value = '';
-          fileDataUrl = '';
+          PantasUI.toast(editId ? 'SOP berhasil diperbarui.' : 'SOP berhasil disimpan sebagai versi terbaru.', 'ok');
+          resetForm();
           await load();
         });
       };

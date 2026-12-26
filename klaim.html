@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.3.0 | klaim.html — Sinkronisasi Klaim BPJS (Tahunan, Koreksi, STJM & Bukti Klaim) -->
+<!-- PANTAS v4.6.0 | klaim.html — Sinkronisasi Klaim BPJS (RJTP/RITP/Promprev, STJM & Bukti Klaim F4 Persis Format Lama) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Sinkronisasi Klaim BPJS — PANTAS v4.3.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.3.0">
+  <title>Klaim BPJS — PANTAS v4.6.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.6.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -17,58 +17,190 @@
     </div>
 
     <div class="panel">
-      <div class="row-actions" style="justify-content:space-between; align-items:end;">
-        <div class="row-actions" style="align-items:end;">
-          <div><label>Tahun Buku</label><select id="fltYear" style="min-width:110px;"></select></div>
-          <div><label>Filter Bulan Trf</label><select id="fltTrf" style="min-width:140px;"><option value="">Semua Bulan</option></select></div>
-          <div><label>Jenis Klaim</label><select id="fltJenis" style="min-width:130px;"><option value="">Semua Jenis</option><option value="PRB">PRB</option><option value="PERSALINAN">Persalinan</option><option value="ANC">ANC</option><option value="RANAP">Ranap</option></select></div>
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn btn-sm" id="btnPrintRekap">Cetak Rekap (F4 L)</button>
-          <button type="button" class="btn btn-sm" id="btnPrintStjm">Cetak STJM (F4 P)</button>
-          <button type="button" class="btn btn-sm" id="btnPrintBukti">Cetak Bukti Klaim (F4 P)</button>
-        </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="field" style="margin:0;"><label>Tahun Buku</label><select id="fltYear"></select></div>
+        <div class="field" style="margin:0;"><label>Filter Bulan Transfer</label><select id="fltTrf"><option value="">Semua Bulan</option></select></div>
+        <div class="field" style="margin:0;"><label>Jenis Klaim</label><select id="fltJenis">
+          <option value="">Semua Jenis</option>
+          <option value="RJTP">RJTP</option>
+          <option value="RITP">RITP</option>
+          <option value="PROMPREV">Promprev</option>
+        </select></div>
+        <div class="field" style="margin:0;"><label>Kategori / Jenis Biaya</label><select id="fltKategori"><option value="">Semua Kategori</option></select></div>
+      </div>
+      <div class="grid-3">
+        <button type="button" class="btn btn-sm" id="btnPrintRekap">Cetak Rekap (F4 L)</button>
+        <button type="button" class="btn btn-sm" id="btnPrintStjm">Cetak STJM (F4 P)</button>
+        <button type="button" class="btn btn-sm" id="btnPrintBukti">Cetak Bukti Klaim (F4 P)</button>
       </div>
     </div>
 
     <div class="kpi-grid" id="klaimKpi"></div>
     <div class="panel table-wrap" id="klaimTable"><p class="muted">Memuat data klaim...</p></div>
   </main>
-  <footer class="page-footer">PANTAS v4.3.0 · Modul Sinkronisasi Klaim BPJS</footer>
+  <footer class="page-footer">PANTAS v4.6.0 · Modul Sinkronisasi Klaim BPJS</footer>
 
-  <script src="./config.js?v=4.3.0"></script>
-  <script src="./api.js?v=4.3.0"></script>
-  <script src="./ui.js?v=4.3.0"></script>
+  <script src="./config.js?v=4.6.0"></script>
+  <script src="./api.js?v=4.6.0"></script>
+  <script src="./ui.js?v=4.6.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
       PantasUI.renderTopbar('Klaim BPJS', session);
       const esc = PantasUI.esc;
-      const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+      const rp = (n) => 'Rp\u00A0' + Number(n || 0).toLocaleString('id-ID');
+      const numComma = (n) => Number(n || 0).toLocaleString('en-US');
       const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+      const KLAIM_DEFAULT_PEJABAT = {
+        nama: 'drg. Nunik Novitasari, M.H.',
+        nip: '198111012009032007',
+        jabatan: 'Kepala Puskesmas',
+        fktp: 'Puskesmas Sanden',
+        kodeFaskes: '0177A030'
+      };
+
+      const KLAIM_TYPES = [
+        { code: 'RJTP', label: 'RJTP' },
+        { code: 'RITP', label: 'RITP' },
+        { code: 'PROMPREV', label: 'Promprev' }
+      ];
+
+      const KLAIM_CATALOG = {
+        RJTP: [
+          'Obat PRB',
+          'Ambulance',
+          'Pelayanan ANC dan PNC',
+          'Pemasangan/Pencabutan KB (IUD, implan, Suntik)',
+          'Pra-rujukan pada komplikasi kebidanan dan neonatal',
+          'Prothese gigi',
+          'Tele konsultasi (EKG;Konsultasi; USG)',
+          'Persalinan'
+        ],
+        RITP: [
+          'Rawat Inap FKTP'
+        ],
+        PROMPREV: [
+          'Gula Darah Post Prandial GDPP/GDP/GDS- PRB/Prolanis',
+          'Gula Darah Post Prandial GDPP/GDP - Skrining DM',
+          'Pemeriksaan 6 Bulanan (HBA1C, Ureum, kreatinin, kolestrol total, LDL, HDL, Trigliserida, Microalbuminuria)',
+          'Skrining IVA/Papsmear',
+          'Edukasi Kesehatan Prolanis',
+          'Senam Prolanis'
+        ]
+      };
+
+      function typeLabel(code) {
+        const u = String(code || '').toUpperCase();
+        if (u === 'PROMPREV') return 'Promprev';
+        if (u === 'RITP') return 'RITP';
+        return 'RJTP';
+      }
+
+      function normalizeRow(r) {
+        const rawJenis = String(r.jenisKlaim || 'RJTP').toUpperCase().trim();
+        let rawKet = String(r.keterangan || '').trim();
+        let kat = '';
+        const m = rawKet.match(/^\[KAT:\s*([^\]]+)\]\s*(.*)$/i);
+        if (m) {
+          kat = m[1].trim();
+          rawKet = m[2].trim();
+        }
+        let jenisCode = rawJenis;
+        if (rawJenis === 'PRB') {
+          jenisCode = 'RJTP';
+          if (!kat) kat = 'Obat PRB';
+        } else if (rawJenis === 'PERSALINAN') {
+          jenisCode = 'RJTP';
+          if (!kat) kat = 'Persalinan';
+        } else if (rawJenis === 'ANC') {
+          jenisCode = 'RJTP';
+          if (!kat) kat = 'Pelayanan ANC dan PNC';
+        } else if (rawJenis === 'RANAP') {
+          jenisCode = 'RITP';
+          if (!kat) kat = 'Rawat Inap FKTP';
+        } else if (!KLAIM_CATALOG[jenisCode]) {
+          jenisCode = 'RJTP';
+        }
+        if (!kat) kat = KLAIM_CATALOG[jenisCode][0] || '';
+        return Object.assign({}, r, {
+          jenisCode,
+          jenisDisplay: typeLabel(jenisCode),
+          kategori: kat,
+          ketBersih: rawKet
+        });
+      }
+
+      function fillKategoriSelect(selEl, jenisCode, selectedKat, includeAllOption) {
+        if (!selEl) return;
+        const j = String(jenisCode || '').toUpperCase();
+        let opts = [];
+        if (j && KLAIM_CATALOG[j]) {
+          opts = KLAIM_CATALOG[j];
+        } else {
+          opts = [].concat(KLAIM_CATALOG.RJTP, KLAIM_CATALOG.RITP, KLAIM_CATALOG.PROMPREV);
+        }
+        let html = includeAllOption ? '<option value="">Semua Kategori</option>' : '';
+        if (!j && includeAllOption) {
+          html += KLAIM_TYPES.map(t => `<optgroup label="${esc(t.label)}">${KLAIM_CATALOG[t.code].map(k => `<option value="${esc(k)}" ${k === selectedKat ? 'selected' : ''}>${esc(k)}</option>`).join('')}</optgroup>`).join('');
+        } else {
+          html += opts.map(k => `<option value="${esc(k)}" ${k === selectedKat ? 'selected' : ''}>${esc(k)}</option>`).join('');
+        }
+        selEl.innerHTML = html;
+        if (selectedKat && opts.includes(selectedKat)) {
+          selEl.value = selectedKat;
+        } else if (!includeAllOption && opts.length) {
+          selEl.value = opts[0];
+        } else {
+          selEl.value = '';
+        }
+        selEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      function formatTanggalIndo(dateStr) {
+        if (!dateStr) {
+          const d = new Date();
+          return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+        }
+        const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return String(dateStr);
+        return `${m[3]} ${MONTHS[parseInt(m[2], 10) - 1] || m[2]} ${m[1]}`;
+      }
+
+      function defaultBulanPelayanan() {
+        const rows = getFiltered();
+        if (rows.length && rows[0].bulan) {
+          const b = String(rows[0].bulan).trim();
+          return /\d{4}/.test(b) ? b : `${b} ${state.year}`;
+        }
+        return `${MONTHS[new Date().getMonth()]} ${state.year}`;
+      }
 
       let state = { year: String(new Date().getFullYear()), years: [], rows: [] };
 
       function getFiltered() {
         const bTrf = document.getElementById('fltTrf').value;
         const jns = document.getElementById('fltJenis').value;
+        const kat = document.getElementById('fltKategori').value;
         return state.rows.filter(r =>
-          (!bTrf || r.bulanTransfer === bTrf) &&
-          (!jns || r.jenisKlaim === jns)
+          (!bTrf || String(r.bulanTransfer || '').trim() === bTrf) &&
+          (!jns || r.jenisCode === jns) &&
+          (!kat || r.kategori === kat)
         );
       }
 
       async function loadYear(y) {
-        state.year = y || state.year;
+        state.year = String(y || state.year);
         const res = await PantasAPI.request('klaim.list', { year: state.year });
-        state.rows = res.data.rows || [];
-        state.years = res.data.availableYears || [state.year];
+        const d = res.data || {};
+        state.rows = (Array.isArray(d.rows) ? d.rows : []).map(normalizeRow);
+        state.years = Array.isArray(d.availableYears) && d.availableYears.length ? d.availableYears.map(String) : [state.year];
 
         const ySel = document.getElementById('fltYear');
-        ySel.innerHTML = state.years.map(yr => `<option value="${yr}" ${yr === state.year ? 'selected' : ''}>${yr}</option>`).join('');
+        ySel.innerHTML = state.years.map(yr => `<option value="${esc(yr)}" ${yr === state.year ? 'selected' : ''}>${esc(yr)}</option>`).join('');
 
-        const trfSet = Array.from(new Set(state.rows.map(r => r.bulanTransfer).filter(Boolean)));
+        const trfSet = Array.from(new Set(state.rows.map(r => String(r.bulanTransfer || '').trim()).filter(Boolean)));
         const tSel = document.getElementById('fltTrf');
         const oldTrf = tSel.value;
         tSel.innerHTML = `<option value="">Semua Bulan</option>` + trfSet.map(b => `<option value="${esc(b)}" ${b === oldTrf ? 'selected' : ''}>${esc(b)}</option>`).join('');
@@ -80,29 +212,34 @@
         const rows = getFiltered();
         const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
         document.getElementById('klaimKpi').innerHTML = `
-          <div class="kpi-card"><div class="kpi-label">Total Diajukan</div><div class="kpi-value" style="font-size:1.1rem;">${rp(sum('biayaDiajukan'))}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Total Disetujui</div><div class="kpi-value" style="font-size:1.1rem;">${rp(sum('biayaDisetujui'))}</div></div>
-          <div class="kpi-card warn"><div class="kpi-label">Selisih</div><div class="kpi-value" style="font-size:1.1rem;">${rp(sum('selisihTidakTerklaim'))}</div></div>
-          <div class="kpi-card"><div class="kpi-label">Diterima Transfer</div><div class="kpi-value" style="font-size:1.1rem;">${rp(sum('diterimaTransfer'))}</div></div>
-          <div class="kpi-card ok"><div class="kpi-label">Diterima Bersih</div><div class="kpi-value" style="font-size:1.1rem;">${rp(sum('diterimaBersih'))}</div></div>
-          <div class="kpi-card ok"><div class="kpi-label">Keuntungan</div><div class="kpi-value" style="font-size:1.1rem;">${rp(sum('keuntungan'))}</div></div>`;
+          <div class="kpi-card"><div class="kpi-label">Total Diajukan</div><div class="kpi-value" style="font-size:1.05rem;">${rp(sum('biayaDiajukan'))}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Disetujui</div><div class="kpi-value" style="font-size:1.05rem;">${rp(sum('biayaDisetujui'))}</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">Selisih</div><div class="kpi-value" style="font-size:1.05rem;">${rp(sum('selisihTidakTerklaim'))}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Diterima Transfer</div><div class="kpi-value" style="font-size:1.05rem;">${rp(sum('diterimaTransfer'))}</div></div>
+          <div class="kpi-card ok"><div class="kpi-label">Diterima Bersih</div><div class="kpi-value" style="font-size:1.05rem;">${rp(sum('diterimaBersih'))}</div></div>
+          <div class="kpi-card ok"><div class="kpi-label">Keuntungan</div><div class="kpi-value" style="font-size:1.05rem;">${rp(sum('keuntungan'))}</div></div>`;
 
         document.getElementById('klaimTable').innerHTML = `
           <table>
-            <thead><tr><th>Bulan</th><th>Jenis</th><th>Diajukan</th><th>Disetujui</th><th>Selisih</th><th>Transfer / Bln</th><th>Koreksi</th><th>Bersih</th><th>Untung</th><th>Aksi</th></tr></thead>
-            <tbody>${rows.length ? rows.map(r => `
-              <tr>
-                <td>${esc(r.bulan)}</td>
-                <td><span class="chip chip-info">${esc(r.jenisKlaim)}</span></td>
-                <td>${rp(r.biayaDiajukan)}</td>
-                <td>${rp(r.biayaDisetujui)}</td>
-                <td>${rp(r.selisihTidakTerklaim)}</td>
-                <td>${rp(r.diterimaTransfer)}<div class="small muted">${esc(r.bulanTransfer || '-')}</div></td>
-                <td>${rp(r.koreksiBpjs)}</td>
-                <td><strong>${rp(r.diterimaBersih)}</strong></td>
-                <td><strong>${rp(r.keuntungan)}</strong></td>
-                <td><div class="row-actions"><button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button></div></td>
-              </tr>`).join('') : `<tr><td colspan="10" class="muted">Belum ada data klaim tahun ${esc(state.year)}.</td></tr>`}</tbody>
+            <thead><tr><th>Bulan</th><th>Jenis</th><th>Kategori / Jenis Biaya</th><th>Kasus</th><th>Diajukan</th><th>Disetujui</th><th>Selisih</th><th>Transfer / Bln</th><th>Koreksi</th><th>Bersih</th><th>Untung</th><th>Aksi</th></tr></thead>
+            <tbody>${rows.length ? rows.map(r => {
+              const blnTrf = String(r.bulanTransfer || '').trim();
+              const chipCls = r.kategori === 'Obat PRB' ? 'chip-prb' : (r.jenisCode === 'RITP' ? 'chip-warn' : (r.jenisCode === 'PROMPREV' ? 'chip-ok' : 'chip-info'));
+              return `<tr>
+                <td class="nowrap">${esc(r.bulan)}</td>
+                <td><span class="chip ${chipCls}">${esc(r.jenisDisplay)}</span></td>
+                <td style="min-width:170px;"><strong>${esc(r.kategori)}</strong>${r.ketBersih ? `<div class="small muted">${esc(r.ketBersih)}</div>` : ''}</td>
+                <td class="nowrap" style="text-align:center;">${Number(r.jmlKlaimIfSanden || 0)}</td>
+                <td class="nowrap">${rp(r.biayaDiajukan)}</td>
+                <td class="nowrap">${rp(r.biayaDisetujui)}</td>
+                <td class="nowrap">${rp(r.selisihTidakTerklaim)}</td>
+                <td class="nowrap"><strong>${rp(r.diterimaTransfer)}</strong>${blnTrf ? `<div class="small muted">${esc(blnTrf)}</div>` : ''}</td>
+                <td class="nowrap">${rp(r.koreksiBpjs)}</td>
+                <td class="nowrap"><strong>${rp(r.diterimaBersih)}</strong></td>
+                <td class="nowrap"><strong>${rp(r.keuntungan)}</strong></td>
+                <td><div style="display:flex; gap:6px; flex-wrap:nowrap;"><button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button></div></td>
+              </tr>`;
+            }).join('') : `<tr><td colspan="12" class="muted" style="text-align:center;">Belum ada data klaim tahun ${esc(state.year)}.</td></tr>`}</tbody>
           </table>`;
 
         document.querySelectorAll('[data-edit]').forEach(b => {
@@ -111,7 +248,8 @@
         document.querySelectorAll('[data-del]').forEach(b => {
           b.onclick = () => {
             const target = state.rows.find(x => x.id === b.dataset.del);
-            PantasUI.showModal('Hapus Transaksi Klaim?', `<p class="muted small">Hapus klaim <strong>${esc(target.jenisKlaim)} — ${esc(target.bulan)}</strong>?</p>`, async () => {
+            if (!target) return;
+            PantasUI.showModal('Hapus Transaksi Klaim?', `<p class="muted small">Hapus klaim <strong>${esc(target.jenisDisplay)} · ${esc(target.kategori)} — ${esc(target.bulan)}</strong>?</p>`, async () => {
               await PantasAPI.enqueueWrite('klaim.delete', { year: state.year, id: target.id });
               PantasUI.toast('Transaksi klaim dihapus.', 'ok');
               await loadYear(state.year);
@@ -121,12 +259,20 @@
       }
 
       function openFormModal(existing) {
-        const r = existing || { id: '', no: '', bulan: 'Januari', jenisKlaim: 'PRB', biayaDiajukan: 0, biayaDisetujui: 0, bulanTransfer: '', diterimaTransfer: 0, admin: 0, biayaObat: 0, koreksiBpjs: 0, jmlKlaimIfSanden: 0, jmlKlaimKf: 0, keterangan: '' };
+        const r = existing || {
+          id: '', no: '', bulan: MONTHS[new Date().getMonth()],
+          jenisCode: 'RJTP', kategori: 'Obat PRB',
+          biayaDiajukan: 0, biayaDisetujui: 0, bulanTransfer: '',
+          diterimaTransfer: 0, admin: 0, biayaObat: 0, koreksiBpjs: 0,
+          jmlKlaimIfSanden: 0, jmlKlaimKf: 0, ketBersih: ''
+        };
+        const katOpts = KLAIM_CATALOG[r.jenisCode] || KLAIM_CATALOG.RJTP;
         PantasUI.showModal(
           existing ? 'Edit Transaksi Klaim' : `Input Klaim Baru (${state.year})`,
           `<div class="grid-2">
             <div class="field"><label>Bulan Layanan</label><select id="kBulan">${MONTHS.map(m => `<option value="${m}" ${r.bulan === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
-            <div class="field"><label>Jenis Klaim</label><select id="kJenis">${['PRB','PERSALINAN','ANC','RANAP'].map(j => `<option value="${j}" ${r.jenisKlaim === j ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
+            <div class="field"><label>Jenis Klaim</label><select id="kJenis">${KLAIM_TYPES.map(t => `<option value="${t.code}" ${r.jenisCode === t.code ? 'selected' : ''}>${t.label}</option>`).join('')}</select></div>
+            <div class="field" style="grid-column:1 / -1;"><label>Kategori / Jenis Biaya</label><select id="kKategori">${katOpts.map(k => `<option value="${esc(k)}" ${r.kategori === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
             <div class="field"><label>Biaya Diajukan</label><input type="number" id="kDiajukan" value="${r.biayaDiajukan}"></div>
             <div class="field"><label>Biaya Disetujui</label><input type="number" id="kDisetujui" value="${r.biayaDisetujui}"></div>
             <div class="field"><label>Bulan Transfer</label><input id="kBlnTrf" value="${esc(r.bulanTransfer)}" placeholder="Mis. Februari ${state.year}"></div>
@@ -134,15 +280,19 @@
             <div class="field"><label>Koreksi Klaim BPJS (-)</label><input type="number" id="kKor" value="${r.koreksiBpjs}"></div>
             <div class="field"><label>Biaya Admin</label><input type="number" id="kAdm" value="${r.admin}"></div>
             <div class="field"><label>Biaya Obat</label><input type="number" id="kObat" value="${r.biayaObat}"></div>
-            <div class="field"><label>Jml Klaim IF Sanden</label><input type="number" id="kIf" value="${r.jmlKlaimIfSanden}"></div>
+            <div class="field"><label>Jml Kasus / IF Sanden</label><input type="number" id="kIf" value="${r.jmlKlaimIfSanden}"></div>
             <div class="field"><label>Jml Klaim KF (dikecualikan)</label><input type="number" id="kKf" value="${r.jmlKlaimKf}"></div>
-            <div class="field"><label>Keterangan</label><input id="kKet" value="${esc(r.keterangan)}"></div>
+            <div class="field"><label>Keterangan</label><input id="kKet" value="${esc(r.ketBersih)}" placeholder="Opsional"></div>
           </div>`,
           async () => {
+            const jenisCode = document.getElementById('kJenis').value;
+            const kategori = document.getElementById('kKategori').value;
+            const ketPlain = document.getElementById('kKet').value.trim();
+            const ketEncoded = `[KAT: ${kategori}]${ketPlain ? ' ' + ketPlain : ''}`;
             await PantasAPI.enqueueWrite('klaim.upsert', {
               year: state.year, id: r.id, no: r.no,
               bulan: document.getElementById('kBulan').value,
-              jenisKlaim: document.getElementById('kJenis').value,
+              jenisKlaim: jenisCode,
               biayaDiajukan: document.getElementById('kDiajukan').value,
               biayaDisetujui: document.getElementById('kDisetujui').value,
               bulanTransfer: document.getElementById('kBlnTrf').value.trim(),
@@ -152,93 +302,239 @@
               biayaObat: document.getElementById('kObat').value,
               jmlKlaimIfSanden: document.getElementById('kIf').value,
               jmlKlaimKf: document.getElementById('kKf').value,
-              keterangan: document.getElementById('kKet').value.trim()
+              keterangan: ketEncoded
             });
             PantasUI.toast('Transaksi klaim disimpan.', 'ok');
             await loadYear(state.year);
           },
           'Simpan Klaim'
         );
+
+        const jSel = document.getElementById('kJenis');
+        const kSel = document.getElementById('kKategori');
+        if (jSel && kSel) {
+          jSel.addEventListener('change', () => {
+            fillKategoriSelect(kSel, jSel.value, '', false);
+          });
+        }
       }
 
+      // Filter bar wiring
+      fillKategoriSelect(document.getElementById('fltKategori'), '', '', true);
       document.getElementById('btnAddKlaim').onclick = () => openFormModal(null);
       document.getElementById('fltYear').onchange = (e) => loadYear(e.target.value);
       document.getElementById('fltTrf').onchange = draw;
-      document.getElementById('fltJenis').onchange = draw;
+      document.getElementById('fltJenis').onchange = (e) => {
+        fillKategoriSelect(document.getElementById('fltKategori'), e.target.value, '', true);
+        draw();
+      };
+      document.getElementById('fltKategori').onchange = draw;
 
-      document.getElementById('btnPrintRekap').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintRekap'), 'Menyiapkan...', async () => {
-        const kop = await PantasUI.ensureKop();
+      // Export CSV
+      document.getElementById('btnExportKlaimCsv').onclick = () => PantasUI.withLoader(document.getElementById('btnExportKlaimCsv'), 'Mengekspor...', async () => {
         const rows = getFiltered();
-        const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
-        PantasUI.printHtml(`<div class="f4-doc" style="padding:10mm;">
-          ${PantasUI.buildKopHeaderHtml(kop)}
-          <div class="f4-title">REKAPITULASI KLAIM BPJS TAHUN ${esc(state.year)}</div>
-          <table><thead><tr><th>No</th><th>Bulan</th><th>Jenis</th><th>Diajukan</th><th>Disetujui</th><th>Selisih</th><th>Transfer</th><th>Koreksi</th><th>Diterima Bersih</th><th>Keuntungan</th></tr></thead>
-          <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.bulan)}</td><td>${esc(r.jenisKlaim)}</td><td>${rp(r.biayaDiajukan)}</td><td>${rp(r.biayaDisetujui)}</td><td>${rp(r.selisihTidakTerklaim)}</td><td>${rp(r.diterimaTransfer)}</td><td>${rp(r.koreksiBpjs)}</td><td>${rp(r.diterimaBersih)}</td><td>${rp(r.keuntungan)}</td></tr>`).join('') || '<tr><td colspan="10">Tidak ada data</td></tr>'}</tbody></table>
-          <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
-        </div>`, '330mm 210mm');
-      });
-
-      document.getElementById('btnPrintStjm').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintStjm'), 'Menyiapkan...', async () => {
-        const kop = await PantasUI.ensureKop();
-        const rows = getFiltered();
-        const total = rows.reduce((s, r) => s + Number(r.biayaDiajukan || 0), 0);
-        const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
-        PantasUI.printHtml(`<div class="f4-doc" style="padding:14mm;">
-          ${PantasUI.buildKopHeaderHtml(kop)}
-          <div class="f4-title">SURAT PERNYATAAN TANGGUNG JAWAB MUTLAK (STJM)<br>KLAIM BPJS TAHUN ${esc(state.year)}</div>
-          <p style="line-height:1.6;">Yang bertanda tangan di bawah ini menyatakan bertanggung jawab penuh atas kebenaran data dan dokumen pengajuan klaim pelayanan kesehatan UPTD Puskesmas Sanden dengan total nilai pengajuan sebesar <strong>${rp(total)}</strong> (${rows.length} baris rekap).</p>
-          <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Yang Menyatakan,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
-        </div>`, 'F4 portrait');
-      });
-
-      document.getElementById('btnPrintBukti').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintBukti'), 'Menyiapkan...', async () => {
-        const kop = await PantasUI.ensureKop();
-        const rows = getFiltered();
-        // Kasus PRB dihitung eksklusif dari JML_KLAIM_IF_SANDEN (tanpa KF)
-        const totalPrbSanden = rows.filter(r => r.jenisKlaim === 'PRB').reduce((s, r) => s + Number(r.jmlKlaimIfSanden || 0), 0);
-        const totalBersih = rows.reduce((s, r) => s + Number(r.diterimaBersih || 0), 0);
-        const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
-        PantasUI.printHtml(`<div class="f4-doc" style="padding:14mm;">
-          ${PantasUI.buildKopHeaderHtml(kop)}
-          <div class="f4-title">SURAT BUKTI KLAIM BPJS — TAHUN ${esc(state.year)}</div>
-          <p>Jumlah kasus PRB (eksklusif IF Sanden, tidak termasuk KF): <strong>${totalPrbSanden} kasus</strong><br>
-          Total dana diterima bersih: <strong>${rp(totalBersih)}</strong></p>
-          <table><thead><tr><th>No</th><th>Bulan</th><th>Jenis</th><th>IF Sanden</th><th>Diajukan</th><th>Diterima Bersih</th></tr></thead>
-          <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.bulan)}</td><td>${esc(r.jenisKlaim)}</td><td>${r.jmlKlaimIfSanden}</td><td>${rp(r.biayaDiajukan)}</td><td>${rp(r.diterimaBersih)}</td></tr>`).join('') || '<tr><td colspan="6">Tidak ada data</td></tr>'}</tbody></table>
-          <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
-        </div>`, 'F4 portrait');
-      });
-
-      loadYear(state.year).catch(err => { document.getElementById('klaimTable').innerHTML = `<p class="muted">${esc(err.message)}</p>`; });
-    })();
-  </script>
-
-  <script>
-    (() => {
-      const btn = document.getElementById('btnExportKlaimCsv');
-      if (!btn) return;
-      btn.onclick = () => PantasUI.withLoader(btn, 'Mengekspor...', async () => {
-        const tahun = document.getElementById('fltYear').value || new Date().getFullYear();
-        const bulanTrf = document.getElementById('fltTrf').value || '';
-        const jenis = document.getElementById('fltJenis').value || '';
-        const res = await PantasAPI.request('klaim.list', { tahun: Number(tahun) });
-        let rows = (res.data && (res.data.items || res.data)) || [];
-        if (bulanTrf) rows = rows.filter(r => String(r.bulanTransfer || r.bulanTrf || '').includes(bulanTrf));
-        if (jenis) rows = rows.filter(r => String(r.jenisKlaim || r.jenis || '').toUpperCase() === jenis);
+        if (!rows.length) { PantasUI.toast('Tidak ada data klaim untuk diekspor.', 'warn'); return; }
         const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const lines = [['No','Tahun','Jenis','Bulan Layanan','Bulan Transfer','Nominal Pengajuan','Nominal Cair','Selisih','Status','Catatan'].map(q).join(',')];
+        const lines = [['No','Tahun','Bulan Layanan','Jenis Klaim','Kategori / Jenis Biaya','Jml Kasus (IF Sanden)','KF','Diajukan','Disetujui','Selisih','Bulan Transfer','Diterima Transfer','Koreksi BPJS','Diterima Bersih','Admin','Biaya Obat','Keuntungan','Keterangan'].map(q).join(',')];
         rows.forEach((r, i) => {
-          lines.push([i+1, r.tahun || tahun, r.jenisKlaim || r.jenis || '', r.bulanLayanan || '', r.bulanTransfer || r.bulanTrf || '', r.nominalPengajuan || r.pengajuan || 0, r.nominalCair || r.cair || 0, r.selisih || 0, r.status || '', r.catatan || ''].map(q).join(','));
+          lines.push([i+1, state.year, r.bulan, r.jenisDisplay, r.kategori, r.jmlKlaimIfSanden, r.jmlKlaimKf, r.biayaDiajukan, r.biayaDisetujui, r.selisihTidakTerklaim, r.bulanTransfer || '', r.diterimaTransfer, r.koreksiBpjs, r.diterimaBersih, r.admin, r.biayaObat, r.keuntungan, r.ketBersih || ''].map(q).join(','));
         });
         const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `Klaim_BPJS_${tahun}.csv`;
+        a.download = `Klaim_BPJS_${state.year}.csv`;
         document.body.appendChild(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
-        PantasUI.toast(`CSV Klaim BPJS ${tahun} berhasil diekspor.`, 'ok');
+        PantasUI.toast(`CSV Klaim BPJS ${state.year} diekspor.`, 'ok');
       });
+
+      // Print 1: Rekapitulasi Klaim (F4 Landscape)
+      document.getElementById('btnPrintRekap').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintRekap'), 'Menyiapkan...', async () => {
+        const kop = await PantasUI.ensureKop();
+        const rows = getFiltered();
+        const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+        const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
+        const fltParts = [];
+        if (document.getElementById('fltTrf').value) fltParts.push(`Trf: ${document.getElementById('fltTrf').value}`);
+        if (document.getElementById('fltJenis').value) fltParts.push(typeLabel(document.getElementById('fltJenis').value));
+        if (document.getElementById('fltKategori').value) fltParts.push(document.getElementById('fltKategori').value);
+        const fltLabel = fltParts.length ? ` · ${fltParts.join(' · ')}` : '';
+        await PantasUI.printHtml(`<div class="f4-doc" style="padding:8mm 10mm;">
+          ${PantasUI.buildKopHeaderHtml(kop, 'landscape')}
+          <div class="f4-title">REKAPITULASI KLAIM BPJS TAHUN ${esc(state.year)}${esc(fltLabel)}</div>
+          <table>
+            <thead><tr><th>No</th><th>Bulan</th><th>Jenis</th><th>Kategori / Jenis Biaya</th><th>Kasus</th><th>Diajukan</th><th>Disetujui</th><th>Selisih</th><th>Bulan Trf</th><th>Diterima Trf</th><th>Koreksi</th><th>Diterima Bersih</th><th>Admin</th><th>Biaya Obat</th><th>Keuntungan</th></tr></thead>
+            <tbody>${rows.length ? rows.map((r, i) => `<tr><td style="text-align:center;">${i+1}</td><td>${esc(r.bulan)}</td><td>${esc(r.jenisDisplay)}</td><td>${esc(r.kategori)}</td><td style="text-align:center;">${Number(r.jmlKlaimIfSanden || 0)}</td><td style="text-align:right; white-space:nowrap;">${rp(r.biayaDiajukan)}</td><td style="text-align:right; white-space:nowrap;">${rp(r.biayaDisetujui)}</td><td style="text-align:right; white-space:nowrap;">${rp(r.selisihTidakTerklaim)}</td><td>${esc(r.bulanTransfer || '-')}</td><td style="text-align:right; white-space:nowrap;">${rp(r.diterimaTransfer)}</td><td style="text-align:right; white-space:nowrap;">${rp(r.koreksiBpjs)}</td><td style="text-align:right; white-space:nowrap;"><strong>${rp(r.diterimaBersih)}</strong></td><td style="text-align:right; white-space:nowrap;">${rp(r.admin)}</td><td style="text-align:right; white-space:nowrap;">${rp(r.biayaObat)}</td><td style="text-align:right; white-space:nowrap;"><strong>${rp(r.keuntungan)}</strong></td></tr>`).join('') : '<tr><td colspan="15" style="text-align:center;">Tidak ada data</td></tr>'}
+            ${rows.length ? `<tr style="font-weight:700; background:#f8fafc;"><td colspan="4" style="text-align:right;">TOTAL</td><td style="text-align:center;">${sum('jmlKlaimIfSanden')}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('biayaDiajukan'))}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('biayaDisetujui'))}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('selisihTidakTerklaim'))}</td><td></td><td style="text-align:right; white-space:nowrap;">${rp(sum('diterimaTransfer'))}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('koreksiBpjs'))}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('diterimaBersih'))}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('admin'))}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('biayaObat'))}</td><td style="text-align:right; white-space:nowrap;">${rp(sum('keuntungan'))}</td></tr>` : ''}
+            </tbody>
+          </table>
+          <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
+        </div>`, 'F4 landscape');
+      });
+
+      // Print 2: STJM (F4 Portrait — Persis contoh 10. STJM September.pdf)
+      document.getElementById('btnPrintStjm').onclick = () => {
+        const blnDefault = defaultBulanPelayanan();
+        const tglDefault = new Date().toISOString().slice(0, 10);
+        PantasUI.showModal(
+          'Cetak STJM (F4 Portrait)',
+          `<div class="grid-2">
+            <div class="field" style="grid-column:1 / -1;"><label>Nomor Surat</label><input id="stjmNo" value="B/400.7.3.6/00445/Puskesmas Sanden/${esc(state.year)}"></div>
+            <div class="field"><label>Bulan Pelayanan</label><input id="stjmBln" value="${esc(blnDefault)}" placeholder="Mis. September 2026"></div>
+            <div class="field"><label>Tanggal Surat</label><input type="date" id="stjmTgl" value="${tglDefault}"></div>
+            <div class="field"><label>Nama Kepala Puskesmas</label><input id="stjmNama" value="${esc(KLAIM_DEFAULT_PEJABAT.nama.replace(/\.$/, ''))}"></div>
+            <div class="field"><label>NIP/NRP/Nomor Pegawai</label><input id="stjmNip" value="${esc(KLAIM_DEFAULT_PEJABAT.nip)}"></div>
+          </div>`,
+          async () => {
+            const noSurat = document.getElementById('stjmNo').value.trim();
+            const blnPelayanan = document.getElementById('stjmBln').value.trim() || blnDefault;
+            const tglIndo = formatTanggalIndo(document.getElementById('stjmTgl').value);
+            const nama = document.getElementById('stjmNama').value.trim() || KLAIM_DEFAULT_PEJABAT.nama;
+            const nip = document.getElementById('stjmNip').value.trim() || KLAIM_DEFAULT_PEJABAT.nip;
+            const kop = await PantasUI.ensureKop();
+            await PantasUI.printHtml(`<div class="f4-doc" style="padding:10mm 16mm; font-family:'Times New Roman', serif; font-size:11pt; color:#000;">
+              ${PantasUI.buildKopHeaderHtml(kop)}
+              <div style="text-align:center; margin:18px 0 18px; line-height:1.35;">
+                <div style="font-size:12pt; font-weight:700; text-decoration:underline;">SURAT PERNYATAAN TANGGUNG JAWAB MUTLAK</div>
+                <div style="font-size:12pt; font-weight:700; text-decoration:underline;">PENGAJUAN KLAIM BIAYA PELAYANAN KESEHATAN</div>
+                <div style="font-size:11pt; margin-top:2px;">NOMOR : ${esc(noSurat)}</div>
+              </div>
+              <p style="margin:0 0 12px;">Yang bertanda tangan di bawah ini:</p>
+              <table style="border:none; width:100%; margin:0 0 18px; border-collapse:collapse; font-size:11pt;">
+                <tr><td style="border:none; width:210px; padding:4px 0;">Nama</td><td style="border:none; width:16px; padding:4px 0;">:</td><td style="border:none; padding:4px 0;">${esc(nama)}</td></tr>
+                <tr><td style="border:none; padding:4px 0;">NIP/NRP/Nomor Pegawai</td><td style="border:none; padding:4px 0;">:</td><td style="border:none; padding:4px 0;">${esc(nip)}</td></tr>
+                <tr><td style="border:none; padding:4px 0;">Nama FKTP</td><td style="border:none; padding:4px 0;">:</td><td style="border:none; padding:4px 0;">Puskesmas Sanden</td></tr>
+                <tr><td style="border:none; padding:4px 0;">Jabatan</td><td style="border:none; padding:4px 0;">:</td><td style="border:none; padding:4px 0;">Kepala Puskesmas</td></tr>
+              </table>
+              <p style="margin:0 0 10px; text-align:justify; line-height:1.5;">Dengan ini menyatakan dan bertanggung jawab secara penuh atas hal-hal sebagai berikut:</p>
+              <ol style="margin:0 0 16px; padding-left:22px; line-height:1.55; text-align:justify;">
+                <li style="margin-bottom:10px;">FKTP mengajukan klaim non kapitasi bulan pelayanan ${esc(blnPelayanan)} secara lengkap untuk semua jenis pelayanan. BPJS Kesehatan dapat menolak klaim susulan yang diajukan tanpa keterangan yang dapat diterima BPJS Kesehatan. (diluar kendala aplikasi)</li>
+                <li style="margin-bottom:10px;">Dokumen-dokumen yang dipersyaratkan dalam rangka pengajuan klaim pelayanan kesehatan peserta JKN diajukan dengan lengkap dan benar, dan siap diaudit sewaktu-waktu.</li>
+                <li style="margin-bottom:10px;">Apabila dikemudian hari terbukti pernyataan ini tidak benar dan menimbulkan kerugian negara, kami bersedia mengembalikan kerugian tersebut dan dilakukan proses sesuai ketentuan hukum yang berlaku.</li>
+              </ol>
+              <p style="margin:0 0 28px; text-indent:0;">Demikian surat pernyataan ini dibuat dengan sebenarnya.</p>
+              <div style="display:flex; justify-content:flex-end; margin-top:24px;">
+                <div style="width:270px; text-align:left; line-height:1.45;">
+                  Bantul, ${esc(tglIndo)}<br>
+                  Yang Membuat Pernyataan<br>
+                  Kepala Puskesmas Sanden<br>
+                  <div style="height:68px;"></div>
+                  <strong>${esc(nama)}</strong>
+                </div>
+              </div>
+            </div>`, 'F4 portrait');
+          },
+          'Cetak STJM F4'
+        );
+      };
+
+      // Print 3: Surat Pengajuan Klaim & Rekapitulasi Pelayanan (F4 Portrait — Persis contoh 11. Nov-Bukti Klaim PRB.pdf)
+      document.getElementById('btnPrintBukti').onclick = () => {
+        const blnDefault = defaultBulanPelayanan().toUpperCase();
+        const tglDefault = new Date().toISOString().slice(0, 10);
+        const nowYm = String(state.year).slice(-2);
+        const nowM = String(new Date().getMonth() + 1).padStart(2, '0');
+        PantasUI.showModal(
+          'Cetak Bukti Klaim (F4 Portrait)',
+          `<div class="grid-2">
+            <div class="field"><label>Nomor Surat</label><input id="bkNoSurat" value="" placeholder="Opsional"></div>
+            <div class="field"><label>Bulan Pelayanan Klaim</label><input id="bkBln" value="${esc(blnDefault)}" placeholder="Mis. NOVEMBER 2026"></div>
+            <div class="field"><label>No FPK RITP</label><input id="bkFpkRitp" value="" placeholder="Opsional"></div>
+            <div class="field"><label>No FPK RJTP</label><input id="bkFpkRjtp" value="0177A030${nowM}${nowYm}01"></div>
+            <div class="field"><label>No FPK Promprev</label><input id="bkFpkProm" value="" placeholder="Opsional"></div>
+            <div class="field"><label>Tanggal Surat</label><input type="date" id="bkTgl" value="${tglDefault}"></div>
+            <div class="field" style="grid-column:1 / -1;"><label>Pimpinan / Kepala Puskesmas</label><input id="bkNama" value="${esc(KLAIM_DEFAULT_PEJABAT.nama)}"></div>
+          </div>
+          <p class="small muted" style="margin:6px 0 0;">Nilai <strong>Kasus</strong> dan <strong>Biaya</strong> pada 15 baris tabel diambil otomatis dari data yang sedang tampil sesuai filter.</p>`,
+          async () => {
+            const noSurat = document.getElementById('bkNoSurat').value.trim();
+            const blnPelayanan = document.getElementById('bkBln').value.trim().toUpperCase() || blnDefault;
+            const fpkRitp = document.getElementById('bkFpkRitp').value.trim();
+            const fpkRjtp = document.getElementById('bkFpkRjtp').value.trim();
+            const fpkProm = document.getElementById('bkFpkProm').value.trim();
+            const tglIndo = formatTanggalIndo(document.getElementById('bkTgl').value);
+            const nama = document.getElementById('bkNama').value.trim() || KLAIM_DEFAULT_PEJABAT.nama;
+
+            const rows = getFiltered();
+            const agg = {};
+            rows.forEach(r => {
+              const key = `${r.jenisCode}||${r.kategori}`;
+              if (!agg[key]) agg[key] = { kasus: 0, biaya: 0 };
+              agg[key].kasus += Number(r.jmlKlaimIfSanden || 0);
+              agg[key].biaya += Number(r.biayaDiajukan || 0);
+            });
+
+            let totalKasus = 0, totalBiaya = 0;
+            const sections = [
+              { no: '1', code: 'RJTP', label: 'RJTP', items: KLAIM_CATALOG.RJTP },
+              { no: '2', code: 'RITP', label: 'RITP', items: KLAIM_CATALOG.RITP },
+              { no: '3', code: 'PROMPREV', label: 'Promprev', items: KLAIM_CATALOG.PROMPREV }
+            ];
+            const bodyRows = [];
+            sections.forEach(sec => {
+              sec.items.forEach((item, idx) => {
+                const key = `${sec.code}||${item}`;
+                const st = agg[key] || { kasus: 0, biaya: 0 };
+                totalKasus += st.kasus;
+                totalBiaya += st.biaya;
+                bodyRows.push(`<tr>
+                  ${idx === 0 ? `<td rowspan="${sec.items.length}" style="text-align:center; vertical-align:middle;">${sec.no}</td><td rowspan="${sec.items.length}" style="text-align:center; vertical-align:middle;">${esc(sec.label)}</td>` : ''}
+                  <td style="text-align:left; padding:4px 6px;">${esc(item)}</td>
+                  <td style="text-align:center; padding:4px 6px;">${st.kasus > 0 ? numComma(st.kasus) : ''}</td>
+                  <td style="text-align:right; padding:4px 6px; white-space:nowrap;">${st.biaya > 0 ? numComma(st.biaya) : ''}</td>
+                </tr>`);
+              });
+            });
+
+            await PantasUI.printHtml(`<div class="f4-doc" style="padding:14mm 15mm; font-family:Arial, Helvetica, sans-serif; font-size:9.5pt; color:#000;">
+              <div style="text-align:center; font-size:14pt; font-weight:700; line-height:1.3; margin-bottom:18px;">
+                SURAT PENGAJUAN KLAIM DAN REKAPITULASI<br>PELAYANAN
+              </div>
+              <table style="border:none; width:100%; margin-bottom:14px; font-size:9.5pt;">
+                <tr><td style="border:none; width:165px; padding:2px 0;">Nomor Surat</td><td style="border:none; width:14px; padding:2px 0;">:</td><td style="border:none; padding:2px 0;">${esc(noSurat)}</td></tr>
+                <tr><td style="border:none; padding:2px 0;">Nama PPK</td><td style="border:none; padding:2px 0;">:</td><td style="border:none; padding:2px 0;">PUSKESMAS SANDEN</td></tr>
+                <tr><td style="border:none; padding:2px 0;">Kode Faskes</td><td style="border:none; padding:2px 0;">:</td><td style="border:none; padding:2px 0;">0177A030</td></tr>
+                <tr><td style="border:none; padding:2px 0;">Bulan Pelayanan Klaim</td><td style="border:none; padding:2px 0;">:</td><td style="border:none; padding:2px 0;"><strong>${esc(blnPelayanan)}</strong></td></tr>
+                <tr><td style="border:none; padding:2px 0;">No FPK RITP</td><td style="border:none; padding:2px 0;">:</td><td style="border:none; padding:2px 0;">${esc(fpkRitp)}</td></tr>
+                <tr><td style="border:none; padding:2px 0 2px 38px;">RJTP</td><td style="border:none; padding:2px 0;">:</td><td style="border:none; padding:2px 0;">${esc(fpkRjtp)}</td></tr>
+                <tr><td style="border:none; padding:2px 0 2px 38px;">Promprev</td><td style="border:none; padding:2px 0;">:</td><td style="border:none; padding:2px 0;">${esc(fpkProm)}</td></tr>
+              </table>
+              <table style="width:100%; border-collapse:collapse; font-size:9pt; margin-bottom:14px;">
+                <thead>
+                  <tr>
+                    <th style="border:1px solid #000; padding:5px 4px; width:34px; text-align:center; background:#fff; color:#000;">No</th>
+                    <th style="border:1px solid #000; padding:5px 6px; width:90px; text-align:center; background:#fff; color:#000;">Jenis Klaim</th>
+                    <th style="border:1px solid #000; padding:5px 6px; text-align:center; background:#fff; color:#000;">Jenis Biaya</th>
+                    <th style="border:1px solid #000; padding:5px 6px; width:64px; text-align:center; background:#fff; color:#000;">Kasus</th>
+                    <th style="border:1px solid #000; padding:5px 6px; width:108px; text-align:center; background:#fff; color:#000;">Biaya</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${bodyRows.join('')}
+                  <tr style="font-weight:700;">
+                    <td colspan="3" style="border:1px solid #000; padding:5px 6px; text-align:center;">Total</td>
+                    <td style="border:1px solid #000; padding:5px 6px; text-align:center;">${totalKasus > 0 ? numComma(totalKasus) : ''}</td>
+                    <td style="border:1px solid #000; padding:5px 6px; text-align:right; white-space:nowrap;">${totalBiaya > 0 ? numComma(totalBiaya) : ''}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p style="font-size:9.2pt; line-height:1.45; margin:0 0 26px;">Untuk Selanjutnya akan dilakukan proses verifikasi oleh BPJS kesehatan Cabang Yogyakarta Sesuai dengan Ketentuan yang berlaku</p>
+              <div style="display:flex; justify-content:flex-end;">
+                <div style="width:240px; text-align:center; font-size:9.5pt; line-height:1.4;">
+                  Yogyakarta, ${esc(tglIndo)}<br>
+                  Pimpinan/kepala<br>
+                  Puskesmas Sanden
+                  <div style="height:64px;"></div>
+                  ${esc(nama)}
+                </div>
+              </div>
+            </div>`, 'F4 portrait');
+          },
+          'Cetak Bukti Klaim F4'
+        );
+      };
+
+      loadYear(state.year).catch(err => { document.getElementById('klaimTable').innerHTML = `<p class="muted">${esc(err.message)}</p>`; });
     })();
   </script>
 </body>

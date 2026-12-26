@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.3.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
+<!-- PANTAS v4.6.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Antrian Farmasi — PANTAS v4.3.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.3.0">
+  <title>Antrian Farmasi — PANTAS v4.6.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.6.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -25,11 +25,11 @@
     </div>
     <div id="antBody"><div class="panel muted">Memuat data antrian...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v4.3.0 · Modul Antrian Farmasi</footer>
+  <footer class="page-footer">PANTAS v4.6.0 · Modul Antrian Farmasi</footer>
 
-  <script src="./config.js?v=4.3.0"></script>
-  <script src="./api.js?v=4.3.0"></script>
-  <script src="./ui.js?v=4.3.0"></script>
+  <script src="./config.js?v=4.6.0"></script>
+  <script src="./api.js?v=4.6.0"></script>
+  <script src="./ui.js?v=4.6.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -672,8 +672,8 @@
       /* ===================== TAB 5: 9 LAPORAN SESUAI APLIKASI LAMA ===================== */
       function drawLaporan(body) {
         const menus = [
-          { k: 'BULANAN', title: 'Laporan Bulanan Farmasi', sub: 'F4 Portrait · Rekap Resep' },
-          { k: 'PEMAKAIAN_OBAT', title: 'Pemakaian Obat Bulanan', sub: 'F4 Portrait · Rekap Obat' },
+          { k: 'BULANAN', title: 'Laporan Bulanan Farmasi', sub: 'F4 Portrait · Resep & Waktu Tunggu' },
+          { k: 'PEMAKAIAN_OBAT', title: 'Pemakaian Obat Bulanan', sub: 'F4 Portrait · Jumlah per Item' },
           { k: 'KASUS', title: 'Kasus KNC/KPC/KTC/KTD', sub: 'F4 Landscape · Format Lama' },
           { k: 'PIO', title: 'Laporan PIO', sub: 'F4 Landscape · Format Lama' },
           { k: 'KONSELING', title: 'Konseling Pasien', sub: 'F4 Landscape · Format Lama' },
@@ -742,14 +742,46 @@
               }).join('') || '<tr><td colspan="7">Tidak ada data</td></tr>'}</tbody></table>`;
             } else if (jenis === 'BULANAN') {
               title = 'LAPORAN BULANAN PELAYANAN FARMASI';
-              const list = d.antrian || [];
-              tbl = `<table><thead><tr><th>No</th><th>Tanggal</th><th>No Antrian</th><th>Pasien</th><th>Lokasi</th><th>Kategori</th><th>Jenis</th><th>Tunggu (mnt)</th></tr></thead><tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.tanggal)}</td><td>${esc(r.noUrut || '-')}</td><td>${esc(r.namaPasien)}</td><td>${esc(r.lokasiApotek)}</td><td>${esc(r.kategori)}</td><td>${esc(r.jenisResep)}</td><td>${esc(r.waktuTungguMenit)}</td></tr>`).join('') || '<tr><td colspan="8">Tidak ada data</td></tr>'}</tbody></table>`;
+              const s = d.stats || {};
+              const wt = (d.waktuTungguSummary && d.waktuTungguSummary.all) || null;
+              const wtRows = (setObj) => {
+                if (!setObj) return '<tr><td colspan="6">Data ringkasan belum tersedia. Pastikan backend v3.7.0 sudah terpasang.</td></tr>';
+                const rows = [
+                  ['1.', 'Non-Racikan', setObj.nonRacikan],
+                  ['2.', 'Racikan', setObj.racikan],
+                  ['3.', 'Resep PRB', setObj.prb]
+                ];
+                return rows.map(([no, lbl, obj]) => {
+                  const stTxt = obj ? obj.status : '-';
+                  const stStyle = stTxt === 'Sesuai' ? 'color:#166534; font-weight:700;' : (stTxt === 'Tidak Sesuai' ? 'color:#991b1b; font-weight:700;' : '');
+                  return `<tr><td style="text-align:center;">${no}</td><td>${lbl}</td><td style="text-align:center;">${obj ? obj.selesaiCount : 0} / ${obj ? obj.count : 0}</td><td style="text-align:center;">${obj ? obj.avgMenit : 0} mnt</td><td style="text-align:center;">&le; ${obj ? obj.standar : 30} mnt</td><td style="text-align:center; ${stStyle}">${esc(stTxt)}</td></tr>`;
+                }).join('');
+              };
+              const wtInduk = d.waktuTungguSummary && d.waktuTungguSummary.induk;
+              const wtInf = d.waktuTungguSummary && d.waktuTungguSummary.infeksius;
+              tbl = `
+                <h4 style="margin:8px 0 6px; font-size:10pt;">A. Rekap Jumlah Resep per Kategori</h4>
+                <table style="margin-bottom:14px;"><thead><tr><th>No</th><th>Kategori Resep</th><th>Jumlah Lembar Resep</th></tr></thead>
+                <tbody>
+                  <tr><td style="text-align:center;">1.</td><td>Reguler</td><td style="text-align:center;">${s.reguler || 0}</td></tr>
+                  <tr><td style="text-align:center;">2.</td><td>Racikan</td><td style="text-align:center;">${s.racikan || 0}</td></tr>
+                  <tr><td style="text-align:center;">3.</td><td>Resep PRB</td><td style="text-align:center;">${s.prb || 0}</td></tr>
+                  <tr><td style="text-align:center;">4.</td><td>Resep Psikotropika / OOT</td><td style="text-align:center;">${s.psikoOot || 0}</td></tr>
+                  <tr style="font-weight:700; background:#f8fafc;"><td colspan="2" style="text-align:right;">Total Resep Bulan Ini</td><td style="text-align:center;">${s.totalResep || 0}</td></tr>
+                </tbody></table>
+                <h4 style="margin:8px 0 6px; font-size:10pt;">B. Rerata Waktu Tunggu &amp; Kesesuaian Standar (Keseluruhan)</h4>
+                <table style="margin-bottom:14px;"><thead><tr><th>No</th><th>Jenis / Kategori</th><th>Selesai / Total</th><th>Rerata Waktu</th><th>Standar</th><th>Kesesuaian</th></tr></thead>
+                <tbody>${wtRows(wt)}</tbody></table>
+                ${wtInduk ? `<h4 style="margin:8px 0 6px; font-size:10pt;">C. Rincian per Lokasi — Apotek Induk</h4>
+                <table style="margin-bottom:14px;"><thead><tr><th>No</th><th>Jenis / Kategori</th><th>Selesai / Total</th><th>Rerata Waktu</th><th>Standar</th><th>Kesesuaian</th></tr></thead>
+                <tbody>${wtRows(wtInduk)}</tbody></table>` : ''}
+                ${wtInf ? `<h4 style="margin:8px 0 6px; font-size:10pt;">D. Rincian per Lokasi — Apotek Poli Infeksius</h4>
+                <table><thead><tr><th>No</th><th>Jenis / Kategori</th><th>Selesai / Total</th><th>Rerata Waktu</th><th>Standar</th><th>Kesesuaian</th></tr></thead>
+                <tbody>${wtRows(wtInf)}</tbody></table>` : ''}`;
             } else if (jenis === 'PEMAKAIAN_OBAT') {
-              title = 'LAPORAN PEMAKAIAN OBAT BULANAN (REKAP RESEP)';
-              const list = d.antrian || [];
-              const grp = {};
-              list.forEach(r => { const k = `${r.kategori} — ${r.jenisResep || 'NON_RACIKAN'}`; grp[k] = (grp[k] || 0) + 1; });
-              tbl = `<table><thead><tr><th>No</th><th>Kategori &amp; Jenis Resep</th><th>Jumlah Lembar Resep</th></tr></thead><tbody>${Object.entries(grp).map(([k, v], i) => `<tr><td>${i + 1}</td><td>${esc(k)}</td><td>${v}</td></tr>`).join('') || '<tr><td colspan="3">Tidak ada data</td></tr>'}</tbody></table>`;
+              title = 'LAPORAN PEMAKAIAN OBAT BULANAN';
+              const items = Array.isArray(d.pemakaianObat) ? d.pemakaianObat : [];
+              tbl = `<table><thead><tr><th style="width:45px;">No</th><th>Nama Obat</th><th style="width:140px;">Total Pemakaian</th><th style="width:120px;">Jumlah Resep</th></tr></thead><tbody>${items.length ? items.map((it, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(it.namaObat)}</td><td style="text-align:center;"><strong>${esc(it.totalJumlah)}</strong></td><td style="text-align:center;">${esc(it.jumlahResep)}</td></tr>`).join('') : '<tr><td colspan="4">Belum ada data pemakaian obat bulan ini (atau perbarui backend ke v3.7.0).</td></tr>'}</tbody></table>`;
             } else {
               paper = 'F4 landscape';
               kopHtml = PantasUI.buildKopHeaderHtml(kop, 'landscape');

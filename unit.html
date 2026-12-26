@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.3.0 | unit.html — Farmasi Unit & Kotak Emergency Bulanan (F4 Portrait) -->
+<!-- PANTAS v4.6.0 | unit.html — Farmasi Unit & Kotak Emergency Bulanan (F4 Portrait) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Unit — PANTAS v4.3.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.3.0">
+  <title>Farmasi Unit — PANTAS v4.6.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.6.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
@@ -33,11 +33,11 @@
     </div>
     <div id="unitBody"><div class="panel muted">Memuat data farmasi unit...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v4.3.0 · Farmasi Unit &amp; Kotak Emergency</footer>
+  <footer class="page-footer">PANTAS v4.6.0 · Farmasi Unit &amp; Kotak Emergency</footer>
 
-  <script src="./config.js?v=4.3.0"></script>
-  <script src="./api.js?v=4.3.0"></script>
-  <script src="./ui.js?v=4.3.0"></script>
+  <script src="./config.js?v=4.6.0"></script>
+  <script src="./api.js?v=4.6.0"></script>
+  <script src="./ui.js?v=4.6.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -187,16 +187,15 @@
       const btn = document.getElementById('btnUnitCsv');
       if (!btn) return;
       btn.onclick = () => PantasUI.withLoader(btn, 'Mengunduh...', async () => {
-        const res = await PantasAPI.request('unit.listStok', {});
-        let rows = (res.data && (res.data.items || res.data)) || [];
         const uf = document.getElementById('uFilter').value;
         const tf = document.getElementById('uTipe').value;
-        if (uf) rows = rows.filter(r => r.unit === uf);
-        if (tf) rows = rows.filter(r => r.tipe === tf);
+        const bln = document.getElementById('uBulan').value || PantasUI.thisMonth();
+        const res = await PantasAPI.request('unit.overview', { unitId: uf, tipe: tf, bulan: bln });
+        const rows = (res.data && res.data.stok) || [];
         const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const lines = [['No','Unit','Tipe','Nama Obat','Satuan','Stok','Stok Min','No Batch','Tgl ED'].map(q).join(',')];
+        const lines = [['No','Unit','Tipe','Nama Obat','Stok','Stok Min','No Batch','Tgl ED','Status'].map(q).join(',')];
         rows.forEach((r, i) => {
-          lines.push([i+1, r.unit || '', r.tipe || '', r.namaObat || r.nama || '', r.satuan || '', r.stok || 0, r.stokMin || 0, r.batch || '', r.tglEd || ''].map(q).join(','));
+          lines.push([i+1, r.unitId || '', r.tipe || '', r.namaObat || '', r.qty || 0, r.stokMin || 0, r.batch || '', r.tglEd || '', r.statusLabel || ''].map(q).join(','));
         });
         const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
