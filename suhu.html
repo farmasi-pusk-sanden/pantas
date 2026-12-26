@@ -1,191 +1,495 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.6.0 | suhu.html — Monitoring Suhu & Cold Chain (11 Ruangan) -->
+<!-- PANTAS v4.7.0 | suhu.html — Monitoring Suhu & Cold Chain (Berbasis Peran, Status Ruang & Laporan Per Ruang F4) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Monitoring Suhu — PANTAS v4.6.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.6.0">
+  <title>Monitoring Suhu — PANTAS v4.7.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.7.0">
 </head>
 <body>
   <header id="pantasTopbar"></header>
   <main class="container">
-    
+    <div id="suhuTabsWrap"></div>
     <div id="suhuBody"><div class="panel muted">Memuat data ruangan...</div></div>
   </main>
-  <footer class="page-footer">PANTAS v4.6.0 · Modul Monitoring Suhu</footer>
+  <footer class="page-footer">PANTAS v4.7.0 · Modul Monitoring Suhu</footer>
 
-  <script src="./config.js?v=4.6.0"></script>
-  <script src="./api.js?v=4.6.0"></script>
-  <script src="./ui.js?v=4.6.0"></script>
+  <script src="./config.js?v=4.7.0"></script>
+  <script src="./api.js?v=4.7.0"></script>
+  <script src="./ui.js?v=4.7.0"></script>
   <script>
     (() => {
-      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
       if (!session) return;
       PantasUI.renderTopbar('Monitoring Suhu', session);
       const esc = PantasUI.esc;
-      const st = { ruang: [], logs: [], bulan: PantasUI.thisMonth(), ruangId: '', sesi: '' };
+      const role = String(session.user.role || '').toUpperCase();
+      const isKoor = role === 'KOORDINATOR';
+      const isViewer = role === 'VIEWER';
+      const isStaff = role === 'ADMIN' || role === 'PETUGAS';
+      const canReport = isStaff || isViewer;
 
-      function buildChart(logs) {
+      const KEPALA_DEFAULT = {
+        nama: 'drg. Nunik Novitasari, M.H.',
+        nip: '198111012009032007'
+      };
+
+      const st = {
+        tab: isKoor ? 'ukur' : (isViewer ? 'laporan' : 'pilih'),
+        ruang: [],
+        logsBulan: [],      // logs untuk bulan laporan yang sedang dipilih
+        todayLogs: [],      // logs bulan berjalan (untuk status kartu Pilih Ruang hari ini)
+        selectedRuangId: isKoor ? String(session.user.ruangId || '').trim() : '',
+        selectedSesi: '',
+        bulan: PantasUI.thisMonth(),
+        lapRuangId: '',
+        lapSesi: '',
+        lastSavedNextId: ''
+      };
+
+      function getNowMinutes() {
+        const d = new Date();
+        return d.getHours() * 60 + d.getMinutes();
+      }
+
+      function getRoomStatusToday(ruangId) {
+        const today = PantasUI.todayStr();
+        const rLogs = st.todayLogs.filter(x => x.ruangId === ruangId && String(x.tanggal || '').slice(0, 10) === today);
+        const pagi = rLogs.some(x => String(x.sesi || '').toUpperCase() === 'PAGI');
+        const siang = rLogs.some(x => String(x.sesi || '').toUpperCase() === 'SIANG');
+        const nowMin = getNowMinutes();
+        const pagiDue = !pagi && nowMin >= (7 * 60 + 30);
+        const siangDue = !siang && nowMin >= (13 * 60);
+        return { pagi, siang, pagiDue, siangDue, complete: pagi && siang };
+      }
+
+      function getActiveRoom() {
+        if (!st.ruang.length) return null;
+        return st.ruang.find(r => r.id === st.selectedRuangId) || st.ruang[0];
+      }
+
+      function getReportRoom() {
+        if (!st.ruang.length) return null;
+        return st.ruang.find(r => r.id === st.lapRuangId) || st.ruang[0];
+      }
+
+      function buildChart(logs, hasKulkas) {
         if (!logs.length) return `<div class="muted small" style="padding:16px;">Belum ada titik suhu untuk ditampilkan di grafik.</div>`;
         const w = 680, h = 230, pad = 34;
-        const pts = logs.slice(-60);
+        const pts = logs.slice(-62);
         const allY = [];
-        pts.forEach(p => { if (p.suhuRuang !== null) allY.push(p.suhuRuang); if (p.suhuKulkas !== null) allY.push(p.suhuKulkas); });
-        const minY = Math.min(0, Math.floor(Math.min(...allY) - 2));
+        pts.forEach(p => {
+          if (p.suhuRuang !== null && p.suhuRuang !== undefined) allY.push(p.suhuRuang);
+          if (hasKulkas && p.suhuKulkas !== null && p.suhuKulkas !== undefined) allY.push(p.suhuKulkas);
+        });
+        if (!allY.length) return `<div class="muted small" style="padding:16px;">Belum ada titik suhu untuk ditampilkan di grafik.</div>`;
+        const minY = Math.min(hasKulkas ? 0 : 14, Math.floor(Math.min(...allY) - 2));
         const maxY = Math.max(32, Math.ceil(Math.max(...allY) + 2));
         const xOf = (i) => pad + (pts.length === 1 ? (w - 2 * pad) / 2 : (i / (pts.length - 1)) * (w - 2 * pad));
         const yOf = (v) => (h - pad) - ((v - minY) / (maxY - minY || 1)) * (h - 2 * pad);
         const line = (field, color) => {
-          const valid = pts.map((p, i) => (p[field] !== null ? { x: xOf(i), y: yOf(p[field]), v: p[field], lbl: `${p.tanggal.slice(5)} ${p.sesi}` } : null)).filter(Boolean);
+          const valid = pts.map((p, i) => (p[field] !== null && p[field] !== undefined ? { x: xOf(i), y: yOf(p[field]), v: p[field], lbl: `${p.tanggal.slice(5)} ${p.sesi}` } : null)).filter(Boolean);
           if (!valid.length) return '';
           return `<path d="${valid.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.2"/>` +
             valid.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${color}"><title>${esc(p.lbl)}: ${p.v}°C</title></circle>`).join('');
         };
-        const yGrid = [0, 8, 18, 30].map(v => {
+        const ticks = hasKulkas ? [0, 8, 18, 30] : [18, 22, 26, 30];
+        const yGrid = ticks.map(v => {
           const y = yOf(v);
           return `<line x1="${pad}" y1="${y}" x2="${w - pad}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="6" y="${y + 4}" font-size="10" fill="#64748b">${v}°</text>`;
         }).join('');
-        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik Suhu">${yGrid}${line('suhuRuang', '#0f766e')}${line('suhuKulkas', '#0284c7')}<text x="${pad}" y="${h - 8}" font-size="10" fill="#0f766e">● Suhu Ruang (18–30°C)</text><text x="${pad + 150}" y="${h - 8}" font-size="10" fill="#0284c7">● Kulkas Cold Chain (2–8°C)</text></svg>`;
+        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Grafik Suhu">${yGrid}${line('suhuRuang', '#0f766e')}${hasKulkas ? line('suhuKulkas', '#0284c7') : ''}<text x="${pad}" y="${h - 8}" font-size="10" fill="#0f766e">● Suhu Ruang (18–30°C)</text>${hasKulkas ? `<text x="${pad + 150}" y="${h - 8}" font-size="10" fill="#0284c7">● Kulkas Cold Chain (2–8°C)</text>` : ''}</svg>`;
       }
 
-      async function loadAll() {
-        if (!st.ruang.length) { const rRes = await PantasAPI.request('suhu.ruangan', {}); st.ruang = rRes.data || []; }
-        const lRes = await PantasAPI.request('suhu.list', { bulan: st.bulan, ruangId: st.ruangId });
-        st.logs = lRes.data || [];
-        draw();
+      async function loadInitial() {
+        const curMonth = PantasUI.thisMonth();
+        const [rRes, lRes] = await Promise.all([
+          PantasAPI.request('suhu.ruangan', {}),
+          PantasAPI.request('suhu.list', { bulan: curMonth, ruangId: isKoor ? st.selectedRuangId : '' })
+        ]);
+        st.ruang = rRes.data || [];
+        st.todayLogs = lRes.data || [];
+        if (st.bulan === curMonth) {
+          st.logsBulan = st.todayLogs;
+        } else {
+          const bRes = await PantasAPI.request('suhu.list', { bulan: st.bulan, ruangId: isKoor ? st.selectedRuangId : '' });
+          st.logsBulan = bRes.data || [];
+        }
+        if (st.ruang.length) {
+          if (!st.selectedRuangId || !st.ruang.some(r => r.id === st.selectedRuangId)) {
+            st.selectedRuangId = st.ruang[0].id;
+          }
+          if (!st.lapRuangId || !st.ruang.some(r => r.id === st.lapRuangId)) {
+            st.lapRuangId = st.ruang[0].id;
+          }
+        }
+        if (!st.selectedSesi) {
+          const nowMin = getNowMinutes();
+          st.selectedSesi = nowMin >= (12 * 60) ? 'SIANG' : 'PAGI';
+        }
+        render();
       }
 
-      function getFilteredLogs() {
-        return st.sesi ? st.logs.filter(x => String(x.sesi || '').toUpperCase() === st.sesi) : st.logs;
+      async function loadReportMonth() {
+        const res = await PantasAPI.request('suhu.list', { bulan: st.bulan, ruangId: '' });
+        st.logsBulan = res.data || [];
+        if (st.bulan === PantasUI.thisMonth()) st.todayLogs = st.logsBulan;
       }
 
-      function buildReminderHtml() {
-        const today = PantasUI.todayStr();
-        const now = new Date();
-        const nowMin = now.getHours() * 60 + now.getMinutes();
-        const todayLogs = st.logs.filter(x => String(x.tanggal || '').slice(0, 10) === today);
-        const pagiDone = todayLogs.some(x => String(x.sesi || '').toUpperCase() === 'PAGI');
-        const siangDone = todayLogs.some(x => String(x.sesi || '').toUpperCase() === 'SIANG');
-        const pagiDue = !pagiDone && nowMin >= (7 * 60 + 30);
-        const siangDue = !siangDone && nowMin >= (13 * 60);
-        const card = (lbl, jam, done, due) => `<div class="suhu-rem-card ${done ? 'is-done' : (due ? 'is-due' : '')}">
-          <div><strong>Sesi ${lbl}</strong><div class="small muted">Jadwal ${jam} WIB</div></div>
-          <span class="chip ${done ? 'chip-ok' : (due ? 'chip-danger' : 'chip-info')}">${done ? 'Sudah Diisi' : (due ? 'Waktunya Isi!' : 'Menunggu')}</span>
-        </div>`;
-        const canNotify = typeof Notification !== 'undefined' && Notification.permission !== 'granted';
-        return `<div class="suhu-reminder-grid">${card('Pagi', '07.30', pagiDone, pagiDue)}${card('Siang', '13.00', siangDone, siangDue)}</div>
-          ${canNotify ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-sm" id="btnSuhuNotif" style="width:100%;">Aktifkan Pengingat Browser (07.30 &amp; 13.00 WIB)</button></div>` : ''}`;
+      function renderTabs() {
+        const wrap = document.getElementById('suhuTabsWrap');
+        if (!isStaff) {
+          wrap.innerHTML = '';
+          return;
+        }
+        const items = [
+          { id: 'pilih', label: 'Pilih Ruang' },
+          { id: 'ukur', label: 'Pengukuran' },
+          { id: 'laporan', label: 'Laporan' }
+        ];
+        wrap.innerHTML = `<div class="tabs" style="margin-bottom:12px;">${items.map(t => `<button type="button" class="tab-btn ${st.tab === t.id ? 'active' : ''}" data-suhu-tab="${t.id}">${esc(t.label)}</button>`).join('')}</div>`;
+        wrap.querySelectorAll('[data-suhu-tab]').forEach(btn => {
+          btn.onclick = () => {
+            st.tab = btn.dataset.suhuTab;
+            st.lastSavedNextId = '';
+            render();
+          };
+        });
       }
 
-      function draw() {
-        const viewLogs = getFilteredLogs();
-        const alertCount = viewLogs.filter(x => x.statusAlert === 'ALERT').length;
-        document.getElementById('suhuBody').innerHTML = `
-          ${buildReminderHtml()}
-          ${alertCount ? `<div class="alert-banner danger"><span>Ditemukan ${alertCount} catatan di luar batas aman bulan ${esc(st.bulan)}. Segera catat tindak lanjut!</span></div>` : ''}
-          <div class="panel">
-            <h3 style="margin:0 0 10px; font-size:1rem;">Input Pengukuran Suhu</h3>
-            <form id="suhuForm">
-              <div class="grid-3">
-                <div class="field"><label>Ruangan</label><select id="shRuang">${st.ruang.map(r => `<option value="${esc(r.id)}">${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}</select></div>
-                <div class="field"><label>Tanggal</label><input type="date" id="shTgl" value="${esc(PantasUI.todayStr())}"></div>
-                <div class="field"><label>Sesi</label><select id="shSesi"><option value="PAGI">Pagi</option><option value="SIANG">Siang</option></select></div>
-                <div class="field"><label>Suhu Ruang (°C)</label><input type="number" step="0.1" id="shR" required placeholder="18–30"></div>
-                <div class="field"><label>Suhu Kulkas (°C) bila ada</label><input type="number" step="0.1" id="shK" placeholder="2–8"></div>
-                <div class="field"><label>Kelembaban (%)</label><input type="number" step="1" id="shL" placeholder="40–80"></div>
-              </div>
-              <div class="field"><label>Tindak Lanjut (wajib bila di luar batas)</label><input id="shTl" placeholder="Mis. cek AC/kulkas, pindahkan vaksin ke coolbox"></div>
-              <button type="submit" class="btn btn-primary" id="btnSaveSuhu">Simpan Catatan Suhu</button>
-            </form>
-          </div>
-          <div class="panel">
-            <div class="filter-grid-3" style="margin-bottom:10px;">
-              <div class="field" style="margin:0;"><label>Filter Bulan</label><input type="month" id="shFltBulan" value="${esc(st.bulan)}"></div>
-              <div class="field" style="margin:0;"><label>Filter Ruangan</label><select id="shFltRuang"><option value="">Semua 11 Ruangan</option>${st.ruang.map(r => `<option value="${esc(r.id)}" ${st.ruangId === r.id ? 'selected' : ''}>${esc(r.nama)}</option>`).join('')}</select></div>
-              <div class="field" style="margin:0;"><label>Filter Sesi</label><select id="shFltSesi">
-                <option value="" ${st.sesi === '' ? 'selected' : ''}>Semua Sesi</option>
-                <option value="PAGI" ${st.sesi === 'PAGI' ? 'selected' : ''}>Pagi (07.30)</option>
-                <option value="SIANG" ${st.sesi === 'SIANG' ? 'selected' : ''}>Siang (13.00)</option>
-              </select></div>
-            </div>
-            <div class="btn-pair" style="margin-bottom:12px;">
-              <button type="button" class="btn btn-sm" id="btnFltSuhu">Terapkan Filter</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btnPrintSuhu">Cetak Arsip F4</button>
-            </div>
-            <div class="chart-box">${buildChart(viewLogs)}</div>
-          </div>
-          <div class="panel table-wrap">
-            <table>
-              <thead><tr><th>Tanggal/Sesi</th><th>Ruangan</th><th>Ruang °C</th><th>Kulkas °C</th><th>RH %</th><th>Status</th><th>Tindak Lanjut</th></tr></thead>
-              <tbody>${viewLogs.length ? viewLogs.map(l => `
-                <tr><td>${esc(l.tanggal)} ${esc(l.sesi)}</td><td>${esc(l.namaRuangan)}</td><td>${esc(l.suhuRuang)}</td><td>${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td><td>${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td><span class="chip ${l.statusAlert === 'ALERT' ? 'chip-danger' : 'chip-ok'}">${esc(l.statusAlert)}</span></td><td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td></tr>`).join('')
-                : `<tr><td colspan="7" class="muted">Belum ada catatan suhu bulan ini.</td></tr>`}</tbody>
-            </table>
-          </div>`;
+      function renderNotifBar() {
+        if (typeof Notification === 'undefined' || Notification.permission === 'granted') return '';
+        return `<div style="margin-bottom:12px;"><button type="button" class="btn btn-sm" id="btnSuhuNotif" style="width:100%;">Aktifkan Pengingat Browser (07.30 &amp; 13.00 WIB)</button></div>`;
+      }
 
+      function bindNotifBtn() {
         const notifBtn = document.getElementById('btnSuhuNotif');
         if (notifBtn && typeof Notification !== 'undefined') {
           notifBtn.onclick = () => Notification.requestPermission().then((p) => {
-            if (p === 'granted') { PantasUI.toast('Pengingat suhu 07.30 & 13.00 aktif!', 'ok'); draw(); }
+            if (p === 'granted') { PantasUI.toast('Pengingat suhu 07.30 & 13.00 WIB aktif!', 'ok'); render(); }
             else PantasUI.toast('Izin notifikasi tidak diberikan.', 'warn');
           });
+        }
+      }
+
+      function renderPilihRuang() {
+        const nowMin = getNowMinutes();
+        const activeLabel = nowMin >= (13 * 60) ? 'Siang (13.00 WIB)' : 'Pagi (07.30 WIB)';
+        const belumPagi = st.ruang.filter(r => !getRoomStatusToday(r.id).pagi).length;
+        const belumSiang = st.ruang.filter(r => !getRoomStatusToday(r.id).siang).length;
+        const fokusBelum = nowMin >= (13 * 60) ? belumSiang : belumPagi;
+        const isAllDone = st.ruang.length > 0 && fokusBelum === 0;
+
+        const sumClass = isAllDone ? 'is-ok' : ((nowMin >= (7 * 60 + 30)) ? 'is-warn' : '');
+        const sumText = !st.ruang.length
+          ? 'Belum ada data ruangan aktif.'
+          : (isAllDone
+              ? `Semua ${st.ruang.length} ruangan sudah dicek untuk sesi ${activeLabel}.`
+              : `${fokusBelum} dari ${st.ruang.length} ruangan belum dicek suhu sesi ${activeLabel}.`);
+
+        const cards = st.ruang.map(r => {
+          const s = getRoomStatusToday(r.id);
+          const cls = s.complete ? 'is-complete' : ((s.pagiDue || s.siangDue) ? 'is-due' : '');
+          return `<button type="button" class="suhu-room-card ${cls}" data-pick-room="${esc(r.id)}">
+            <div>
+              <div class="suhu-room-title">${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' <span class="chip chip-info" style="font-size:0.68rem;">+ Kulkas</span>' : ''}</div>
+              <div class="suhu-room-meta">${r.koordinatorNama ? `Koor: ${esc(r.koordinatorNama)}` : 'Koordinator belum ditautkan'}</div>
+            </div>
+            <div class="suhu-room-badges">
+              <span class="chip ${s.pagi ? 'chip-ok' : (s.pagiDue ? 'chip-danger' : 'chip-info')}">Pagi: ${s.pagi ? 'Sudah' : 'Belum'}</span>
+              <span class="chip ${s.siang ? 'chip-ok' : (s.siangDue ? 'chip-danger' : 'chip-info')}">Siang: ${s.siang ? 'Sudah' : 'Belum'}</span>
+            </div>
+          </button>`;
+        }).join('');
+
+        document.getElementById('suhuBody').innerHTML = `
+          <div class="suhu-status-summary ${sumClass}">
+            <span>${esc(sumText)}</span>
+            <span class="small muted">Pagi belum: ${belumPagi} · Siang belum: ${belumSiang}</span>
+          </div>
+          ${renderNotifBar()}
+          <div class="suhu-room-grid">${cards || '<div class="panel muted">Belum ada ruangan suhu.</div>'}</div>
+          <p class="small muted" style="margin:4px 2px 0;">Pilih salah satu ruangan di atas untuk langsung mengisi pengukuran suhu.</p>`;
+
+        bindNotifBtn();
+        document.querySelectorAll('[data-pick-room]').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.pickRoom;
+            const s = getRoomStatusToday(id);
+            st.selectedRuangId = id;
+            st.selectedSesi = !s.pagi ? 'PAGI' : 'SIANG';
+            st.lastSavedNextId = '';
+            st.tab = 'ukur';
+            render();
+          };
+        });
+      }
+
+      function renderPengukuran() {
+        const room = getActiveRoom();
+        if (!room) {
+          document.getElementById('suhuBody').innerHTML = `<div class="panel">
+            <h3 style="margin:0 0 8px; font-size:1rem;">Ruangan Belum Ditugaskan</h3>
+            <p class="muted" style="margin:0;">${isKoor ? 'Akun Koordinator Anda belum ditautkan ke ruangan. Silakan hubungi Admin Farmasi untuk mengatur ruangan pada menu Akun SSO.' : 'Belum ada data ruangan suhu aktif.'}</p>
+          </div>`;
+          return;
+        }
+        const hasKulkas = room.tipe === 'RUANG_KULKAS';
+        const s = getRoomStatusToday(room.id);
+        const nextRoom = isStaff && st.lastSavedNextId ? st.ruang.find(r => r.id === st.lastSavedNextId) : null;
+
+        document.getElementById('suhuBody').innerHTML = `
+          ${renderNotifBar()}
+          ${nextRoom ? `<div class="suhu-status-summary is-ok">
+            <span>Catatan suhu tersimpan! Masih ada ruang belum dicek hari ini.</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btnNextRoom">Lanjut ke ${esc(nextRoom.nama)} →</button>
+          </div>` : ''}
+          <div class="panel">
+            <div class="suhu-focus-head">
+              <div>
+                <div style="font-size:1.05rem; font-weight:700; color:#0f172a;">
+                  ${esc(room.nama)} ${hasKulkas ? '<span class="chip chip-info">+ Kulkas Cold Chain</span>' : ''}
+                </div>
+                <div class="small muted" style="margin-top:4px;">
+                  ${room.koordinatorNama ? `Koordinator: ${esc(room.koordinatorNama)}` : 'Ruang tanpa koordinator terdaftar'}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span class="chip ${s.pagi ? 'chip-ok' : (s.pagiDue ? 'chip-danger' : 'chip-info')}">Pagi: ${s.pagi ? 'Sudah' : 'Belum'}</span>
+                <span class="chip ${s.siang ? 'chip-ok' : (s.siangDue ? 'chip-danger' : 'chip-info')}">Siang: ${s.siang ? 'Sudah' : 'Belum'}</span>
+                ${isStaff ? `<button type="button" class="btn btn-sm" id="btnGantiRuang">← Ganti Ruang</button>` : ''}
+              </div>
+            </div>
+            <form id="suhuForm">
+              <div class="grid-2" style="margin-bottom:10px;">
+                <div class="field" style="margin:0;"><label>Tanggal</label><input type="date" id="shTgl" value="${esc(PantasUI.todayStr())}" required></div>
+                <div class="field" style="margin:0;"><label>Sesi Pengukuran</label><select id="shSesi">
+                  <option value="PAGI" ${st.selectedSesi === 'PAGI' ? 'selected' : ''}>Pagi (Jadwal 07.30 WIB)</option>
+                  <option value="SIANG" ${st.selectedSesi === 'SIANG' ? 'selected' : ''}>Siang (Jadwal 13.00 WIB)</option>
+                </select></div>
+              </div>
+              <div class="${hasKulkas ? 'grid-3' : 'grid-2'}" style="margin-bottom:10px;">
+                <div class="field" style="margin:0;"><label>Suhu Ruang (°C)</label><input type="number" step="0.1" id="shR" required placeholder="${room.rMin}–${room.rMax}"></div>
+                ${hasKulkas ? `<div class="field" style="margin:0;"><label>Suhu Kulkas (°C)</label><input type="number" step="0.1" id="shK" placeholder="${room.kMin !== null ? room.kMin : 2}–${room.kMax !== null ? room.kMax : 8}"></div>` : ''}
+                <div class="field" style="margin:0;"><label>Kelembaban (%)</label><input type="number" step="1" id="shL" placeholder="${room.lMin}–${room.lMax}"></div>
+              </div>
+              <div class="field"><label>Tindak Lanjut (wajib bila di luar batas aman)</label><input id="shTl" placeholder="Mis. cek AC/kulkas, pindahkan vaksin ke coolbox"></div>
+              <button type="submit" class="btn btn-primary" id="btnSaveSuhu">Simpan Pengukuran ${esc(room.nama)}</button>
+            </form>
+          </div>`;
+
+        bindNotifBtn();
+        const gantiBtn = document.getElementById('btnGantiRuang');
+        if (gantiBtn) {
+          gantiBtn.onclick = () => { st.tab = 'pilih'; st.lastSavedNextId = ''; render(); };
+        }
+        const nextBtn = document.getElementById('btnNextRoom');
+        if (nextBtn && nextRoom) {
+          nextBtn.onclick = () => {
+            const ns = getRoomStatusToday(nextRoom.id);
+            st.selectedRuangId = nextRoom.id;
+            st.selectedSesi = !ns.pagi ? 'PAGI' : 'SIANG';
+            st.lastSavedNextId = '';
+            render();
+          };
         }
         document.getElementById('suhuForm').onsubmit = (e) => {
           e.preventDefault();
           PantasUI.withLoader(document.getElementById('btnSaveSuhu'), 'Menyimpan...', async () => {
-            const res = await PantasAPI.enqueueWrite('suhu.save', {
-              ruangId: document.getElementById('shRuang').value,
-              tanggal: document.getElementById('shTgl').value,
-              sesi: document.getElementById('shSesi').value,
+            const tgl = document.getElementById('shTgl').value;
+            const sesi = document.getElementById('shSesi').value;
+            const payload = {
+              ruangId: room.id,
+              tanggal: tgl,
+              sesi: sesi,
               suhuRuang: document.getElementById('shR').value,
-              suhuKulkas: document.getElementById('shK').value,
+              suhuKulkas: hasKulkas ? (document.getElementById('shK').value || '') : '',
               kelembaban: document.getElementById('shL').value,
               tindakLanjut: document.getElementById('shTl').value.trim()
-            });
-            PantasUI.toast(res.data.STATUS_ALERT === 'ALERT' ? 'PERINGATAN: ' + res.data.ALERT_DETAIL : 'Catatan suhu aman disimpan.', res.data.STATUS_ALERT === 'ALERT' ? 'err' : 'ok');
-            await loadAll();
+            };
+            const res = await PantasAPI.enqueueWrite('suhu.save', payload);
+            const saved = res.data || {};
+            const entry = {
+              id: saved.ID || ('TMP-' + Date.now()),
+              tanggal: tgl,
+              sesi: sesi,
+              ruangId: room.id,
+              namaRuangan: room.nama,
+              suhuRuang: Number(payload.suhuRuang),
+              suhuKulkas: hasKulkas && payload.suhuKulkas !== '' ? Number(payload.suhuKulkas) : null,
+              kelembaban: payload.kelembaban !== '' ? Number(payload.kelembaban) : null,
+              statusAlert: saved.STATUS_ALERT || 'AMAN',
+              alertDetail: saved.ALERT_DETAIL || '',
+              tindakLanjut: payload.tindakLanjut
+            };
+            if (tgl.slice(0, 7) === PantasUI.thisMonth()) st.todayLogs.push(entry);
+            if (tgl.slice(0, 7) === st.bulan) st.logsBulan.push(entry);
+
+            // Cari ruangan berikutnya yang belum dicek hari ini (khusus Farmasi/Admin)
+            st.lastSavedNextId = '';
+            if (isStaff) {
+              const other = st.ruang.find(r => r.id !== room.id && !getRoomStatusToday(r.id).complete);
+              if (other) st.lastSavedNextId = other.id;
+            }
+            PantasUI.toast(
+              saved.STATUS_ALERT === 'ALERT' ? 'PERINGATAN: ' + (saved.ALERT_DETAIL || 'Di luar batas aman!') : `Suhu ${room.nama} (${sesi}) tersimpan.`,
+              saved.STATUS_ALERT === 'ALERT' ? 'err' : 'ok'
+            );
+            render();
           });
         };
-        document.getElementById('btnFltSuhu').onclick = () => PantasUI.withLoader(document.getElementById('btnFltSuhu'), 'Memuat...', async () => {
-          st.bulan = document.getElementById('shFltBulan').value || PantasUI.thisMonth();
-          st.ruangId = document.getElementById('shFltRuang').value;
-          st.sesi = document.getElementById('shFltSesi').value;
-          await loadAll();
-        });
-        document.getElementById('btnPrintSuhu').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintSuhu'), 'Menyiapkan...', async () => {
-          const kop = await PantasUI.ensureKop();
-          const printRows = getFilteredLogs();
-          const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
-          PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">
-            ${PantasUI.buildKopHeaderHtml(kop)}
-            <div class="f4-title">LAPORAN MONITORING SUHU &amp; COLD CHAIN — ${esc(st.bulan)}</div>
-            <div style="margin-bottom:10px;">${buildChart(printRows)}</div>
-            <table><thead><tr><th>Tanggal</th><th>Sesi</th><th>Ruangan</th><th>Ruang °C</th><th>Kulkas °C</th><th>RH %</th><th>Status</th><th>Tindak Lanjut</th></tr></thead>
-            <tbody>${printRows.map(l => `<tr><td>${esc(l.tanggal)}</td><td>${esc(l.sesi)}</td><td>${esc(l.namaRuangan)}</td><td>${esc(l.suhuRuang)}</td><td>${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td><td>${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td>${esc(l.statusAlert)}</td><td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td></tr>`).join('') || '<tr><td colspan="8">Tidak ada data</td></tr>'}</tbody></table>
-            <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Penanggung Jawab Farmasi,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
-          </div>`, 'F4 portrait');
-        });
       }
 
+      function renderLaporan() {
+        if (!canReport) {
+          document.getElementById('suhuBody').innerHTML = `<div class="panel muted">Laporan suhu hanya dapat diakses oleh Farmasi, Admin, atau Tim Mutu.</div>`;
+          return;
+        }
+        const room = getReportRoom();
+        const roomId = room ? room.id : '';
+        const hasKulkas = room ? room.tipe === 'RUANG_KULKAS' : false;
+        const rows = st.logsBulan.filter(x =>
+          (!roomId || x.ruangId === roomId) &&
+          (!st.lapSesi || String(x.sesi || '').toUpperCase() === st.lapSesi)
+        );
+        const alertCount = rows.filter(x => x.statusAlert === 'ALERT').length;
+        const [yy, mm] = st.bulan.split('-').map(Number);
+        const todayStr = PantasUI.todayStr();
+        const maxDay = st.bulan === todayStr.slice(0, 7) ? Number(todayStr.slice(8, 10)) : new Date(yy, mm, 0).getDate();
+        const targetSesi = st.lapSesi ? maxDay : maxDay * 2;
+        const filledSlots = new Set(rows.map(x => `${x.tanggal}_${x.sesi}`)).size;
+        const compliance = targetSesi > 0 ? Math.min(100, Math.round((filledSlots / targetSesi) * 100)) : 0;
+
+        document.getElementById('suhuBody').innerHTML = `
+          <div class="panel">
+            <div class="filter-grid-3" style="margin-bottom:10px;">
+              <div class="field" style="margin:0;"><label>Bulan Laporan</label><input type="month" id="lapBulan" value="${esc(st.bulan)}"></div>
+              <div class="field" style="margin:0;"><label>Ruangan (Per Ruang)</label><select id="lapRuang">${st.ruang.map(r => `<option value="${esc(r.id)}" ${roomId === r.id ? 'selected' : ''}>${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}</select></div>
+              <div class="field" style="margin:0;"><label>Filter Sesi</label><select id="lapSesi">
+                <option value="" ${st.lapSesi === '' ? 'selected' : ''}>Semua Sesi (Pagi &amp; Siang)</option>
+                <option value="PAGI" ${st.lapSesi === 'PAGI' ? 'selected' : ''}>Pagi (07.30)</option>
+                <option value="SIANG" ${st.lapSesi === 'SIANG' ? 'selected' : ''}>Siang (13.00)</option>
+              </select></div>
+            </div>
+            <div class="btn-pair">
+              <button type="button" class="btn btn-sm" id="btnLapRefresh">Muat Data</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnPrintSuhu">Cetak Laporan Per Ruang (F4)</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Catatan</div><div class="kpi-value">${rows.length}</div></div>
+            <div class="kpi-card ${compliance >= 90 ? 'ok' : 'warn'}"><div class="kpi-label">Kepatuhan Sesi</div><div class="kpi-value">${compliance}%</div></div>
+            <div class="kpi-card ${alertCount ? 'warn' : 'ok'}"><div class="kpi-label">Di Luar Batas</div><div class="kpi-value">${alertCount}</div></div>
+          </div>
+
+          <div class="panel">
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px;">Grafik Tren Suhu — ${esc(room ? room.nama : '-')} (${esc(st.bulan)})</div>
+            <div class="chart-box">${buildChart(rows, hasKulkas)}</div>
+          </div>
+
+          <div class="panel table-wrap">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Sesi</th><th>Ruang °C</th>${hasKulkas ? '<th>Kulkas °C</th>' : ''}<th>RH %</th><th>Status</th><th>Tindak Lanjut</th></tr></thead>
+              <tbody>${rows.length ? rows.map(l => `
+                <tr><td class="nowrap">${esc(l.tanggal)}</td><td>${esc(l.sesi)}</td><td>${esc(l.suhuRuang)}</td>${hasKulkas ? `<td>${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td>` : ''}<td>${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td><span class="chip ${l.statusAlert === 'ALERT' ? 'chip-danger' : 'chip-ok'}">${esc(l.statusAlert)}</span></td><td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td></tr>`).join('')
+                : `<tr><td colspan="${hasKulkas ? 7 : 6}" class="muted" style="text-align:center;">Belum ada catatan suhu untuk ruangan ini pada bulan ${esc(st.bulan)}.</td></tr>`}</tbody>
+            </table>
+          </div>`;
+
+        document.getElementById('lapRuang').onchange = (e) => { st.lapRuangId = e.target.value; renderLaporan(); };
+        document.getElementById('lapSesi').onchange = (e) => { st.lapSesi = e.target.value; renderLaporan(); };
+        document.getElementById('btnLapRefresh').onclick = () => PantasUI.withLoader(document.getElementById('btnLapRefresh'), 'Memuat...', async () => {
+          const newBln = document.getElementById('lapBulan').value || PantasUI.thisMonth();
+          st.lapRuangId = document.getElementById('lapRuang').value;
+          st.lapSesi = document.getElementById('lapSesi').value;
+          if (newBln !== st.bulan) {
+            st.bulan = newBln;
+            await loadReportMonth();
+          }
+          renderLaporan();
+        });
+        document.getElementById('btnPrintSuhu').onclick = () => {
+          if (!room) return;
+          PantasUI.showModal(
+            `Cetak Laporan — ${room.nama}`,
+            `<div class="grid-2">
+              <div class="field"><label>Nama Koordinator Ruang</label><input id="prKoorNama" value="${esc(room.koordinatorNama || '')}" placeholder="Nama lengkap koordinator"></div>
+              <div class="field"><label>NIP Koordinator</label><input id="prKoorNip" value="${esc(room.koordinatorNip || '')}" placeholder="NIP"></div>
+              <div class="field"><label>Nama Kepala Puskesmas</label><input id="prKepNama" value="${esc(KEPALA_DEFAULT.nama)}"></div>
+              <div class="field"><label>NIP Kepala Puskesmas</label><input id="prKepNip" value="${esc(KEPALA_DEFAULT.nip)}"></div>
+              <div class="field" style="grid-column:1 / -1;"><label>Tanggal Tanda Tangan</label><input type="date" id="prTgl" value="${esc(PantasUI.todayStr())}"></div>
+            </div>`,
+            async () => {
+              const koorNama = document.getElementById('prKoorNama').value.trim() || '..............................';
+              const koorNip = document.getElementById('prKoorNip').value.trim() || '-';
+              const kepNama = document.getElementById('prKepNama').value.trim() || KEPALA_DEFAULT.nama;
+              const kepNip = document.getElementById('prKepNip').value.trim() || KEPALA_DEFAULT.nip;
+              const tgl = document.getElementById('prTgl').value || PantasUI.todayStr();
+              const kop = await PantasUI.ensureKop();
+              const sesiLabel = st.lapSesi ? ` · Sesi ${st.lapSesi}` : '';
+              await PantasUI.printHtml(`<div class="f4-doc" style="padding:10mm 14mm;">
+                ${PantasUI.buildKopHeaderHtml(kop)}
+                <div class="f4-title">LAPORAN MONITORING SUHU &amp; KELEMBABAN${hasKulkas ? ' / COLD CHAIN' : ''}<br>${esc(room.nama.toUpperCase())} — ${esc(st.bulan)}${esc(sesiLabel)}</div>
+                <div style="margin-bottom:10px;">${buildChart(rows, hasKulkas)}</div>
+                <table>
+                  <thead><tr><th>No</th><th>Tanggal</th><th>Sesi</th><th>Ruang °C</th>${hasKulkas ? '<th>Kulkas °C</th>' : ''}<th>RH %</th><th>Status</th><th>Tindak Lanjut</th></tr></thead>
+                  <tbody>${rows.length ? rows.map((l, i) => `<tr><td style="text-align:center;">${i + 1}</td><td class="nowrap">${esc(l.tanggal)}</td><td style="text-align:center;">${esc(l.sesi)}</td><td style="text-align:center;">${esc(l.suhuRuang)}</td>${hasKulkas ? `<td style="text-align:center;">${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td>` : ''}<td style="text-align:center;">${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td><td style="text-align:center;">${esc(l.statusAlert)}</td><td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td></tr>`).join('') : `<tr><td colspan="${hasKulkas ? 8 : 7}" style="text-align:center;">Tidak ada data</td></tr>`}</tbody>
+                </table>
+                <div class="f4-sign-dual">
+                  <div>
+                    Mengetahui,<br>
+                    Kepala Puskesmas Sanden<br><br><br><br>
+                    <strong>${esc(kepNama)}</strong><br>
+                    NIP. ${esc(kepNip)}
+                  </div>
+                  <div>
+                    Sanden, ${esc(tgl)}<br>
+                    Koordinator Ruang ${esc(room.nama)}<br><br><br><br>
+                    <strong>${esc(koorNama)}</strong><br>
+                    NIP. ${esc(koorNip)}
+                  </div>
+                </div>
+              </div>`, 'F4 portrait');
+            },
+            'Cetak F4'
+          );
+        };
+      }
+
+      function render() {
+        renderTabs();
+        if (isKoor) { renderPengukuran(); return; }
+        if (isViewer) { renderLaporan(); return; }
+        if (st.tab === 'ukur') renderPengukuran();
+        else if (st.tab === 'laporan') renderLaporan();
+        else renderPilihRuang();
+      }
+
+      // Pengingat jadwal otomatis (07.30 & 13.00 WIB)
       let _lastNotifKey = '';
       setInterval(() => {
         if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
         const d = new Date();
         const hh = d.getHours(), mm = d.getMinutes();
         const today = PantasUI.todayStr();
-        const tLogs = st.logs.filter(x => String(x.tanggal || '').slice(0, 10) === today);
-        if (hh === 7 && mm === 30 && _lastNotifKey !== today + '_PAGI' && !tLogs.some(x => x.sesi === 'PAGI')) {
+        const anyMissingPagi = st.ruang.some(r => !getRoomStatusToday(r.id).pagi);
+        const anyMissingSiang = st.ruang.some(r => !getRoomStatusToday(r.id).siang);
+        if (hh === 7 && mm === 30 && _lastNotifKey !== today + '_PAGI' && anyMissingPagi) {
           _lastNotifKey = today + '_PAGI';
-          new Notification('Pengingat Monitoring Suhu Pagi', { body: 'Sudah jam 07.30 WIB. Silakan isi pemantauan suhu sesi Pagi.' });
+          new Notification('Pengingat Monitoring Suhu Pagi', { body: 'Sudah jam 07.30 WIB. Masih ada ruangan yang belum dicek suhu Pagi.' });
         }
-        if (hh === 13 && mm === 0 && _lastNotifKey !== today + '_SIANG' && !tLogs.some(x => x.sesi === 'SIANG')) {
+        if (hh === 13 && mm === 0 && _lastNotifKey !== today + '_SIANG' && anyMissingSiang) {
           _lastNotifKey = today + '_SIANG';
-          new Notification('Pengingat Monitoring Suhu Siang', { body: 'Sudah jam 13.00 WIB. Silakan isi pemantauan suhu sesi Siang.' });
+          new Notification('Pengingat Monitoring Suhu Siang', { body: 'Sudah jam 13.00 WIB. Masih ada ruangan yang belum dicek suhu Siang.' });
         }
       }, 30000);
-      loadAll().catch(err => { document.getElementById('suhuBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+
+      loadInitial().catch(err => {
+        document.getElementById('suhuBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`;
+      });
     })();
   </script>
 </body>

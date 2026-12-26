@@ -392,7 +392,7 @@ tr.row-prb { background: #fffbeb; }
   .etiket-page { border: none; }
 }
 
-/* ---- v4.6.0: Multi-Page Version Badge & Print Override ---- */
+/* ---- v4.7.0: Multi-Page Version Badge & Print Override ---- */
 .ver-badge {
   display: inline-block; font-size: 0.68rem; font-weight: 700;
   padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1;
@@ -407,7 +407,7 @@ tr.row-prb { background: #fffbeb; }
   .print-only { display: block !important; }
 }
 
-/* ---- v4.6.0: Polish Tampilan Mobile & Desktop ---- */
+/* ---- v4.7.0: Polish Tampilan Mobile & Desktop ---- */
 .mod-group-tag {
   font-size: 0.7rem; font-weight: 700; color: var(--primary-dark);
   background: var(--surface-alt); border: 1px solid var(--primary-soft);
@@ -437,7 +437,7 @@ tr.row-prb { background: #fffbeb; }
   th, td { padding: 8px 10px; font-size: 0.82rem; }
 }
 
-/* ---- v4.6.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
+/* ---- v4.7.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
 .mb-hero {
   background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0284c7 100%);
   color: #fff;
@@ -738,7 +738,7 @@ tr.row-prb { background: #fffbeb; }
   .mb-bottom-nav { display: none !important; }
 }
 
-/* ---- v4.6.0: Clean Single-Row Header (Mobile & Desktop) ---- */
+/* ---- v4.7.0: Clean Single-Row Header (Mobile & Desktop) ---- */
 .topbar.topbar-clean {
   flex-wrap: nowrap !important;
   align-items: center;
@@ -805,7 +805,7 @@ tr.row-prb { background: #fffbeb; }
   .topbar-logout-txt { display: none; }
 }
 
-/* ---- v4.6.0: Banner Install Aplikasi PWA ---- */
+/* ---- v4.7.0: Banner Install Aplikasi PWA ---- */
 .pwa-install-banner {
   display: flex;
   align-items: center;
@@ -878,7 +878,7 @@ tr.row-prb { background: #fffbeb; }
 }
 .pwa-install-close:hover { background: rgba(15, 118, 110, 0.1); color: var(--text); }
 
-/* ---- v4.6.0: Fixed-Height Stable Header Across All Pages ---- */
+/* ---- v4.7.0: Fixed-Height Stable Header Across All Pages ---- */
 header#pantasTopbar {
   min-height: 58px;
   height: 58px;
@@ -907,7 +907,7 @@ header#pantasTopbar {
   .topbar.topbar-clean { padding: 0 12px !important; }
 }
 
-/* ---- v4.6.0: Cetak Dokumen A4 Normal & Dual KOP (Portrait / Landscape) ---- */
+/* ---- v4.7.0: Cetak Dokumen A4 Normal & Dual KOP (Portrait / Landscape) ---- */
 .doc-kop img {
   width: 100%;
   display: block;
@@ -924,7 +924,7 @@ header#pantasTopbar {
   .f4-sign { page-break-inside: avoid; }
 }
 
-/* ---- v4.6.0: Full-Width KOP Sejajar Margin Dokumen (Tanpa max-height) ---- */
+/* ---- v4.7.0: Full-Width KOP Sejajar Margin Dokumen (Tanpa max-height) ---- */
 .doc-kop,
 .f4-kop {
   width: 100% !important;
@@ -966,7 +966,7 @@ header#pantasTopbar {
 
 
 /* =====================================================================
- * PANTAS v4.6.0 — Modern Design System Polish & Component Refactor
+ * PANTAS v4.7.0 — Modern Design System Polish & Component Refactor
  * Custom dropdowns, proportional controls, airy max-width layout
  * ===================================================================== */
 
@@ -1287,7 +1287,7 @@ tbody tr:hover td { background: #fafcfc; }
   }
 }
 
-/* ---- v4.6.0: Fully Custom-Themed Dropdown Component ---- */
+/* ---- v4.7.0: Fully Custom-Themed Dropdown Component ---- */
 .p-sel-wrap {
   position: relative;
   display: inline-flex;
@@ -1413,7 +1413,7 @@ tbody tr:hover td { background: #fafcfc; }
   .p-sel-chev { display: none; }
 }
 
-/* ---- v4.6.0: Inline Expandable Dropdown (Bukan Popup Melayang) ---- */
+/* ---- v4.7.0: Inline Expandable Dropdown (Bukan Popup Melayang) ---- */
 .p-sel-wrap {
   display: flex !important;
   flex-direction: column !important;
@@ -1432,7 +1432,7 @@ tbody tr:hover td { background: #fafcfc; }
 }
 
 
-/* ---- PANTAS v4.6.0: Responsive Polish, 2x2 KPI, btn-pair, Etiket 2-Row Mobile, Report Grid ---- */
+/* ---- PANTAS v4.7.0: Responsive Polish, 2x2 KPI, btn-pair, Etiket 2-Row Mobile, Report Grid ---- */
 .btn-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1515,12 +1515,12 @@ tbody tr:hover td { background: #fafcfc; }
   .lap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* v4.6.0 Near ED red highlight */
+/* v4.7.0 Near ED red highlight */
 tr.row-near-ed { background: #fef2f2 !important; }
 tr.row-near-ed td { border-bottom-color: #fecaca; }
 .chip-ed-danger { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; font-weight: 700; }
 
-/* ---- PANTAS v4.6.0: Menu Tab Grid (Tanpa Geser Horizontal) ---- */
+/* ---- PANTAS v4.7.0: Menu Tab Grid (Tanpa Geser Horizontal) ---- */
 .tabs {
   display: flex !important;
   flex-wrap: wrap !important;
@@ -1547,7 +1547,7 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   }
 }
 
-/* ---- PANTAS v4.6.0: Perpustakaan Digital (E-Book Soft-Swipe) ---- */
+/* ---- PANTAS v4.7.0: Perpustakaan Digital (E-Book Soft-Swipe) ---- */
 .ebook-wrap {
   position: relative;
   padding: 6px 0 12px;
@@ -1648,7 +1648,7 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
 }
 .nowrap { white-space: nowrap; }
 
-/* ---- PANTAS v4.6.0: Global Dropdown Fix (Anchored Below Field, Zero Layout Shift) ---- */
+/* ---- PANTAS v4.7.0: Global Dropdown Fix (Anchored Below Field, Zero Layout Shift) ---- */
 .p-sel-wrap {
   position: relative !important;
   display: inline-flex !important;
@@ -1697,4 +1697,104 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
 .suhu-rem-card.is-due { background: #fef2f2; border-color: #fca5a5; }
 @media (max-width: 560px) {
   .suhu-reminder-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Monitoring Suhu Redesign (v4.7.0) ---- */
+.suhu-status-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+.suhu-status-summary.is-ok {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+}
+.suhu-status-summary.is-warn {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+}
+.suhu-room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.suhu-room-card {
+  text-align: left;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px 13px;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: inherit;
+  color: inherit;
+}
+.suhu-room-card:hover {
+  border-color: #0f766e;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.08);
+  transform: translateY(-1px);
+}
+.suhu-room-card.is-complete {
+  border-left-color: #16a34a;
+  background: #f8fffb;
+}
+.suhu-room-card.is-due {
+  border-left-color: #dc2626;
+  background: #fffafa;
+}
+.suhu-room-title {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: #0f172a;
+  line-height: 1.25;
+}
+.suhu-room-meta {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+.suhu-room-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.suhu-focus-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.f4-sign-dual {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 22px;
+  font-size: 9.5pt;
+  line-height: 1.45;
+  page-break-inside: avoid;
+}
+.f4-sign-dual > div {
+  width: 46%;
+  text-align: center;
 }
