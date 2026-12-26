@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.12.0 | suhu.html — Aplikasi Monitoring Suhu & Cold Chain (App Shell, Splash SSO, Sidebar/Bottom Nav) -->
+<!-- PANTAS v4.15.0 | suhu.html — Aplikasi Monitoring Suhu & Cold Chain (App Shell, Splash SSO, Sidebar/Bottom Nav) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <title>Monitoring Suhu — UPTD Puskesmas Sanden</title>
-  <link rel="stylesheet" href="./styles.css?v=4.12.0">
+  <link rel="stylesheet" href="./styles.css?v=4.15.0">
 </head>
 <body class="suhu-app-body">
   <!-- Full-page SSO Loading Splash -->
@@ -32,7 +32,7 @@
         </div>
         <div>
           <div style="font-weight:800; font-size:0.96rem; color:#0f172a; line-height:1.15;">Monitoring Suhu</div>
-          <div class="small muted" style="font-size:0.74rem;">Puskesmas Sanden · v4.12.0</div>
+          <div class="small muted" style="font-size:0.74rem;">Puskesmas Sanden · v4.15.0</div>
         </div>
       </div>
       <nav class="suhu-nav-list" id="suhuSidebarNav"></nav>
@@ -48,18 +48,17 @@
     <div class="suhu-main">
       <header class="suhu-topbar">
         <div class="suhu-topbar-left">
-          <a href="./index.html" class="suhu-back-link" title="Kembali ke Portal PANTAS">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-            <span>PANTAS</span>
-          </a>
           <div style="min-width:0;">
-            <div id="suhuPageTitle" style="font-weight:800; font-size:0.98rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Beranda</div>
+            <div id="suhuPageTitle" style="font-weight:800; font-size:1rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Beranda</div>
             <div id="suhuUserSub" class="small muted" style="font-size:0.74rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">UPTD Puskesmas Sanden</div>
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
           <span id="suhuRoleChip" class="chip chip-info" style="font-size:0.72rem;">-</span>
-          <button type="button" class="btn btn-sm" id="btnSuhuLogout" style="padding:6px 10px;">Keluar</button>
+          <a href="./index.html" class="suhu-back-link" title="Kembali ke Portal PANTAS">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>PANTAS</span>
+          </a>
         </div>
       </header>
 
@@ -70,9 +69,9 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="suhu-bottom-nav" id="suhuBottomNav"></nav>
 
-  <script src="./config.js?v=4.12.0"></script>
-  <script src="./api.js?v=4.12.0"></script>
-  <script src="./ui.js?v=4.12.0"></script>
+  <script src="./config.js?v=4.15.0"></script>
+  <script src="./api.js?v=4.15.0"></script>
+  <script src="./ui.js?v=4.15.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
@@ -83,7 +82,7 @@
       const isKoor = role === 'KOORDINATOR';
       const isViewer = role === 'VIEWER';
       const isStaff = role === 'ADMIN' || role === 'PETUGAS';
-      const canReport = isStaff || isViewer;
+      const canReport = isStaff || isViewer || isKoor;
 
       const KEPALA_DEFAULT = { nama: 'drg. Nunik Novitasari, M.H.', nip: '198111012009032007' };
 
@@ -121,12 +120,7 @@
       // Header identity
       document.getElementById('suhuUserSub').textContent = session.user.nama || session.user.username || 'UPTD Puskesmas Sanden';
       document.getElementById('suhuRoleChip').textContent = role === 'KOORDINATOR' ? 'KOOR' : (role === 'PETUGAS' ? 'FARMASI' : role);
-      document.getElementById('btnSuhuLogout').onclick = () => {
-        PantasUI.showModal('Keluar dari Akun?', '<p class="muted small">Anda akan keluar dari sesi SSO PANTAS.</p>', async () => {
-          await PantasAPI.logout().catch(() => {});
-          location.replace('./index.html');
-        }, 'Ya, Keluar');
-      };
+
 
       function hideSplash() {
         const sp = document.getElementById('suhuSplash');
@@ -156,6 +150,7 @@
 
       function getReportRoom() {
         if (!st.ruang.length) return null;
+        if (isKoor) return st.ruang.find(r => r.id === st.selectedRuangId) || st.ruang[0];
         return st.ruang.find(r => r.id === st.lapRuangId) || st.ruang[0];
       }
 
@@ -283,7 +278,8 @@
       function applyRoomsDefault() {
         if (st.ruang.length) {
           if (!st.selectedRuangId || !st.ruang.some(r => r.id === st.selectedRuangId)) st.selectedRuangId = st.ruang[0].id;
-          if (!st.lapRuangId || !st.ruang.some(r => r.id === st.lapRuangId)) st.lapRuangId = st.ruang[0].id;
+          if (isKoor) st.lapRuangId = st.selectedRuangId;
+          else if (!st.lapRuangId || !st.ruang.some(r => r.id === st.lapRuangId)) st.lapRuangId = st.ruang[0].id;
         }
         if (!st.selectedSesi) st.selectedSesi = getNowMinutes() >= (12 * 60) ? 'SIANG' : 'PAGI';
       }
@@ -323,7 +319,7 @@
           if (st.bulan === PantasUI.thisMonth()) st.todayLogs = st.logsBulan;
           return;
         }
-        const res = await PantasAPI.request('suhu.list', { bulan: st.bulan, ruangId: '' });
+        const res = await PantasAPI.request('suhu.list', { bulan: st.bulan, ruangId: isKoor ? st.selectedRuangId : '' });
         st.logsBulan = res.data || [];
         st.monthCache[st.bulan] = st.logsBulan;
         if (st.bulan === PantasUI.thisMonth()) st.todayLogs = st.logsBulan;
@@ -386,12 +382,12 @@
                 <div style="font-size:1.25rem; font-weight:800; margin-top:2px;">${esc(room.nama)}</div>
                 <div style="font-size:0.84rem; opacity:0.9; margin-top:4px;">Hari ini · ${esc(PantasUI.todayStr())} · Sesi aktif: ${sesiLbl}</div>
               </div>
-              <button type="button" class="btn" id="btnGoInput" style="background:#fff; color:#0f766e; font-weight:700; border:none;">Isi Pengukuran Sekarang</button>
+              <button type="button" class="btn suhu-hero-cta" id="btnGoInput">Isi Pengukuran Sekarang</button>
             </div>
             ${renderNotifBtn()}
             <div class="kpi-grid">
-              <div class="kpi-card ${s.pagi ? 'ok' : (s.pagiDue ? 'warn' : '')}"><div class="kpi-label">Sesi Pagi (07.30)</div><div class="kpi-value" style="font-size:1.15rem;">${s.pagi ? 'Sudah Diisi' : (s.pagiDue ? 'Waktunya Isi!' : 'Menunggu')}</div></div>
-              <div class="kpi-card ${s.siang ? 'ok' : (s.siangDue ? 'warn' : '')}"><div class="kpi-label">Sesi Siang (13.00)</div><div class="kpi-value" style="font-size:1.15rem;">${s.siang ? 'Sudah Diisi' : (s.siangDue ? 'Waktunya Isi!' : 'Menunggu')}</div></div>
+              <div class="kpi-card ${s.pagi ? 'ok' : (s.pagiDue ? 'warn' : '')}"><div class="kpi-label">Sesi Pagi (07.30)</div><div class="kpi-value suhu-kpi-status">${s.pagi ? 'Sudah Diisi' : (s.pagiDue ? 'Waktunya Isi!' : 'Menunggu')}</div></div>
+              <div class="kpi-card ${s.siang ? 'ok' : (s.siangDue ? 'warn' : '')}"><div class="kpi-label">Sesi Siang (13.00)</div><div class="kpi-value suhu-kpi-status">${s.siang ? 'Sudah Diisi' : (s.siangDue ? 'Waktunya Isi!' : 'Menunggu')}</div></div>
             </div>
             <div class="panel">
               <div style="font-weight:700; margin-bottom:6px;">Batas Aman ${esc(room.nama)}</div>
@@ -441,9 +437,9 @@
               <div style="font-size:1.25rem; font-weight:800; margin-top:2px;">
                 ${fokusBelum === 0 && st.ruang.length ? `Semua ruang selesai sesi ${isSiang ? 'Siang' : 'Pagi'}!` : `${fokusBelum} ruang belum dicek sesi ${isSiang ? 'Siang' : 'Pagi'}`}
               </div>
-              <div style="font-size:0.83rem; opacity:0.9; margin-top:4px;">Jadwal pemantauan: Pagi 07.30 WIB · Siang 13.00 WIB</div>
+              <div style="font-size:0.83rem; opacity:0.9; margin-top:4px;">Jadwal: Pagi 07.30 · Siang 13.00 WIB</div>
             </div>
-            ${isStaff ? `<button type="button" class="btn" id="btnHeroInput" style="background:#fff; color:#0f766e; font-weight:700; border:none;">+ Input Suhu</button>` : ''}
+            
           </div>
           ${renderNotifBtn()}
           <div class="kpi-grid">
@@ -456,17 +452,7 @@
           <div class="suhu-room-grid">${roomCards || '<div class="panel muted">Belum ada ruangan aktif.</div>'}</div>`;
 
         bindNotifBtn();
-        const hi = document.getElementById('btnHeroInput');
-        if (hi) hi.onclick = () => {
-          const firstDue = st.ruang.find(r => !getRoomStatusToday(r.id).complete) || st.ruang[0];
-          if (firstDue) {
-            const ds = getRoomStatusToday(firstDue.id);
-            st.selectedRuangId = firstDue.id;
-            st.selectedSesi = !ds.pagi ? 'PAGI' : 'SIANG';
-          }
-          st.tab = 'input';
-          render();
-        };
+        
         document.querySelectorAll('[data-pick-room]').forEach(btn => {
           btn.onclick = () => {
             const id = btn.dataset.pickRoom;
@@ -512,10 +498,13 @@
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 <span class="chip ${s.pagi ? 'chip-ok' : (s.pagiDue ? 'chip-danger' : 'chip-info')}">Pagi: ${s.pagi ? 'Sudah' : 'Belum'}</span>
                 <span class="chip ${s.siang ? 'chip-ok' : (s.siangDue ? 'chip-danger' : 'chip-info')}">Siang: ${s.siang ? 'Sudah' : 'Belum'}</span>
-                ${isStaff ? `<button type="button" class="btn btn-sm" id="btnGantiRuang">← Ganti Ruang</button>` : ''}
               </div>
             </div>
             <form id="suhuForm">
+              ${isStaff ? `<div class="field" style="margin-bottom:10px;">
+                <label>Pilih Ruangan</label>
+                <select id="shRuangSelect">${st.ruang.map(r => `<option value="${esc(r.id)}" ${room.id === r.id ? 'selected' : ''}>${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}</select>
+              </div>` : ''}
               <div class="grid-2" style="margin-bottom:10px;">
                 <div class="field" style="margin:0;"><label>Tanggal</label><input type="date" id="shTgl" value="${esc(PantasUI.todayStr())}" required></div>
                 <div class="field" style="margin:0;"><label>Sesi Pengukuran</label><select id="shSesi">
@@ -528,13 +517,20 @@
                 ${hasKulkas ? `<div class="field" style="margin:0;"><label>Suhu Kulkas (°C)</label><input type="number" step="0.1" id="shK" placeholder="${room.kMin !== null ? room.kMin : 2}–${room.kMax !== null ? room.kMax : 8}"></div>` : ''}
                 <div class="field" style="margin:0;"><label>Kelembaban (%)</label><input type="number" step="1" id="shL" placeholder="${room.lMin}–${room.lMax}"></div>
               </div>
-              <div class="field"><label>Tindak Lanjut (wajib bila di luar batas aman)</label><input id="shTl" placeholder="Mis. cek AC/kulkas, pindahkan vaksin ke coolbox"></div>
+              <div class="field"><label>Tindak Lanjut (wajib bila di luar batas aman)</label><input id="shTl" placeholder="Mis. cek AC / kulkas"></div>
               <button type="submit" class="btn btn-primary" id="btnSaveSuhu" style="width:100%;">Simpan Pengukuran ${esc(room.nama)}</button>
             </form>
           </div>`;
 
-        const gr = document.getElementById('btnGantiRuang');
-        if (gr) gr.onclick = () => { st.tab = 'beranda'; st.lastSavedNextId = ''; render(); };
+        const rs = document.getElementById('shRuangSelect');
+        if (rs) rs.onchange = (e) => {
+          const id = e.target.value;
+          const ds = getRoomStatusToday(id);
+          st.selectedRuangId = id;
+          st.selectedSesi = !ds.pagi ? 'PAGI' : 'SIANG';
+          st.lastSavedNextId = '';
+          render();
+        };
         const nr = document.getElementById('btnNextRoom');
         if (nr && nextRoom) nr.onclick = () => {
           const ns = getRoomStatusToday(nextRoom.id);
@@ -593,23 +589,28 @@
         return `<div class="panel">
           <div class="filter-grid-3" style="margin-bottom:10px;">
             <div class="field" style="margin:0;"><label>Bulan</label><input type="month" id="lapBulan" value="${esc(st.bulan)}"></div>
-            <div class="field" style="margin:0;"><label>Ruangan</label><select id="lapRuang">${st.ruang.map(r => `<option value="${esc(r.id)}" ${roomId === r.id ? 'selected' : ''}>${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}</select></div>
+            ${isKoor
+              ? `<div class="field" style="margin:0;"><label>Ruangan</label><input type="text" value="${esc(room ? room.nama + (room.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : '') : '-')}" disabled style="background:#f8fafc; color:#334155; font-weight:600;"><input type="hidden" id="lapRuang" value="${esc(roomId)}"></div>`
+              : `<div class="field" style="margin:0;"><label>Ruangan</label><select id="lapRuang">${st.ruang.map(r => `<option value="${esc(r.id)}" ${roomId === r.id ? 'selected' : ''}>${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}</select></div>`}
             <div class="field" style="margin:0;"><label>Sesi</label><select id="lapSesi">
               <option value="" ${st.lapSesi === '' ? 'selected' : ''}>Semua Sesi</option>
               <option value="PAGI" ${st.lapSesi === 'PAGI' ? 'selected' : ''}>Pagi (07.30)</option>
               <option value="SIANG" ${st.lapSesi === 'SIANG' ? 'selected' : ''}>Siang (13.00)</option>
             </select></div>
           </div>
-          <button type="button" class="btn btn-sm" id="${btnId}">${esc(btnLabel)}</button>
+          <button type="button" class="btn btn-sm" id="${btnId}" style="width:100%; min-height:40px; justify-content:center;">${esc(btnLabel)}</button>
         </div>`;
       }
 
       function bindFilterBar(btnId) {
-        document.getElementById('lapRuang').onchange = (e) => { st.lapRuangId = e.target.value; render(); };
+        const lrEl = document.getElementById('lapRuang');
+        if (lrEl && lrEl.tagName === 'SELECT') {
+          lrEl.onchange = (e) => { st.lapRuangId = e.target.value; render(); };
+        }
         document.getElementById('lapSesi').onchange = (e) => { st.lapSesi = e.target.value; render(); };
         document.getElementById(btnId).onclick = () => PantasUI.withLoader(document.getElementById(btnId), 'Memuat...', async () => {
           const nb = document.getElementById('lapBulan').value || PantasUI.thisMonth();
-          st.lapRuangId = document.getElementById('lapRuang').value;
+          st.lapRuangId = isKoor ? st.selectedRuangId : (lrEl ? lrEl.value : st.lapRuangId);
           st.lapSesi = document.getElementById('lapSesi').value;
           if (nb !== st.bulan) { st.bulan = nb; await loadReportMonth(false); }
           render();
@@ -638,7 +639,7 @@
         document.getElementById('suhuBody').innerHTML = `
           ${renderFilterBar('Terapkan Filter', 'btnGrfRefresh')}
           <div class="panel">
-            <div style="font-weight:700; font-size:0.96rem; margin-bottom:6px;">Statistik — ${esc(room ? room.nama : '-')} (${esc(st.bulan)})</div>
+            <div style="font-weight:700; font-size:0.96rem; margin-bottom:6px;">Statistik — ${esc(room ? room.nama : '-')} <span class="nowrap">(${esc(st.bulan)})</span></div>
             <div class="small muted" style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
               <span>Ruang: <strong>${stR.min}–${stR.max}°C</strong> (rata ${stR.avg}°C)</span>
               ${hasKulkas ? `<span>Kulkas: <strong>${stK.min}–${stK.max}°C</strong> (rata ${stK.avg}°C)</span>` : ''}
@@ -695,31 +696,70 @@
             </div>
           </div>
 
-          <div class="panel table-wrap">
-            <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px;">Riwayat Catatan — ${esc(room ? room.nama : '-')} (${esc(st.bulan)})</div>
-            <table>
-              <thead><tr><th>Tanggal</th><th>Sesi</th><th>Ruang °C</th>${hasKulkas ? '<th>Kulkas °C</th>' : ''}<th>RH %</th><th>Status</th><th>Tindak Lanjut</th>${isStaff ? '<th>Aksi</th>' : ''}</tr></thead>
-              <tbody>${rows.length ? rows.map(l => `
-                <tr>
-                  <td class="nowrap">${esc(l.tanggal)}</td><td>${esc(l.sesi)}</td><td>${esc(l.suhuRuang)}</td>
-                  ${hasKulkas ? `<td>${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td>` : ''}
-                  <td>${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td>
-                  <td><span class="chip ${l.statusAlert === 'ALERT' ? 'chip-danger' : 'chip-ok'}">${esc(l.statusAlert)}</span></td>
-                  <td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td>
-                  ${isStaff ? `<td><div style="display:flex; gap:6px;"><button type="button" class="btn btn-sm" data-sh-edit="${esc(l.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-sh-del="${esc(l.id)}">Hapus</button></div></td>` : ''}
-                </tr>`).join('')
-                : `<tr><td colspan="${(hasKulkas ? 7 : 6) + (isStaff ? 1 : 0)}" class="muted" style="text-align:center;">Belum ada catatan suhu.</td></tr>`}</tbody>
-            </table>
+          <div class="panel">
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Riwayat Catatan — ${esc(room ? room.nama : '-')} (${esc(st.bulan)})</div>
+            <div class="p-table-desktop table-wrap" style="padding:0; border:none; box-shadow:none; margin:0;">
+              <table>
+                <thead><tr><th>Tanggal</th><th>Sesi</th><th>Ruang °C</th>${hasKulkas ? '<th>Kulkas °C</th>' : ''}<th>RH %</th><th>Status</th><th>Tindak Lanjut</th>${isStaff ? '<th>Aksi</th>' : ''}</tr></thead>
+                <tbody>${rows.length ? rows.map(l => `
+                  <tr>
+                    <td class="nowrap">${esc(l.tanggal)}</td><td>${esc(l.sesi)}</td><td>${esc(l.suhuRuang)}</td>
+                    ${hasKulkas ? `<td>${l.suhuKulkas !== null ? esc(l.suhuKulkas) : '-'}</td>` : ''}
+                    <td>${l.kelembaban !== null ? esc(l.kelembaban) : '-'}</td>
+                    <td><span class="chip ${l.statusAlert === 'ALERT' ? 'chip-danger' : 'chip-ok'}">${esc(l.statusAlert)}</span></td>
+                    <td>${esc(l.tindakLanjut || l.alertDetail || '-')}</td>
+                    ${isStaff ? `<td><div style="display:flex; gap:6px;"><button type="button" class="btn btn-sm" data-sh-edit="${esc(l.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-sh-del="${esc(l.id)}">Hapus</button></div></td>` : ''}
+                  </tr>`).join('')
+                  : `<tr><td colspan="${(hasKulkas ? 7 : 6) + (isStaff ? 1 : 0)}" class="muted" style="text-align:center;">Belum ada catatan suhu.</td></tr>`}</tbody>
+              </table>
+            </div>
+            <div class="p-card-list">
+              ${rows.length ? rows.map(l => `
+                <div class="p-data-card ${l.statusAlert === 'ALERT' ? 'is-alert' : ''}">
+                  <div class="p-data-head">
+                    <div>
+                      <div class="p-data-title">${esc(l.tanggal)}</div>
+                      <div class="p-data-sub">Sesi ${esc(l.sesi)}</div>
+                    </div>
+                    <span class="chip ${l.statusAlert === 'ALERT' ? 'chip-danger' : 'chip-ok'}">${esc(l.statusAlert)}</span>
+                  </div>
+                  <div class="p-data-metrics ${hasKulkas ? '' : 'cols-2'}">
+                    <div><div class="p-metric-lbl">Ruang</div><div class="p-metric-val">${esc(l.suhuRuang)}°C</div></div>
+                    ${hasKulkas ? `<div><div class="p-metric-lbl">Kulkas</div><div class="p-metric-val">${l.suhuKulkas !== null ? esc(l.suhuKulkas) + '°C' : '-'}</div></div>` : ''}
+                    <div><div class="p-metric-lbl">RH</div><div class="p-metric-val">${l.kelembaban !== null ? esc(l.kelembaban) + '%' : '-'}</div></div>
+                  </div>
+                  ${(l.tindakLanjut || l.alertDetail) ? `<div class="small muted"><strong>Tindak lanjut:</strong> ${esc(l.tindakLanjut || l.alertDetail)}</div>` : ''}
+                  ${isStaff ? `<div class="p-data-actions"><button type="button" class="btn btn-sm" data-sh-edit="${esc(l.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-sh-del="${esc(l.id)}">Hapus</button></div>` : ''}
+                </div>`).join('')
+                : `<div class="muted small" style="text-align:center; padding:12px;">Belum ada catatan suhu.</div>`}
+            </div>
           </div>
 
-          <div class="panel table-wrap">
-            <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px;">Ringkasan Kepatuhan Semua Ruang (${esc(st.bulan)})</div>
-            <table>
-              <thead><tr><th>Ruangan</th><th style="text-align:center;">Pagi</th><th style="text-align:center;">Siang</th><th style="text-align:center;">Terisi / Target</th><th style="text-align:center;">Kepatuhan</th><th style="text-align:center;">Alert</th></tr></thead>
-              <tbody>${rekapRows.map(x => `
-                <tr><td><strong>${esc(x.r.nama)}</strong></td><td style="text-align:center;">${x.pagiN}</td><td style="text-align:center;">${x.siangN}</td><td style="text-align:center;">${x.totSlots} / ${x.tgt}</td><td style="text-align:center;"><span class="chip ${x.pct >= 90 ? 'chip-ok' : (x.pct >= 50 ? 'chip-info' : 'chip-danger')}">${x.pct}%</span></td><td style="text-align:center;">${x.al ? `<span class="chip chip-danger">${x.al}</span>` : '0'}</td></tr>`).join('')}</tbody>
-            </table>
-          </div>`;
+          ${!isKoor ? `<div class="panel">
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Ringkasan Kepatuhan Semua Ruang (${esc(st.bulan)})</div>
+            <div class="p-table-desktop table-wrap" style="padding:0; border:none; box-shadow:none; margin:0;">
+              <table>
+                <thead><tr><th>Ruangan</th><th style="text-align:center;">Pagi</th><th style="text-align:center;">Siang</th><th style="text-align:center;">Terisi / Target</th><th style="text-align:center;">Kepatuhan</th><th style="text-align:center;">Alert</th></tr></thead>
+                <tbody>${rekapRows.map(x => `
+                  <tr><td><strong>${esc(x.r.nama)}</strong></td><td style="text-align:center;">${x.pagiN}</td><td style="text-align:center;">${x.siangN}</td><td style="text-align:center;">${x.totSlots} / ${x.tgt}</td><td style="text-align:center;"><span class="chip ${x.pct >= 90 ? 'chip-ok' : (x.pct >= 50 ? 'chip-info' : 'chip-danger')}">${x.pct}%</span></td><td style="text-align:center;">${x.al ? `<span class="chip chip-danger">${x.al}</span>` : '0'}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>
+            <div class="p-card-list">
+              ${rekapRows.map(x => `
+                <div class="p-data-card ${x.al ? 'is-alert' : ''}">
+                  <div class="p-data-head">
+                    <div class="p-data-title">${esc(x.r.nama)}</div>
+                    <span class="chip ${x.pct >= 90 ? 'chip-ok' : (x.pct >= 50 ? 'chip-info' : 'chip-danger')}">${x.pct}%</span>
+                  </div>
+                  <div class="p-data-metrics cols-4">
+                    <div><div class="p-metric-lbl">Pagi</div><div class="p-metric-val">${x.pagiN}</div></div>
+                    <div><div class="p-metric-lbl">Siang</div><div class="p-metric-val">${x.siangN}</div></div>
+                    <div><div class="p-metric-lbl">Total</div><div class="p-metric-val">${x.totSlots}/${x.tgt}</div></div>
+                    <div><div class="p-metric-lbl">Alert</div><div class="p-metric-val" style="color:${x.al ? '#dc2626' : '#0f172a'};">${x.al}</div></div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>` : ''}`;
 
         bindFilterBar('btnUndRefresh');
 
