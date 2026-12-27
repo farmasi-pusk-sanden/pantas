@@ -1,176 +1,733 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.17.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
+<!-- PANTAS v4.18.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>MedBag Control — PANTAS v4.17.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.17.0">
+  <title>MedBag Control — UPTD Puskesmas Sanden</title>
+  <link rel="stylesheet" href="./styles.css?v=4.18.0">
 </head>
-<body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="section-head">
-      <div class="row-actions">
-        <button type="button" class="btn btn-sm btn-primary" id="btnPrintMedbag">Cetak Laporan F4</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnAddItem">+ Tambah Item Tas</button>
-</div>
+<body class="suhu-app">
+  <!-- Full-page SSO Loading Splash -->
+  <div id="medbagSplash" class="suhu-splash" role="status" aria-live="polite">
+    <div class="suhu-splash-logo">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+        <rect x="3" y="6" width="18" height="14" rx="2"/>
+        <path d="M12 10v6"/><path d="M9 13h6"/>
+      </svg>
     </div>
+    <div style="font-weight:800; font-size:1.12rem; color:#0f172a;">Memuat MedBag Control</div>
+    <div style="font-size:0.86rem; color:#64748b; margin-top:4px;">Memverifikasi sesi SSO &amp; data tas medis...</div>
+    <div class="suhu-splash-bar"></div>
+  </div>
 
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-t="status">Status</button>
-      <button type="button" class="tab-btn" data-t="items">Item &amp; ED</button>
-      <button type="button" class="tab-btn" data-t="logs">Riwayat</button>
+  <!-- Standalone App Shell (Sidebar Desktop + Bottom Bar Mobile) -->
+  <div class="suhu-shell app-shell">
+    <aside class="suhu-sidebar" aria-label="Navigasi MedBag Control">
+      <div class="suhu-brand">
+        <div class="suhu-brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+            <rect x="3" y="6" width="18" height="14" rx="2"/>
+            <path d="M12 10v6"/><path d="M9 13h6"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-weight:800; font-size:0.96rem; color:#0f172a; line-height:1.15;">MedBag Control</div>
+          <div style="font-size:0.74rem; color:#64748b;">Puskesmas Sanden</div>
+        </div>
+      </div>
+      <nav class="suhu-nav-list" id="mbSidebarNav"></nav>
+      <a href="./index.html" class="suhu-back-btn" style="margin-top:auto; justify-content:center;">&lsaquo; Kembali ke PANTAS</a>
+    </aside>
+
+    <div class="suhu-main">
+      <header class="suhu-topbar">
+        <div class="suhu-topbar-left">
+          <div style="min-width:0;">
+            <div class="suhu-page-title" id="mbPageTitle">Beranda</div>
+            <div class="suhu-user-sub" id="mbUserSub">UPTD Puskesmas Sanden</div>
+          </div>
+        </div>
+        <div class="suhu-topbar-right">
+          <span class="suhu-role-chip" id="mbRoleChip">-</span>
+          <a href="./index.html" class="suhu-back-btn">&lsaquo; PANTAS</a>
+        </div>
+      </header>
+
+      <div class="suhu-content" id="medbagBody">
+        <div class="panel"><div class="p-skel" style="height:88px; margin-bottom:10px;"></div><div class="p-skel" style="height:56px;"></div></div>
+      </div>
     </div>
-    <div id="medbagBody"><div class="panel muted">Memuat data MedBag Control...</div></div>
-  </main>
-  <footer class="page-footer">PANTAS v4.17.0 · MedBag Control</footer>
+  </div>
 
-  <script src="./config.js?v=4.17.0"></script>
-  <script src="./api.js?v=4.17.0"></script>
-  <script src="./ui.js?v=4.17.0"></script>
+  <!-- Mobile Bottom Navigation -->
+  <nav class="suhu-bottom-nav" id="mbBottomNav" aria-label="Menu bawah"></nav>
+
+  <script src="./config.js?v=4.18.0"></script>
+  <script src="./api.js?v=4.18.0"></script>
+  <script src="./ui.js?v=4.18.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
-      PantasUI.renderTopbar('MedBag Control', session);
+
       const esc = PantasUI.esc;
+      const role = String(session.user.role || '').toUpperCase();
+      const isViewer = role === 'VIEWER';
+      const isStaff = role === 'ADMIN' || role === 'PETUGAS';
 
-      let state = { tab: 'status', tasStatus: [], items: [], logs: [], filterTas: '' };
+      const APOTEKER_DEFAULT = { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
+      const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const BULAN_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
-      function setTab(t) {
-        state.tab = t;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
-        draw();
+      function formatBulanId(ym) {
+        const [y, m] = String(ym || '').split('-').map(Number);
+        if (!y || !m || m < 1 || m > 12) return String(ym || '-');
+        return `${BULAN_ID[m - 1]} ${y}`;
       }
-      document.querySelectorAll('.tab-btn').forEach(b => { b.onclick = () => setTab(b.dataset.t); });
-
-      async function load() {
-        const res = await PantasAPI.request('medbag.overview', {});
-        state.tasStatus = res.data.tasStatus || [];
-        state.items = res.data.items || [];
-        state.logs = res.data.logs || [];
-        draw();
+      function formatTanggalId(iso) {
+        const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
+        if (!y || !m || !d) return String(iso || '-');
+        return `${d} ${BULAN_ID[m - 1]} ${y}`;
+      }
+      function formatTglPendek(iso) {
+        if (!iso) return '-';
+        const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+        if (!y || !m || !d) return String(iso);
+        return `${d} ${BULAN_SHORT[m - 1]} ${y}`;
+      }
+      function formatWaktuId(iso) {
+        if (!iso) return '-';
+        const s = String(iso).trim();
+        const tgl = formatTglPendek(s);
+        const m = s.match(/[T\s](\d{2}:\d{2})/);
+        return m ? `${tgl}, ${m[1]}` : tgl;
       }
 
-      function draw() {
-        const body = document.getElementById('medbagBody');
-        if (state.tab === 'status') {
-          body.innerHTML = `<div class="mod-grid">
-            ${state.tasStatus.map(t => `
-              <div class="panel" style="margin:0;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                  <strong>${esc(t.namaTas)}</strong>
-                  <span class="chip ${t.status === 'DIPINJAM' ? 'chip-warn' : 'chip-ok'}">${esc(t.status)}</span>
+      const ICONS = {
+        beranda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+        input: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+        lihat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>',
+        unduh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+        bag: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M12 10v6"/><path d="M9 13h6"/></svg>'
+      };
+
+      const NAV_ITEMS = [];
+      NAV_ITEMS.push({ id: 'beranda', label: 'Beranda', icon: ICONS.beranda });
+      if (!isViewer) NAV_ITEMS.push({ id: 'input', label: 'Input', icon: ICONS.input });
+      NAV_ITEMS.push({ id: 'lihat', label: 'Lihat', icon: ICONS.lihat });
+      NAV_ITEMS.push({ id: 'unduh', label: 'Unduh', icon: ICONS.unduh });
+
+      const st = {
+        tab: 'beranda',
+        inputSub: 'tas',   // 'tas' | 'item'
+        lihatSub: 'item',  // 'item' | 'log'
+        bulan: PantasUI.thisMonth(),
+        filterTas: '',
+        filterStatus: '',
+        unduhTas: '',
+        tasStatus: [],
+        items: [],
+        logs: [],
+        formTas: '',
+        editingItem: null
+      };
+
+      document.getElementById('mbUserSub').textContent = session.user.nama || session.user.username || 'UPTD Puskesmas Sanden';
+      document.getElementById('mbRoleChip').textContent = role === 'PETUGAS' ? 'FARMASI' : role;
+
+      function hideSplash() {
+        const sp = document.getElementById('medbagSplash');
+        if (sp) sp.classList.add('is-hidden');
+      }
+
+      function renderNav() {
+        const active = NAV_ITEMS.find(n => n.id === st.tab) || NAV_ITEMS[0];
+        document.getElementById('mbPageTitle').textContent = active.label;
+
+        document.getElementById('mbSidebarNav').innerHTML = NAV_ITEMS.map(n =>
+          `<button type="button" class="suhu-nav-btn ${st.tab === n.id ? 'active' : ''}" data-nav="${n.id}">${n.icon}<span>${esc(n.label)}</span></button>`
+        ).join('');
+        document.getElementById('mbBottomNav').innerHTML = NAV_ITEMS.map(n =>
+          `<button type="button" class="suhu-bnav-btn ${st.tab === n.id ? 'active' : ''}" data-nav="${n.id}">${n.icon}<span>${esc(n.label)}</span></button>`
+        ).join('');
+
+        document.querySelectorAll('[data-nav]').forEach(b => {
+          b.onclick = () => {
+            st.tab = b.dataset.nav;
+            if (st.tab === 'input' && !st.editingItem) st.editingItem = null;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+        });
+      }
+
+      async function loadData(forceBulan) {
+        const bulanReq = forceBulan || st.bulan;
+        const res = await PantasAPI.request('medbag.overview', { bulan: bulanReq });
+        st.tasStatus = (res.data && res.data.tasStatus) || [];
+        st.items = (res.data && res.data.items) || [];
+        st.logs = (res.data && res.data.logs) || [];
+        if (!st.formTas && st.tasStatus.length) st.formTas = st.tasStatus[0].namaTas;
+      }
+
+      function statusChipClass(color) {
+        const c = String(color || '').toUpperCase();
+        if (c === 'MERAH') return 'chip-danger';
+        if (c === 'KUNING') return 'chip-warn';
+        return 'chip-ok';
+      }
+
+      function statusBadgePrint(color) {
+        const c = String(color || '').toUpperCase();
+        if (c === 'MERAH') return 'rep-badge-alert';
+        if (c === 'KUNING') return 'rep-badge-warn';
+        return 'rep-badge-ok';
+      }
+
+      /* ========== TAB 1: BERANDA ========== */
+      function renderBeranda() {
+        const totalTas = st.tasStatus.length;
+        const dipinjamCount = st.tasStatus.filter(t => t.status === 'DIPINJAM').length;
+        const tersediaCount = totalTas - dipinjamCount;
+        const kuningTotal = st.items.filter(i => i.statusColor === 'KUNING').length;
+        const merahTotal = st.items.filter(i => i.statusColor === 'MERAH').length;
+        const heroTitle = dipinjamCount > 0
+          ? `${dipinjamCount} tas sedang digunakan di luar gedung`
+          : `Semua ${tersediaCount} tas medis tersedia`;
+
+        document.getElementById('medbagBody').innerHTML = `
+          <div class="suhu-hero">
+            <div style="font-size:0.8rem; opacity:0.88;">Status Hari Ini &middot; ${esc(formatTanggalId(PantasUI.todayStr()))}</div>
+            <div style="font-weight:800; font-size:1.18rem; line-height:1.25; margin-top:4px;">${esc(heroTitle)}</div>
+            <div style="font-size:0.82rem; opacity:0.9; margin-top:4px;">Total item tercatat: ${st.items.length} obat &amp; BMHP</div>
+          </div>
+
+          <div class="suhu-kpi-grid">
+            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Total Tas</div><div class="suhu-kpi-val">${totalTas}</div></div>
+            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Dipinjam</div><div class="suhu-kpi-val" style="color:${dipinjamCount ? '#b45309' : '#0f766e'};">${dipinjamCount}/${totalTas}</div></div>
+            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Kuning (&lt;3 Bln)</div><div class="suhu-kpi-val" style="color:${kuningTotal ? '#b45309' : '#0f172a'};">${kuningTotal}</div></div>
+            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Merah (ED/Kurang)</div><div class="suhu-kpi-val" style="color:${merahTotal ? '#dc2626' : '#16a34a'};">${merahTotal}</div></div>
+          </div>
+
+          <div style="font-weight:700; font-size:0.96rem; color:#0f172a; margin:16px 0 10px;">Status Tas Medis</div>
+          <div class="suhu-room-grid">
+            ${st.tasStatus.map(t => {
+              const out = t.status === 'DIPINJAM';
+              return `<div class="suhu-room-card ${out ? 'is-pending' : 'is-done'}" style="cursor:default;">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; width:100%;">
+                  <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <div class="suhu-room-icon">${ICONS.bag}</div>
+                    <div style="min-width:0;">
+                      <div class="suhu-room-name">${esc(t.namaTas)}</div>
+                      <div class="suhu-room-meta">Total item: ${t.totalItem}</div>
+                    </div>
+                  </div>
+                  <span class="chip ${out ? 'chip-warn' : 'chip-ok'}">${esc(t.status)}</span>
                 </div>
-                <div class="small muted" style="margin-bottom:8px;">
-                  Total item: ${t.totalItem} · <span class="chip dot-merah">Merah: ${t.merahCount}</span> <span class="chip dot-kuning">Kuning: ${t.kuningCount}</span>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                  <span class="chip ${t.merahCount ? 'chip-danger' : 'chip-info'}">Merah: ${t.merahCount}</span>
+                  <span class="chip ${t.kuningCount ? 'chip-warn' : 'chip-info'}">Kuning: ${t.kuningCount}</span>
                 </div>
-                ${t.status === 'DIPINJAM'
-                  ? `<div class="small" style="margin-bottom:10px;">Dipinjam: <strong>${esc(t.peminjam)}</strong> (${esc(t.kegiatan)})<br>${esc(PantasUI.fmtDateTime(t.waktuPinjam))}</div>
-                     <button type="button" class="btn btn-primary btn-sm btn-block" data-ret="${esc(t.activeLogId)}">Kembalikan Tas</button>`
-                  : `<button type="button" class="btn btn-primary btn-sm btn-block" data-pinjam="${esc(t.namaTas)}">Pinjam Tas Keluar</button>`}
-              </div>`).join('')}
+                ${out ? `<div class="small muted" style="margin-top:8px; line-height:1.35;">Peminjam: <strong>${esc(t.peminjam)}</strong><br>Kegiatan: ${esc(t.kegiatan)} &middot; ${esc(formatWaktuId(t.waktuPinjam))}</div>` : ''}
+                ${isStaff ? `<div style="margin-top:10px;">
+                  ${out
+                    ? `<button type="button" class="btn btn-primary btn-sm btn-block" data-quick-ret="${esc(t.activeLogId)}" data-tas="${esc(t.namaTas)}">Kembalikan Tas</button>`
+                    : `<button type="button" class="btn btn-primary btn-sm btn-block" data-quick-pinjam="${esc(t.namaTas)}">Pinjam Tas Keluar</button>`}
+                </div>` : ''}
+              </div>`;
+            }).join('')}
           </div>`;
-          body.querySelectorAll('[data-pinjam]').forEach(b => { b.onclick = () => openPinjamModal(b.dataset.pinjam); });
-          body.querySelectorAll('[data-ret]').forEach(b => {
+
+        if (isStaff) {
+          document.querySelectorAll('[data-quick-pinjam]').forEach(b => {
+            b.onclick = () => {
+              st.formTas = b.dataset.quickPinjam;
+              st.inputSub = 'tas';
+              st.tab = 'input';
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+          });
+          document.querySelectorAll('[data-quick-ret]').forEach(b => {
             b.onclick = () => PantasUI.withLoader(b, 'Memproses...', async () => {
-              await PantasAPI.enqueueWrite('medbag.kembali', { id: b.dataset.ret });
-              PantasUI.toast('Tas medis berhasil dikembalikan.', 'ok');
-              await load();
+              await PantasAPI.enqueueWrite('medbag.kembali', { id: b.dataset.quickRet });
+              PantasUI.toast(`${b.dataset.tas} berhasil dikembalikan.`, 'ok');
+              await loadData();
+              render();
             });
           });
-        } else if (state.tab === 'items') {
-          const list = state.items.filter(i => !state.filterTas || i.namaTas === state.filterTas);
-          body.innerHTML = `
-            <div class="panel">
-              <div class="row-actions" style="align-items:end; justify-content:space-between;">
-                <div><label>Filter Tas</label><select id="fltTas" style="min-width:190px;"><option value="">Semua Tas</option>${state.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${state.filterTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select></div>
-                <div class="small muted"><span class="chip dot-hijau">Hijau: Aman</span> <span class="chip dot-kuning">Kuning: &lt;3 bln ED</span> <span class="chip dot-merah">Merah: ED / Kurang</span></div>
-              </div>
-            </div>
-            <div class="panel table-wrap">
-              <table>
-                <thead><tr><th>Tas</th><th>Item</th><th>Qty / Min</th><th>Tgl ED</th><th>Status</th><th>Aksi</th></tr></thead>
-                <tbody>${list.length ? list.map(i => `
-                  <tr>
-                    <td>${esc(i.namaTas)}</td>
-                    <td><strong>${esc(i.namaItem)}</strong></td>
-                    <td>${i.qtyAktual} / ${i.qtyMin}</td>
-                    <td>${esc(i.tglEd || '-')}</td>
-                    <td><span class="chip dot-${i.statusColor.toLowerCase()}">${esc(i.statusLabel)}</span></td>
-                    <td><button type="button" class="btn btn-sm" data-edit="${esc(i.id)}">Update</button></td>
-                  </tr>`).join('') : `<tr><td colspan="6" class="muted">Belum ada daftar item. Klik <strong>+ Tambah Item Tas</strong>.</td></tr>`}</tbody>
-              </table>
-            </div>`;
-          document.getElementById('fltTas').onchange = (e) => { state.filterTas = e.target.value; draw(); };
-          body.querySelectorAll('[data-edit]').forEach(b => {
-            b.onclick = () => openItemModal(state.items.find(x => x.id === b.dataset.edit));
-          });
-        } else {
-          body.innerHTML = `<div class="panel table-wrap">
-            <table>
-              <thead><tr><th>Waktu Pinjam</th><th>Tas</th><th>Peminjam</th><th>Kegiatan</th><th>Kembali</th><th>Status</th></tr></thead>
-              <tbody>${state.logs.length ? state.logs.map(l => `
-                <tr><td>${esc(PantasUI.fmtDateTime(l.waktuPinjam))}</td><td>${esc(l.namaTas)}</td><td>${esc(l.peminjam)}</td><td>${esc(l.kegiatan)}</td><td>${esc(l.waktuKembali ? PantasUI.fmtDateTime(l.waktuKembali) : '-')}</td><td><span class="chip ${l.status === 'TERSEDIA' ? 'chip-ok' : 'chip-warn'}">${esc(l.status)}</span></td></tr>`).join('')
-                : `<tr><td colspan="6" class="muted">Belum ada riwayat peminjaman.</td></tr>`}</tbody>
-            </table>
-          </div>`;
         }
       }
 
-      function openPinjamModal(namaTas) {
-        PantasUI.showModal(`Pinjam ${namaTas}`,
-          `<div class="field"><label>Nama Peminjam</label><input id="mpNama" value="${esc(session.user.nama || '')}"></div>
-           <div class="field"><label>Kegiatan</label><input id="mpKeg" placeholder="Posyandu / Skrining / Kunjungan Rumah"></div>`,
-          async () => {
-            await PantasAPI.enqueueWrite('medbag.pinjam', {
-              namaTas,
-              peminjam: document.getElementById('mpNama').value.trim(),
-              kegiatan: document.getElementById('mpKeg').value.trim()
+      /* ========== TAB 2: INPUT (PINJAM/KEMBALI & ITEM TAS) ========== */
+      function renderInput() {
+        const curTas = st.tasStatus.find(t => t.namaTas === st.formTas) || st.tasStatus[0];
+        const tasOut = curTas && curTas.status === 'DIPINJAM';
+        const it = st.editingItem || {
+          id: '',
+          namaTas: (curTas && curTas.namaTas) || (st.tasStatus[0]?.namaTas || 'Tas Posyandu 1'),
+          kodeObat: '',
+          namaItem: '',
+          qtyMin: 1,
+          qtyAktual: 1,
+          tglEd: ''
+        };
+
+        document.getElementById('medbagBody').innerHTML = `
+          <div class="app-subpills">
+            <button type="button" class="app-subpill ${st.inputSub === 'tas' ? 'active' : ''}" data-in-sub="tas">Pinjam / Kembali Tas</button>
+            <button type="button" class="app-subpill ${st.inputSub === 'item' ? 'active' : ''}" data-in-sub="item">${st.editingItem ? 'Edit Item Tas' : 'Tambah Item Tas'}</button>
+          </div>
+
+          ${st.inputSub === 'tas' ? `
+            <div class="panel">
+              <div style="font-weight:800; font-size:1rem; color:#0f172a; margin-bottom:10px;">Transaksi Tas Medis</div>
+              <div class="field">
+                <label>Pilih Tas Medis</label>
+                <select id="inTasSelect">
+                  ${st.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${curTas && curTas.namaTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)} (${t.status})</option>`).join('')}
+                </select>
+              </div>
+              ${tasOut ? `
+                <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:12px; margin-bottom:12px;">
+                  <div style="font-weight:700; color:#92400e; margin-bottom:4px;">${esc(curTas.namaTas)} sedang dipinjam</div>
+                  <div class="small" style="color:#78350f; line-height:1.45;">
+                    Peminjam: <strong>${esc(curTas.peminjam)}</strong><br>
+                    Kegiatan: ${esc(curTas.kegiatan)}<br>
+                    Waktu Pinjam: ${esc(formatWaktuId(curTas.waktuPinjam))}
+                  </div>
+                </div>
+                <button type="button" class="btn btn-primary btn-block" id="btnKembaliTas">Konfirmasi Pengembalian Tas</button>
+              ` : `
+                <form id="formPinjamTas">
+                  <div class="field"><label>Nama Peminjam</label><input id="mpNama" value="${esc(session.user.nama || '')}" required></div>
+                  <div class="field"><label>Kegiatan</label><input id="mpKeg" placeholder="Mis. Posyandu / Skrining / Kunjungan Rumah" required></div>
+                  <button type="submit" class="btn btn-primary btn-block" id="btnSavePinjam">Simpan Peminjaman ${esc(curTas ? curTas.namaTas : '')}</button>
+                </form>
+              `}
+            </div>
+          ` : `
+            <div class="panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                <div style="font-weight:800; font-size:1rem; color:#0f172a;">${st.editingItem ? 'Update Item Tas' : 'Tambah Item Obat / BMHP'}</div>
+                ${st.editingItem ? `<button type="button" class="btn btn-sm" id="btnCancelEditItem">Batal Edit</button>` : ''}
+              </div>
+              <form id="formItemTas">
+                <div class="field">
+                  <label>Tas Medis</label>
+                  <select id="miTas">${st.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${it.namaTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select>
+                </div>
+                <div class="field"><label>Kode Obat / BMHP (opsional)</label><input id="miKode" value="${esc(it.kodeObat || '')}" placeholder="Mis. OBT-001"></div>
+                <div class="field"><label>Nama Obat / BMHP</label><input id="miNama" value="${esc(it.namaItem)}" placeholder="Nama lengkap obat atau alkes" required></div>
+                <div class="grid-2">
+                  <div class="field"><label>Qty Minimal</label><input type="number" min="0" id="miMin" value="${it.qtyMin}" required></div>
+                  <div class="field"><label>Qty Aktual</label><input type="number" min="0" id="miAkt" value="${it.qtyAktual}" required></div>
+                </div>
+                <div class="field"><label>Tanggal Kedaluwarsa (ED)</label><input type="date" id="miEd" value="${esc(it.tglEd)}"></div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnSaveItem">${st.editingItem ? 'Simpan Perubahan Item' : 'Simpan Item Tas'}</button>
+              </form>
+            </div>
+          `}`;
+
+        document.querySelectorAll('[data-in-sub]').forEach(b => {
+          b.onclick = () => {
+            st.inputSub = b.dataset.inSub;
+            if (st.inputSub === 'tas') st.editingItem = null;
+            render();
+          };
+        });
+
+        if (st.inputSub === 'tas') {
+          document.getElementById('inTasSelect').onchange = (e) => { st.formTas = e.target.value; render(); };
+          const bk = document.getElementById('btnKembaliTas');
+          if (bk && curTas) {
+            bk.onclick = () => PantasUI.withLoader(bk, 'Memproses...', async () => {
+              await PantasAPI.enqueueWrite('medbag.kembali', { id: curTas.activeLogId });
+              PantasUI.toast(`${curTas.namaTas} berhasil dikembalikan.`, 'ok');
+              await loadData();
+              st.tab = 'beranda';
+              render();
             });
-            PantasUI.toast(`${namaTas} dicatat keluar.`, 'ok');
-            await load();
-          }, 'Simpan Peminjaman');
+          }
+          const fp = document.getElementById('formPinjamTas');
+          if (fp && curTas) {
+            fp.onsubmit = (e) => {
+              e.preventDefault();
+              const btn = document.getElementById('btnSavePinjam');
+              PantasUI.withLoader(btn, 'Menyimpan...', async () => {
+                await PantasAPI.enqueueWrite('medbag.pinjam', {
+                  namaTas: curTas.namaTas,
+                  peminjam: document.getElementById('mpNama').value.trim(),
+                  kegiatan: document.getElementById('mpKeg').value.trim()
+                });
+                PantasUI.toast(`${curTas.namaTas} dicatat keluar.`, 'ok');
+                await loadData();
+                st.tab = 'beranda';
+                render();
+              });
+            };
+          }
+        } else {
+          const bc = document.getElementById('btnCancelEditItem');
+          if (bc) bc.onclick = () => { st.editingItem = null; render(); };
+          document.getElementById('formItemTas').onsubmit = (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveItem');
+            PantasUI.withLoader(btn, 'Menyimpan...', async () => {
+              await PantasAPI.enqueueWrite('medbag.itemUpsert', {
+                id: it.id,
+                namaTas: document.getElementById('miTas').value,
+                kodeObat: document.getElementById('miKode').value.trim(),
+                namaItem: document.getElementById('miNama').value.trim(),
+                qtyMin: document.getElementById('miMin').value,
+                qtyAktual: document.getElementById('miAkt').value,
+                tglEd: document.getElementById('miEd').value
+              });
+              PantasUI.toast(st.editingItem ? 'Item tas diperbarui.' : 'Item tas ditambahkan.', 'ok');
+              st.editingItem = null;
+              await loadData();
+              st.lihatSub = 'item';
+              st.tab = 'lihat';
+              render();
+            });
+          };
+        }
       }
 
-      function openItemModal(existing) {
-        const it = existing || { id: '', namaTas: state.tasStatus[0]?.namaTas || 'Tas Posyandu 1', namaItem: '', qtyMin: 1, qtyAktual: 1, tglEd: '' };
-        PantasUI.showModal(existing ? 'Update Item Tas' : 'Tambah Item Tas',
-          `<div class="field"><label>Tas Medis</label><select id="miTas">${state.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${it.namaTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select></div>
-           <div class="field"><label>Nama Obat / Alkes</label><input id="miNama" value="${esc(it.namaItem)}"></div>
-           <div class="grid-2">
-             <div class="field"><label>Qty Minimal</label><input type="number" id="miMin" value="${it.qtyMin}"></div>
-             <div class="field"><label>Qty Aktual</label><input type="number" id="miAkt" value="${it.qtyAktual}"></div>
-           </div>
-           <div class="field"><label>Tanggal Kedaluwarsa (ED)</label><input type="date" id="miEd" value="${esc(it.tglEd)}"></div>`,
-          async () => {
-            await PantasAPI.enqueueWrite('medbag.itemUpsert', {
-              id: it.id,
-              namaTas: document.getElementById('miTas').value,
-              namaItem: document.getElementById('miNama').value.trim(),
-              qtyMin: document.getElementById('miMin').value,
-              qtyAktual: document.getElementById('miAkt').value,
-              tglEd: document.getElementById('miEd').value
-            });
-            PantasUI.toast('Item tas medis disimpan.', 'ok');
-            await load();
-          }, 'Simpan Item');
+      /* ========== TAB 3: LIHAT (ISI & ED + RIWAYAT TRANSAKSI) ========== */
+      function renderLihat() {
+        const itemsFiltered = st.items.filter(i =>
+          (!st.filterTas || i.namaTas === st.filterTas) &&
+          (!st.filterStatus || i.statusColor === st.filterStatus)
+        );
+        const logsFiltered = st.logs.filter(l => !st.filterTas || l.namaTas === st.filterTas);
+
+        document.getElementById('medbagBody').innerHTML = `
+          <div class="app-subpills">
+            <button type="button" class="app-subpill ${st.lihatSub === 'item' ? 'active' : ''}" data-lh-sub="item">Isi &amp; Status ED (${itemsFiltered.length})</button>
+            <button type="button" class="app-subpill ${st.lihatSub === 'log' ? 'active' : ''}" data-lh-sub="log">Riwayat Transaksi (${logsFiltered.length})</button>
+          </div>
+
+          <div class="panel">
+            <div class="grid-2" style="gap:10px; ${st.lihatSub === 'item' ? '' : 'margin-bottom:10px;'}">
+              ${st.lihatSub === 'log' ? `<div class="field" style="margin:0;"><label>Bulan</label><input type="month" id="lhBulan" value="${esc(st.bulan)}"></div>` : ''}
+              <div class="field" style="margin:0;"><label>Filter Tas</label><select id="lhTas"><option value="">Semua Tas</option>${st.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${st.filterTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select></div>
+              ${st.lihatSub === 'item' ? `<div class="field" style="margin:0;"><label>Status ED / Stok</label><select id="lhStatus">
+                <option value="" ${st.filterStatus === '' ? 'selected' : ''}>Semua Status</option>
+                <option value="HIJAU" ${st.filterStatus === 'HIJAU' ? 'selected' : ''}>Hijau (Aman)</option>
+                <option value="KUNING" ${st.filterStatus === 'KUNING' ? 'selected' : ''}>Kuning (&lt;3 Bln ED)</option>
+                <option value="MERAH" ${st.filterStatus === 'MERAH' ? 'selected' : ''}>Merah (ED / Kurang)</option>
+              </select></div>` : ''}
+            </div>
+            ${st.lihatSub === 'log' ? `<button type="button" class="btn btn-sm" id="btnRefreshLh" style="width:100%; min-height:38px; justify-content:center;">Muat Riwayat ${esc(formatBulanId(st.bulan))}</button>` : ''}
+          </div>
+
+          ${st.lihatSub === 'item' ? `
+            <div class="panel">
+              <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Daftar Obat &amp; BMHP Tas Medis</div>
+              <div class="p-table-desktop table-wrap" style="padding:0; border:none; box-shadow:none; margin:0;">
+                <table>
+                  <thead><tr><th>Tas Medis</th><th>Item</th><th style="text-align:center;">Qty / Min</th><th style="text-align:center;">Tgl ED</th><th style="text-align:center;">Status</th>${isStaff ? '<th style="text-align:center;">Aksi</th>' : ''}</tr></thead>
+                  <tbody>${itemsFiltered.length ? itemsFiltered.map(i => `
+                    <tr>
+                      <td>${esc(i.namaTas)}</td>
+                      <td><strong>${esc(i.namaItem)}</strong>${i.kodeObat ? `<div class="small muted">${esc(i.kodeObat)}</div>` : ''}</td>
+                      <td style="text-align:center;">${i.qtyAktual} / ${i.qtyMin}</td>
+                      <td class="nowrap" style="text-align:center;">${esc(formatTglPendek(i.tglEd))}</td>
+                      <td style="text-align:center;"><span class="chip ${statusChipClass(i.statusColor)}">${esc(i.statusLabel)}</span></td>
+                      ${isStaff ? `<td style="text-align:center;"><div style="display:flex; gap:6px; justify-content:center;"><button type="button" class="btn btn-sm" data-it-edit="${esc(i.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-it-del="${esc(i.id)}">Hapus</button></div></td>` : ''}
+                    </tr>`).join('') : `<tr><td colspan="${isStaff ? 6 : 5}" class="muted" style="text-align:center;">Belum ada item pada filter ini.</td></tr>`}</tbody>
+                </table>
+              </div>
+              <div class="p-card-list">
+                ${itemsFiltered.length ? itemsFiltered.map(i => `
+                  <div class="p-data-card ${i.statusColor === 'MERAH' ? 'is-alert' : ''}">
+                    <div class="p-data-head">
+                      <div>
+                        <div class="p-data-title">${esc(i.namaItem)}</div>
+                        <div class="p-data-sub">${esc(i.namaTas)}${i.kodeObat ? ` &middot; ${esc(i.kodeObat)}` : ''}</div>
+                      </div>
+                      <span class="chip ${statusChipClass(i.statusColor)}">${esc(i.statusLabel)}</span>
+                    </div>
+                    <div class="p-data-metrics cols-3">
+                      <div><div class="p-metric-lbl">Qty Aktual</div><div class="p-metric-val">${i.qtyAktual}</div></div>
+                      <div><div class="p-metric-lbl">Qty Min</div><div class="p-metric-val">${i.qtyMin}</div></div>
+                      <div><div class="p-metric-lbl">Tgl ED</div><div class="p-metric-val">${esc(formatTglPendek(i.tglEd))}</div></div>
+                    </div>
+                    ${isStaff ? `<div class="p-data-actions"><button type="button" class="btn btn-sm" data-it-edit="${esc(i.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-it-del="${esc(i.id)}">Hapus</button></div>` : ''}
+                  </div>`).join('') : `<div class="muted small" style="text-align:center; padding:12px;">Belum ada item pada filter ini.</div>`}
+              </div>
+            </div>
+          ` : `
+            <div class="panel">
+              <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Riwayat Transaksi <span class="nowrap">(${esc(formatBulanId(st.bulan))})</span></div>
+              <div class="p-table-desktop table-wrap" style="padding:0; border:none; box-shadow:none; margin:0;">
+                <table>
+                  <thead><tr><th>Waktu Pinjam</th><th>Tas Medis</th><th>Peminjam</th><th>Kegiatan</th><th>Kembali</th><th style="text-align:center;">Status</th></tr></thead>
+                  <tbody>${logsFiltered.length ? logsFiltered.map(l => `
+                    <tr>
+                      <td class="nowrap">${esc(formatWaktuId(l.waktuPinjam))}</td>
+                      <td><strong>${esc(l.namaTas)}</strong></td>
+                      <td>${esc(l.peminjam || '-')}</td>
+                      <td>${esc(l.kegiatan || '-')}</td>
+                      <td class="nowrap">${esc(l.waktuKembali ? formatWaktuId(l.waktuKembali) : '-')}</td>
+                      <td style="text-align:center;"><span class="chip ${l.status === 'DIPINJAM' ? 'chip-warn' : 'chip-ok'}">${esc(l.status)}</span></td>
+                    </tr>`).join('') : `<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada transaksi pada bulan ini.</td></tr>`}</tbody>
+                </table>
+              </div>
+              <div class="p-card-list">
+                ${logsFiltered.length ? logsFiltered.map(l => `
+                  <div class="p-data-card">
+                    <div class="p-data-head">
+                      <div>
+                        <div class="p-data-title">${esc(l.namaTas)}</div>
+                        <div class="p-data-sub">${esc(l.kegiatan || 'Kegiatan Luar Gedung')}</div>
+                      </div>
+                      <span class="chip ${l.status === 'DIPINJAM' ? 'chip-warn' : 'chip-ok'}">${esc(l.status)}</span>
+                    </div>
+                    <div class="small" style="color:#334155; line-height:1.45;">
+                      Peminjam: <strong>${esc(l.peminjam || '-')}</strong><br>
+                      Pinjam: ${esc(formatWaktuId(l.waktuPinjam))}<br>
+                      Kembali: ${esc(l.waktuKembali ? formatWaktuId(l.waktuKembali) : 'Belum kembali')}
+                    </div>
+                  </div>`).join('') : `<div class="muted small" style="text-align:center; padding:12px;">Belum ada transaksi pada bulan ini.</div>`}
+              </div>
+            </div>
+          `}`;
+
+        document.querySelectorAll('[data-lh-sub]').forEach(b => {
+          b.onclick = () => { st.lihatSub = b.dataset.lhSub; render(); };
+        });
+        document.getElementById('lhTas').onchange = (e) => { st.filterTas = e.target.value; render(); };
+        const ls = document.getElementById('lhStatus');
+        if (ls) ls.onchange = (e) => { st.filterStatus = e.target.value; render(); };
+
+        const br = document.getElementById('btnRefreshLh');
+        if (br) {
+          br.onclick = () => PantasUI.withLoader(br, 'Memuat...', async () => {
+            st.bulan = document.getElementById('lhBulan').value || PantasUI.thisMonth();
+            await loadData(st.bulan);
+            render();
+          });
+        }
+
+        if (isStaff) {
+          document.querySelectorAll('[data-it-edit]').forEach(b => {
+            b.onclick = () => {
+              const target = st.items.find(x => x.id === b.dataset.itEdit);
+              if (!target) return;
+              st.editingItem = target;
+              st.inputSub = 'item';
+              st.tab = 'input';
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+          });
+          document.querySelectorAll('[data-it-del]').forEach(b => {
+            b.onclick = () => {
+              const target = st.items.find(x => x.id === b.dataset.itDel);
+              if (!target) return;
+              PantasUI.showModal('Hapus Item Tas',
+                `<div class="small">Yakin hapus <strong>${esc(target.namaItem)}</strong> dari <strong>${esc(target.namaTas)}</strong>?</div>`,
+                async () => {
+                  await PantasAPI.enqueueWrite('medbag.itemDelete', { id: target.id });
+                  PantasUI.toast('Item tas medis dihapus.', 'ok');
+                  await loadData();
+                  render();
+                }, 'Ya, Hapus');
+            };
+          });
+        }
       }
 
-      document.getElementById('btnAddItem').onclick = () => openItemModal(null);
-      load().catch(err => { document.getElementById('medbagBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
-      const _btnPM = document.getElementById('btnPrintMedbag');
-      if (_btnPM) {
-        _btnPM.onclick = () => PantasUI.withLoader(_btnPM, 'Menyiapkan...', async () => {
-          const kop = await PantasUI.ensureKop();
-          const res = await PantasAPI.request('medbag.overview', {});
-          const items = (res.data && res.data.items) || [];
-          const rows = items.map((it, i) => `<tr><td style="text-align:center;">${i+1}</td><td>${esc(it.TAS_NAMA || it.tasNama || it.TAS_ID || it.tasId || '-')}</td><td>${esc(it.NAMA_ITEM || it.namaItem || '-')}</td><td style="text-align:center;">${esc(it.QTY || it.qty || 0)}</td><td>${esc(it.TGL_ED || it.tglEd || '-')}</td><td>${esc(it.STATUS_LABEL || it.statusLabel || it.STATUS_COLOR || it.statusColor || '-')}</td></tr>`).join('');
-          PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'portrait')}<div class="f4-title">Laporan Ceklis &amp; Status ED MedBag Control</div><table><thead><tr><th>No</th><th>Tas Medis</th><th>Nama Obat / BMHP</th><th>Qty</th><th>Tgl ED</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="6" style="text-align:center;">Belum ada item MedBag.</td></tr>'}</tbody></table><div class="f4-sign"><div><div>Sanden, ${PantasUI.todayStr()}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'F4 portrait');
+      /* ========== TAB 4: UNDUH (2 LAPORAN RESMI + CSV) ========== */
+      function renderUnduh() {
+        const itemsRep = st.items.filter(i => !st.unduhTas || i.namaTas === st.unduhTas);
+        const logsRep = st.logs.filter(l => !st.unduhTas || l.namaTas === st.unduhTas);
+        const scopeLabel = st.unduhTas ? st.unduhTas : 'Semua Tas Medis';
+        const bulanLabel = formatBulanId(st.bulan);
+
+        document.getElementById('medbagBody').innerHTML = `
+          <div class="panel">
+            <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+              <div class="field" style="margin:0;"><label>Bulan Laporan</label><input type="month" id="unBulan" value="${esc(st.bulan)}"></div>
+              <div class="field" style="margin:0;"><label>Tas Medis</label><select id="unTas"><option value="">Semua Tas</option>${st.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${st.unduhTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select></div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnUndRefresh" style="width:100%; min-height:40px; justify-content:center;">Muat Ulang Data (${esc(bulanLabel)})</button>
+          </div>
+
+          <div class="panel rep-action-card">
+            <div>
+              <div style="font-weight:800; font-size:0.98rem; color:#0f172a;">1. Laporan Sisa Stok &amp; Status ED</div>
+              <div class="small muted" style="margin-top:2px;">Cakupan: <strong>${esc(scopeLabel)}</strong> &middot; ${itemsRep.length} item obat/BMHP. Tanda tangan Apoteker Penanggung Jawab.</div>
+            </div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn btn-primary" id="btnPrintStok" style="justify-content:center;">Cetak F4 Sisa Stok</button>
+              <button type="button" class="btn" id="btnCsvStok" style="justify-content:center;">Unduh CSV Stok</button>
+            </div>
+          </div>
+
+          <div class="panel rep-action-card">
+            <div>
+              <div style="font-weight:800; font-size:0.98rem; color:#0f172a;">2. Laporan Transaksi Tas Bulanan</div>
+              <div class="small muted" style="margin-top:2px;">Periode: <strong>${esc(bulanLabel)}</strong> &middot; ${esc(scopeLabel)} &middot; ${logsRep.length} transaksi. Tanda tangan Apoteker Penanggung Jawab.</div>
+            </div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn btn-primary" id="btnPrintTrx" style="justify-content:center;">Cetak F4 Transaksi</button>
+              <button type="button" class="btn" id="btnCsvTrx" style="justify-content:center;">Unduh CSV Transaksi</button>
+            </div>
+          </div>`;
+
+        document.getElementById('unTas').onchange = (e) => { st.unduhTas = e.target.value; render(); };
+        document.getElementById('btnUndRefresh').onclick = () => PantasUI.withLoader(document.getElementById('btnUndRefresh'), 'Memuat...', async () => {
+          st.bulan = document.getElementById('unBulan').value || PantasUI.thisMonth();
+          await loadData(st.bulan);
+          render();
+        });
+
+        function dlCsv(filename, rowsArr) {
+          const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+          const blob = new Blob(['\uFEFF' + rowsArr.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          document.body.appendChild(a); a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+          PantasUI.toast('CSV berhasil diunduh.', 'ok');
+        }
+
+        document.getElementById('btnCsvStok').onclick = () => {
+          if (!itemsRep.length) { PantasUI.toast('Belum ada item stok untuk diekspor.', 'warn'); return; }
+          const data = [['No','Tas Medis','Kode Obat','Nama Obat / BMHP','Qty Aktual','Qty Min','Tanggal ED','Status']];
+          itemsRep.forEach((it, idx) => data.push([idx + 1, it.namaTas, it.kodeObat || '', it.namaItem, it.qtyAktual, it.qtyMin, it.tglEd || '', it.statusLabel]));
+          dlCsv(`MedBag_SisaStok_${scopeLabel.replace(/\s+/g, '_')}_${st.bulan}.csv`, data);
+        };
+
+        document.getElementById('btnCsvTrx').onclick = () => {
+          if (!logsRep.length) { PantasUI.toast('Belum ada transaksi pada bulan ini.', 'warn'); return; }
+          const data = [['No','Waktu Pinjam','Tas Medis','Peminjam','Kegiatan','Waktu Kembali','Status']];
+          logsRep.forEach((l, idx) => data.push([idx + 1, formatWaktuId(l.waktuPinjam), l.namaTas, l.peminjam, l.kegiatan, l.waktuKembali ? formatWaktuId(l.waktuKembali) : '-', l.status]));
+          dlCsv(`MedBag_Transaksi_${scopeLabel.replace(/\s+/g, '_')}_${st.bulan}.csv`, data);
+        };
+
+        function openSignModal(title, onPrint) {
+          PantasUI.showModal(title,
+            `<div class="field"><label>Nama Apoteker Penanggung Jawab</label><input id="prApNama" value="${esc(APOTEKER_DEFAULT.nama)}"></div>
+             <div class="field"><label>NIP Apoteker</label><input id="prApNip" value="${esc(APOTEKER_DEFAULT.nip)}"></div>
+             <div class="field"><label>Tanggal Tanda Tangan</label><input type="date" id="prTgl" value="${esc(PantasUI.todayStr())}"></div>`,
+            async () => {
+              const apNama = document.getElementById('prApNama').value.trim() || APOTEKER_DEFAULT.nama;
+              const apNip = document.getElementById('prApNip').value.trim() || APOTEKER_DEFAULT.nip;
+              const tglId = formatTanggalId(document.getElementById('prTgl').value || PantasUI.todayStr());
+              const kop = await PantasUI.ensureKop();
+              await onPrint(kop, apNama, apNip, tglId);
+            }, 'Cetak F4');
+        }
+
+        document.getElementById('btnPrintStok').onclick = () => openSignModal('Cetak Sisa Stok & ED MedBag', async (kop, apNama, apNip, tglId) => {
+          const hijau = itemsRep.filter(x => x.statusColor === 'HIJAU').length;
+          const kuning = itemsRep.filter(x => x.statusColor === 'KUNING').length;
+          const merah = itemsRep.filter(x => x.statusColor === 'MERAH').length;
+          const rowsHtml = itemsRep.length ? itemsRep.map((it, i) => `
+            <tr style="page-break-inside:avoid; break-inside:avoid;">
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${esc(it.namaTas)}</td>
+              <td>${esc(it.namaItem)}${it.kodeObat ? ` <span style="color:#64748b; font-size:7.4pt;">(${esc(it.kodeObat)})</span>` : ''}</td>
+              <td style="text-align:center;">${it.qtyAktual} / ${it.qtyMin}</td>
+              <td style="text-align:center;" class="nowrap">${esc(formatTglPendek(it.tglEd))}</td>
+              <td style="text-align:center;"><span class="${statusBadgePrint(it.statusColor)}">${esc(it.statusLabel)}</span></td>
+            </tr>`).join('') : `<tr><td colspan="6" style="text-align:center; color:#64748b;">Belum ada item MedBag pada filter ini.</td></tr>`;
+
+          await PantasUI.printHtml(`<div class="f4-doc">
+            ${PantasUI.buildKopHeaderHtml(kop, 'portrait')}
+            <div class="rep-title-block">
+              <div class="rep-title-main">LAPORAN SISA STOK &amp; STATUS ED MEDBAG</div>
+              <div class="rep-title-sub">${esc(scopeLabel)} &middot; Periode ${esc(bulanLabel)}</div>
+            </div>
+            <div class="rep-kpi-strip cols-4">
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Total Item</div><div class="rep-kpi-val">${itemsRep.length}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Hijau / Aman</div><div class="rep-kpi-val" style="color:#166534;">${hijau}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Kuning (&lt;3 Bln)</div><div class="rep-kpi-val" style="color:#b45309;">${kuning}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Merah (ED/Kurang)</div><div class="rep-kpi-val" style="color:#dc2626;">${merah}</div></div>
+            </div>
+            <table class="rep-table" style="width:100%; border-collapse:collapse;">
+              <thead style="display:table-header-group;"><tr><th>No</th><th>Tas Medis</th><th>Nama Obat / BMHP</th><th>Qty / Min</th><th>Tgl ED</th><th>Status</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="rep-sign-single">
+              <div>
+                <div>Sanden, ${esc(tglId)}</div>
+                <div>Apoteker Penanggung Jawab</div>
+                <div style="height:52px;"></div>
+                <strong style="display:inline-block; border-bottom:1px solid #000; padding:0 10px 2px;">${esc(apNama)}</strong><br>
+                <span>NIP. ${esc(apNip)}</span>
+              </div>
+            </div>
+          </div>`, 'F4 portrait');
+        });
+
+        document.getElementById('btnPrintTrx').onclick = () => openSignModal('Cetak Transaksi Tas Bulanan', async (kop, apNama, apNip, tglId) => {
+          const selesai = logsRep.filter(l => l.status === 'TERSEDIA').length;
+          const aktif = logsRep.filter(l => l.status === 'DIPINJAM').length;
+          const tasCount = new Set(logsRep.map(l => l.namaTas)).size;
+          const rowsHtml = logsRep.length ? logsRep.map((l, i) => `
+            <tr style="page-break-inside:avoid; break-inside:avoid;">
+              <td style="text-align:center;">${i + 1}</td>
+              <td class="nowrap" style="text-align:center;">${esc(formatWaktuId(l.waktuPinjam))}</td>
+              <td>${esc(l.namaTas)}</td>
+              <td>${esc(l.peminjam || '-')}</td>
+              <td>${esc(l.kegiatan || '-')}</td>
+              <td class="nowrap" style="text-align:center;">${esc(l.waktuKembali ? formatWaktuId(l.waktuKembali) : '-')}</td>
+              <td style="text-align:center;"><span class="${l.status === 'DIPINJAM' ? 'rep-badge-warn' : 'rep-badge-ok'}">${esc(l.status)}</span></td>
+            </tr>`).join('') : `<tr><td colspan="7" style="text-align:center; color:#64748b;">Belum ada transaksi peminjaman pada periode ini.</td></tr>`;
+
+          await PantasUI.printHtml(`<div class="f4-doc">
+            ${PantasUI.buildKopHeaderHtml(kop, 'portrait')}
+            <div class="rep-title-block">
+              <div class="rep-title-main">LAPORAN TRANSAKSI PEMINJAMAN MEDBAG</div>
+              <div class="rep-title-sub">${esc(scopeLabel)} &middot; Periode ${esc(bulanLabel)}</div>
+            </div>
+            <div class="rep-kpi-strip cols-4">
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Total Transaksi</div><div class="rep-kpi-val">${logsRep.length}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Sudah Kembali</div><div class="rep-kpi-val" style="color:#166534;">${selesai}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Masih Dipinjam</div><div class="rep-kpi-val" style="color:#b45309;">${aktif}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Tas Terpakai</div><div class="rep-kpi-val">${tasCount}</div></div>
+            </div>
+            <table class="rep-table" style="width:100%; border-collapse:collapse;">
+              <thead style="display:table-header-group;"><tr><th>No</th><th>Waktu Pinjam</th><th>Tas Medis</th><th>Peminjam</th><th>Kegiatan</th><th>Waktu Kembali</th><th>Status</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="rep-sign-single">
+              <div>
+                <div>Sanden, ${esc(tglId)}</div>
+                <div>Apoteker Penanggung Jawab</div>
+                <div style="height:52px;"></div>
+                <strong style="display:inline-block; border-bottom:1px solid #000; padding:0 10px 2px;">${esc(apNama)}</strong><br>
+                <span>NIP. ${esc(apNip)}</span>
+              </div>
+            </div>
+          </div>`, 'F4 portrait');
         });
       }
+
+      function render() {
+        renderNav();
+        if (st.tab === 'input' && !isViewer) renderInput();
+        else if (st.tab === 'lihat') renderLihat();
+        else if (st.tab === 'unduh') renderUnduh();
+        else renderBeranda();
+      }
+
+      loadData(st.bulan)
+        .then(() => { render(); setTimeout(hideSplash, 140); })
+        .catch(err => {
+          hideSplash();
+          document.getElementById('medbagBody').innerHTML = `<div class="panel muted">Gagal memuat MedBag Control: ${esc(err.message)}</div>`;
+        });
     })();
   </script>
 </body>
