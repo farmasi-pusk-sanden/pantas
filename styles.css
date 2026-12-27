@@ -392,7 +392,7 @@ tr.row-prb { background: #fffbeb; }
   .etiket-page { border: none; }
 }
 
-/* ---- v4.18.0: Multi-Page Version Badge & Print Override ---- */
+/* ---- v4.20.0: Multi-Page Version Badge & Print Override ---- */
 .ver-badge {
   display: inline-block; font-size: 0.68rem; font-weight: 700;
   padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1;
@@ -407,7 +407,7 @@ tr.row-prb { background: #fffbeb; }
   .print-only { display: block !important; }
 }
 
-/* ---- v4.18.0: Polish Tampilan Mobile & Desktop ---- */
+/* ---- v4.20.0: Polish Tampilan Mobile & Desktop ---- */
 .mod-group-tag {
   font-size: 0.7rem; font-weight: 700; color: var(--primary-dark);
   background: var(--surface-alt); border: 1px solid var(--primary-soft);
@@ -437,7 +437,7 @@ tr.row-prb { background: #fffbeb; }
   th, td { padding: 8px 10px; font-size: 0.82rem; }
 }
 
-/* ---- v4.18.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
+/* ---- v4.20.0: Modern m-Banking / Mobile Academic Dashboard & Bottom Nav ---- */
 .mb-hero {
   background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0284c7 100%);
   color: #fff;
@@ -738,7 +738,7 @@ tr.row-prb { background: #fffbeb; }
   .mb-bottom-nav { display: none !important; }
 }
 
-/* ---- v4.18.0: Clean Single-Row Header (Mobile & Desktop) ---- */
+/* ---- v4.20.0: Clean Single-Row Header (Mobile & Desktop) ---- */
 .topbar.topbar-clean {
   flex-wrap: nowrap !important;
   align-items: center;
@@ -805,7 +805,7 @@ tr.row-prb { background: #fffbeb; }
   .topbar-logout-txt { display: none; }
 }
 
-/* ---- v4.18.0: Banner Install Aplikasi PWA ---- */
+/* ---- v4.20.0: Banner Install Aplikasi PWA ---- */
 .pwa-install-banner {
   display: flex;
   align-items: center;
@@ -878,7 +878,7 @@ tr.row-prb { background: #fffbeb; }
 }
 .pwa-install-close:hover { background: rgba(15, 118, 110, 0.1); color: var(--text); }
 
-/* ---- v4.18.0: Fixed-Height Stable Header Across All Pages ---- */
+/* ---- v4.20.0: Fixed-Height Stable Header Across All Pages ---- */
 header#pantasTopbar {
   min-height: 58px;
   height: 58px;
@@ -907,7 +907,7 @@ header#pantasTopbar {
   .topbar.topbar-clean { padding: 0 12px !important; }
 }
 
-/* ---- v4.18.0: Cetak Dokumen A4 Normal & Dual KOP (Portrait / Landscape) ---- */
+/* ---- v4.20.0: Cetak Dokumen A4 Normal & Dual KOP (Portrait / Landscape) ---- */
 .doc-kop img {
   width: 100%;
   display: block;
@@ -924,7 +924,7 @@ header#pantasTopbar {
   .f4-sign { page-break-inside: avoid; }
 }
 
-/* ---- v4.18.0: Full-Width KOP Sejajar Margin Dokumen (Tanpa max-height) ---- */
+/* ---- v4.20.0: Full-Width KOP Sejajar Margin Dokumen (Tanpa max-height) ---- */
 .doc-kop,
 .f4-kop {
   width: 100% !important;
@@ -966,7 +966,7 @@ header#pantasTopbar {
 
 
 /* =====================================================================
- * PANTAS v4.18.0 — Modern Design System Polish & Component Refactor
+ * PANTAS v4.20.0 — Modern Design System Polish & Component Refactor
  * Custom dropdowns, proportional controls, airy max-width layout
  * ===================================================================== */
 
@@ -1287,7 +1287,7 @@ tbody tr:hover td { background: #fafcfc; }
   }
 }
 
-/* ---- v4.18.0: Fully Custom-Themed Dropdown Component ---- */
+/* ---- v4.20.0: Fully Custom-Themed Dropdown Component ---- */
 .p-sel-wrap {
   position: relative;
   display: inline-flex;
@@ -1413,7 +1413,7 @@ tbody tr:hover td { background: #fafcfc; }
   .p-sel-chev { display: none; }
 }
 
-/* ---- v4.18.0: Inline Expandable Dropdown (Bukan Popup Melayang) ---- */
+/* ---- v4.20.0: Inline Expandable Dropdown (Bukan Popup Melayang) ---- */
 .p-sel-wrap {
   display: flex !important;
   flex-direction: column !important;
@@ -1432,7 +1432,7 @@ tbody tr:hover td { background: #fafcfc; }
 }
 
 
-/* ---- PANTAS v4.18.0: Responsive Polish, 2x2 KPI, btn-pair, Etiket 2-Row Mobile, Report Grid ---- */
+/* ---- PANTAS v4.20.0: Responsive Polish, 2x2 KPI, btn-pair, Etiket 2-Row Mobile, Report Grid ---- */
 .btn-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1515,12 +1515,12 @@ tbody tr:hover td { background: #fafcfc; }
   .lap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* v4.18.0 Near ED red highlight */
+/* v4.20.0 Near ED red highlight */
 tr.row-near-ed { background: #fef2f2 !important; }
 tr.row-near-ed td { border-bottom-color: #fecaca; }
 .chip-ed-danger { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; font-weight: 700; }
 
-/* ---- PANTAS v4.18.0: Menu Tab Grid (Tanpa Geser Horizontal) ---- */
+/* ---- PANTAS v4.20.0: Menu Tab Grid (Tanpa Geser Horizontal) ---- */
 .tabs {
   display: flex !important;
   flex-wrap: wrap !important;
@@ -1547,7 +1547,7 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   }
 }
 
-/* ---- PANTAS v4.18.0: Perpustakaan Digital (E-Book Soft-Swipe) ---- */
+/* ---- PANTAS v4.20.0: Perpustakaan Digital (E-Book Soft-Swipe) ---- */
 .ebook-wrap {
   position: relative;
   padding: 6px 0 12px;
@@ -1648,7 +1648,7 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
 }
 .nowrap { white-space: nowrap; }
 
-/* ---- PANTAS v4.18.0: Global Dropdown Fix (Anchored Below Field, Zero Layout Shift) ---- */
+/* ---- PANTAS v4.20.0: Global Dropdown Fix (Anchored Below Field, Zero Layout Shift) ---- */
 .p-sel-wrap {
   position: relative !important;
   display: inline-flex !important;
@@ -1677,13 +1677,13 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
 .panel, .field, .section-head, .row-actions, .filter-grid-3 {
   overflow: visible;
 }
-.suhu-reminder-grid {
+.suhu-reminder-grid, .app-reminder-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
-.suhu-rem-card {
+.suhu-rem-card, .app-rem-card {
   border-radius: 12px;
   padding: 10px 12px;
   border: 1px solid var(--border);
@@ -1693,14 +1693,14 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   align-items: center;
   gap: 8px;
 }
-.suhu-rem-card.is-done { background: #f0fdf4; border-color: #86efac; }
-.suhu-rem-card.is-due { background: #fef2f2; border-color: #fca5a5; }
+.suhu-rem-card.is-done, .app-rem-card.is-done { background: #f0fdf4; border-color: #86efac; }
+.suhu-rem-card.is-due, .app-rem-card.is-due { background: #fef2f2; border-color: #fca5a5; }
 @media (max-width: 560px) {
-  .suhu-reminder-grid { grid-template-columns: 1fr; }
+.suhu-reminder-grid, .app-reminder-grid { grid-template-columns: 1fr; }
 }
 
-/* ---- Monitoring Suhu Redesign (v4.18.0) ---- */
-.suhu-status-summary {
+/* ---- Monitoring Suhu Redesign (v4.20.0) ---- */
+.suhu-status-summary, .app-status-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1715,23 +1715,23 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   background: #f8fafc;
   color: #0f172a;
 }
-.suhu-status-summary.is-ok {
+.suhu-status-summary.is-ok, .app-status-summary.is-ok {
   border-color: #86efac;
   background: #f0fdf4;
   color: #166534;
 }
-.suhu-status-summary.is-warn {
+.suhu-status-summary.is-warn, .app-status-summary.is-warn {
   border-color: #fca5a5;
   background: #fef2f2;
   color: #991b1b;
 }
-.suhu-room-grid {
+.suhu-room-grid, .app-item-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 10px;
   margin-bottom: 12px;
 }
-.suhu-room-card {
+.suhu-room-card, .app-item-card {
   text-align: left;
   width: 100%;
   background: #ffffff;
@@ -1747,35 +1747,35 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   font: inherit;
   color: inherit;
 }
-.suhu-room-card:hover {
+.suhu-room-card:hover, .app-item-card:hover {
   border-color: #0f766e;
   box-shadow: 0 4px 12px rgba(15, 118, 110, 0.08);
   transform: translateY(-1px);
 }
-.suhu-room-card.is-complete {
+.suhu-room-card.is-complete, .app-item-card.is-complete {
   border-left-color: #16a34a;
   background: #f8fffb;
 }
-.suhu-room-card.is-due {
+.suhu-room-card.is-due, .app-item-card.is-due {
   border-left-color: #dc2626;
   background: #fffafa;
 }
-.suhu-room-title {
+.suhu-room-title, .app-item-title {
   font-weight: 700;
   font-size: 0.94rem;
   color: #0f172a;
   line-height: 1.25;
 }
-.suhu-room-meta {
+.suhu-room-meta, .app-item-meta {
   font-size: 0.78rem;
   color: #64748b;
 }
-.suhu-room-badges {
+.suhu-room-badges, .app-item-badges {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
-.suhu-focus-head {
+.suhu-focus-head, .app-focus-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1799,8 +1799,8 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   text-align: center;
 }
 
-/* ---- Standalone Suhu App Shell (v4.18.0) ---- */
-.suhu-splash {
+/* ---- Standalone Suhu App Shell (v4.20.0) ---- */
+.suhu-splash, .app-splash {
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -1815,12 +1815,12 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   text-align: center;
   transition: opacity 0.35s ease, visibility 0.35s ease;
 }
-.suhu-splash.is-hidden {
+.suhu-splash.is-hidden, .app-splash.is-hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
-.suhu-splash-icon {
+.suhu-splash-icon, .app-splash-icon {
   width: 68px;
   height: 68px;
   border-radius: 20px;
@@ -1830,7 +1830,7 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
   justify-content: center;
   backdrop-filter: blur(6px);
 }
-.suhu-splash-ring {
+.suhu-splash-ring, .app-splash-ring {
   width: 34px;
   height: 34px;
   border: 3px solid rgba(255, 255, 255, 0.28);
@@ -1840,16 +1840,16 @@ tr.row-near-ed td { border-bottom-color: #fecaca; }
 }
 @keyframes suhuSpin { to { transform: rotate(360deg); } }
 
-body.suhu-app-body {
+body.suhu-app-body, body.app-body {
   margin: 0;
   padding: 0;
   background: #f1f5f9;
 }
-.suhu-shell {
+.suhu-shell, .app-shell {
   display: flex;
   min-height: 100vh;
 }
-.suhu-sidebar {
+.suhu-sidebar, .app-sidebar {
   display: none;
   width: 240px;
   flex-shrink: 0;
@@ -1862,7 +1862,7 @@ body.suhu-app-body {
   height: 100vh;
   box-sizing: border-box;
 }
-.suhu-brand {
+.suhu-brand, .app-brand {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1870,7 +1870,7 @@ body.suhu-app-body {
   border-bottom: 1px solid #f1f5f9;
   margin-bottom: 14px;
 }
-.suhu-brand-icon {
+.suhu-brand-icon, .app-brand-icon {
   width: 38px;
   height: 38px;
   border-radius: 11px;
@@ -1881,13 +1881,13 @@ body.suhu-app-body {
   justify-content: center;
   flex-shrink: 0;
 }
-.suhu-nav-list {
+.suhu-nav-list, .app-nav-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
   flex: 1;
 }
-.suhu-nav-btn {
+.suhu-nav-btn, .app-nav-btn {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1904,18 +1904,18 @@ body.suhu-app-body {
   text-align: left;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.suhu-nav-btn:hover { background: #f1f5f9; color: #0f172a; }
-.suhu-nav-btn.active { background: #f0fdfa; color: #0f766e; }
-.suhu-nav-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+.suhu-nav-btn:hover, .app-nav-btn:hover { background: #f1f5f9; color: #0f172a; }
+.suhu-nav-btn.active, .app-nav-btn.active { background: #f0fdfa; color: #0f766e; }
+.suhu-nav-btn svg, .app-nav-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
 
-.suhu-main {
+.suhu-main, .app-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   padding-bottom: 82px;
 }
-.suhu-topbar {
+.suhu-topbar, .app-topbar {
   position: sticky;
   top: 0;
   z-index: 40;
@@ -1928,13 +1928,13 @@ body.suhu-app-body {
   justify-content: space-between;
   gap: 10px;
 }
-.suhu-topbar-left {
+.suhu-topbar-left, .app-topbar-left {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
 }
-.suhu-back-link {
+.suhu-back-link, .app-back-link {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1948,8 +1948,8 @@ body.suhu-app-body {
   border-radius: 9px;
   white-space: nowrap;
 }
-.suhu-back-link:hover { background: #ccfbf1; }
-.suhu-content {
+.suhu-back-link:hover, .app-back-link:hover { background: #ccfbf1; }
+.suhu-content, .app-content {
   max-width: 1040px;
   width: 100%;
   margin: 0 auto;
@@ -1957,7 +1957,7 @@ body.suhu-app-body {
   box-sizing: border-box;
 }
 
-.suhu-bottom-nav {
+.suhu-bottom-nav, .app-bottom-nav {
   position: fixed;
   left: 0;
   right: 0;
@@ -1970,7 +1970,7 @@ body.suhu-app-body {
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
 }
-.suhu-bnav-btn {
+.suhu-bnav-btn, .app-bnav-btn {
   flex: 1;
   border: none;
   background: transparent;
@@ -1986,10 +1986,10 @@ body.suhu-app-body {
   border-radius: 10px;
   cursor: pointer;
 }
-.suhu-bnav-btn.active { color: #0f766e; background: #f0fdfa; }
-.suhu-bnav-btn svg { width: 21px; height: 21px; }
+.suhu-bnav-btn.active, .app-bnav-btn.active { color: #0f766e; background: #f0fdfa; }
+.suhu-bnav-btn svg, .app-bnav-btn svg { width: 21px; height: 21px; }
 
-.suhu-hero {
+.suhu-hero, .app-hero {
   background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
   color: #ffffff;
   border-radius: 16px;
@@ -2001,13 +2001,13 @@ body.suhu-app-body {
   gap: 12px;
   flex-wrap: wrap;
 }
-.suhu-action-grid {
+.suhu-action-grid, .app-action-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
   margin-bottom: 14px;
 }
-.suhu-action-card {
+.suhu-action-card, .app-action-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
@@ -2018,13 +2018,13 @@ body.suhu-app-body {
 }
 
 @media (min-width: 900px) {
-  .suhu-sidebar { display: flex; }
-  .suhu-bottom-nav { display: none; }
-  .suhu-main { padding-bottom: 24px; }
-  .suhu-content { padding: 20px 24px; }
+.suhu-sidebar, .app-sidebar { display: flex; }
+.suhu-bottom-nav, .app-bottom-nav { display: none; }
+.suhu-main, .app-main { padding-bottom: 24px; }
+.suhu-content, .app-content { padding: 20px 24px; }
 }
 @media print {
-  .suhu-shell, .app-shell, .suhu-splash, .suhu-sidebar, .suhu-topbar, .suhu-bottom-nav { display: none !important; }
+.suhu-shell, .app-shell, .suhu-splash, .app-splash, .suhu-sidebar, .app-sidebar, .suhu-topbar, .app-topbar, .suhu-bottom-nav, .app-bottom-nav { display: none !important; }
   html, body {
     height: auto !important;
     min-height: 0 !important;
@@ -2036,7 +2036,7 @@ body.suhu-app-body {
   }
 }
 
-/* ---- Responsive Card-List Tables (Zero Horizontal Scroll on Mobile) — v4.18.0 ---- */
+/* ---- Responsive Card-List Tables (Zero Horizontal Scroll on Mobile) — v4.20.0 ---- */
 .p-table-desktop { display: none; }
 .p-card-list {
   display: flex;
@@ -2136,7 +2136,7 @@ body.suhu-app-body {
   .p-table-desktop { display: block !important; }
 }
 
-/* ---- Mobile Polish & Zero Scrollbar Fixes (v4.18.0) ---- */
+/* ---- Mobile Polish & Zero Scrollbar Fixes (v4.20.0) ---- */
 .chart-box {
   width: 100%;
   max-width: 100%;
@@ -2150,7 +2150,7 @@ body.suhu-app-body {
   height: auto !important;
   display: block;
 }
-.suhu-hero-cta {
+.suhu-hero-cta, .app-hero-cta {
   background: #ffffff;
   color: #0f766e;
   font-weight: 700;
@@ -2160,14 +2160,14 @@ body.suhu-app-body {
   justify-content: center;
 }
 @media (min-width: 640px) {
-  .suhu-hero-cta { width: auto; padding: 0 20px; }
+.suhu-hero-cta, .app-hero-cta { width: auto; padding: 0 20px; }
 }
-.suhu-kpi-status {
+.suhu-kpi-status, .app-kpi-status {
   font-size: 0.98rem !important;
   line-height: 1.25;
 }
 
-/* ---- Modern Print Report Components (v4.18.0 — Reusable across PANTAS modules) ---- */
+/* ---- Modern Print Report Components (v4.20.0 — Reusable across PANTAS modules) ---- */
 .rep-title-block {
   text-align: center;
   margin: 6px 0 10px;
@@ -2269,7 +2269,7 @@ body.suhu-app-body {
   }
 }
 
-/* ---- Reusable Sub-Tab Pills & Report Cards (v4.18.0 — 1 Rumah) ---- */
+/* ---- Reusable Sub-Tab Pills & Report Cards (v4.20.0 — 1 Rumah) ---- */
 .app-subpills {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

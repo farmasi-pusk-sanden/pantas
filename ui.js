@@ -1,5 +1,5 @@
 /**
- * PANTAS v4.18.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v4.20.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.18.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.20.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4.18.0', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=4.20.0', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -296,7 +296,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v4.18.0) ---- */
+  /* ---- PWA Install Manager (v4.20.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -383,7 +383,7 @@ window.PantasUI = (() => {
 
 
 
-  /* ---- Custom-Themed Dropdown Enhancer (v4.18.0) ---- */
+  /* ---- Custom-Themed Dropdown Enhancer (v4.20.0) ---- */
   let _openSelMenu = null;
   let _openSelWrap = null;
 
@@ -534,8 +534,140 @@ window.PantasUI = (() => {
     });
   }
 
+  /* ---- Shared Indonesian Date Formatters & Neutral App Shell (v4.20.0) ---- */
+  const _BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const _BULAN_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+  function formatBulanId(ym) {
+    const [y, m] = String(ym || '').split('-').map(Number);
+    if (!y || !m || m < 1 || m > 12) return String(ym || '-');
+    return `${_BULAN_ID[m - 1]} ${y}`;
+  }
+
+  function formatTanggalId(iso) {
+    if (!iso) return '-';
+    const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+    if (!y || !m || !d || m < 1 || m > 12) return String(iso);
+    return `${d} ${_BULAN_ID[m - 1]} ${y}`;
+  }
+
+  function formatTglPendek(iso) {
+    if (!iso) return '-';
+    const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+    if (!y || !m || !d || m < 1 || m > 12) return String(iso);
+    return `${d} ${_BULAN_SHORT[m - 1]} ${y}`;
+  }
+
+  function formatWaktuId(iso) {
+    if (!iso) return '-';
+    const s = String(iso).trim();
+    const tgl = formatTglPendek(s);
+    const m = s.match(/[T\s](\d{2}:\d{2})/);
+    return m ? `${tgl}, ${m[1]}` : tgl;
+  }
+
+  function mountAppShell(opts) {
+    const cfg = opts || {};
+    const title = cfg.title || 'PANTAS';
+    const subtitle = cfg.subtitle || 'Puskesmas Sanden';
+    const splashTitle = cfg.splashTitle || `Memuat ${title}`;
+    const splashSub = cfg.splashSub || 'Memverifikasi sesi SSO & menyiapkan data...';
+    const iconSvg = cfg.iconSvg || '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>';
+    const sess = cfg.session || { user: {} };
+    const role = String((sess.user && sess.user.role) || '').toUpperCase();
+    const roleLabel = role === 'KOORDINATOR' ? 'KOOR' : (role === 'PETUGAS' ? 'FARMASI' : (role || '-'));
+    const userLabel = (sess.user && (sess.user.nama || sess.user.username)) || 'UPTD Puskesmas Sanden';
+    const navItems = Array.isArray(cfg.navItems) ? cfg.navItems : [];
+    let currentTab = cfg.initialTab || (navItems[0] ? navItems[0].id : 'beranda');
+
+    document.body.classList.add('app-body');
+    const mountHtml = `
+      <div id="appSplash" class="app-splash" role="status" aria-live="polite">
+        <div class="app-splash-icon">${iconSvg}</div>
+        <div class="app-splash-ring"></div>
+        <div style="font-size:1.15rem; font-weight:700; letter-spacing:-0.01em;">${esc(splashTitle)}</div>
+        <div style="font-size:0.86rem; opacity:0.88;">${esc(splashSub)}</div>
+      </div>
+      <div class="app-shell">
+        <aside class="app-sidebar" aria-label="Navigasi ${esc(title)}">
+          <div class="app-brand">
+            <div class="app-brand-icon">${iconSvg}</div>
+            <div>
+              <div style="font-weight:800; font-size:0.96rem; color:#0f172a; line-height:1.15;">${esc(title)}</div>
+              <div class="small muted" style="font-size:0.74rem;">${esc(subtitle)}</div>
+            </div>
+          </div>
+          <nav class="app-nav-list" id="appSidebarNav"></nav>
+          <div style="border-top:1px solid #f1f5f9; padding-top:12px; margin-top:auto;">
+            <a href="./index.html" class="app-back-link" style="width:100%; justify-content:center; box-sizing:border-box;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              <span>Kembali ke PANTAS</span>
+            </a>
+          </div>
+        </aside>
+        <div class="app-main">
+          <header class="app-topbar">
+            <div class="app-topbar-left">
+              <div style="min-width:0;">
+                <div id="appPageTitle" style="font-weight:800; font-size:1rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(title)}</div>
+                <div class="small muted" style="font-size:0.74rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(userLabel)}</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <span class="chip chip-info" style="font-size:0.72rem;">${esc(roleLabel)}</span>
+              <a href="./index.html" class="app-back-link" title="Kembali ke Portal PANTAS">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span>PANTAS</span>
+              </a>
+            </div>
+          </header>
+          <main class="app-content" id="appBody"></main>
+        </div>
+      </div>
+      <nav class="app-bottom-nav" id="appBottomNav" aria-label="Menu bawah"></nav>
+    `;
+    const root = document.getElementById('appRoot') || document.body;
+    if (root === document.body) {
+      document.body.insertAdjacentHTML('afterbegin', mountHtml);
+    } else {
+      root.innerHTML = mountHtml;
+    }
+
+    function renderNav(activeId) {
+      if (activeId) currentTab = activeId;
+      const act = navItems.find(n => n.id === currentTab) || navItems[0];
+      const titleEl = document.getElementById('appPageTitle');
+      if (titleEl && act) titleEl.textContent = act.label;
+      const side = document.getElementById('appSidebarNav');
+      const btm = document.getElementById('appBottomNav');
+      if (side) side.innerHTML = navItems.map(n => `<button type="button" class="app-nav-btn ${currentTab === n.id ? 'active' : ''}" data-app-nav="${esc(n.id)}">${n.icon || ''}<span>${esc(n.label)}</span></button>`).join('');
+      if (btm) btm.innerHTML = navItems.map(n => `<button type="button" class="app-bnav-btn ${currentTab === n.id ? 'active' : ''}" data-app-nav="${esc(n.id)}">${n.icon || ''}<span>${esc(n.label)}</span></button>`).join('');
+      document.querySelectorAll('[data-app-nav]').forEach(btn => {
+        btn.onclick = () => {
+          currentTab = btn.dataset.appNav;
+          renderNav(currentTab);
+          if (typeof cfg.onTab === 'function') cfg.onTab(currentTab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+      });
+    }
+
+    function hideSplash() {
+      const sp = document.getElementById('appSplash');
+      if (sp) sp.classList.add('is-hidden');
+    }
+
+    renderNav(currentTab);
+    return {
+      bodyEl: document.getElementById('appBody'),
+      renderNav,
+      setTab: (id) => { renderNav(id); if (typeof cfg.onTab === 'function') cfg.onTab(id); },
+      hideSplash
+    };
+  }
+
   return {
-    esc, todayStr, thisMonth, fmtTime, fmtDateTime, version,
+    esc, todayStr, thisMonth, fmtTime, fmtDateTime, formatBulanId, formatTanggalId, formatTglPendek, formatWaktuId, mountAppShell, version,
     ensureShellContainers, toast, showModal, closeModal, withLoader,
     requireLogin, renderTopbar, ensureKop, clearKopCache, renderPager, setKopCache: (k) => { _kopCache = k; },
     buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner, initCustomSelects

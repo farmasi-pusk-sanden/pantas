@@ -1,26 +1,26 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.18.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
+<!-- PANTAS v4.20.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <title>MedBag Control — UPTD Puskesmas Sanden</title>
-  <link rel="stylesheet" href="./styles.css?v=4.18.0">
+  <link rel="stylesheet" href="./styles.css?v=4.20.0">
 </head>
-<body class="suhu-app">
+<body class="suhu-app-body">
   <!-- Full-page SSO Loading Splash -->
   <div id="medbagSplash" class="suhu-splash" role="status" aria-live="polite">
-    <div class="suhu-splash-logo">
+    <div class="suhu-splash-icon">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
         <rect x="3" y="6" width="18" height="14" rx="2"/>
         <path d="M12 10v6"/><path d="M9 13h6"/>
       </svg>
     </div>
-    <div style="font-weight:800; font-size:1.12rem; color:#0f172a;">Memuat MedBag Control</div>
-    <div style="font-size:0.86rem; color:#64748b; margin-top:4px;">Memverifikasi sesi SSO &amp; data tas medis...</div>
-    <div class="suhu-splash-bar"></div>
+    <div class="suhu-splash-ring"></div>
+    <div style="font-size:1.15rem; font-weight:700; letter-spacing:-0.01em;">Memuat MedBag Control</div>
+    <div style="font-size:0.86rem; opacity:0.88;">Memverifikasi sesi SSO &amp; data tas medis...</div>
   </div>
 
   <!-- Standalone App Shell (Sidebar Desktop + Bottom Bar Mobile) -->
@@ -40,20 +40,28 @@
         </div>
       </div>
       <nav class="suhu-nav-list" id="mbSidebarNav"></nav>
-      <a href="./index.html" class="suhu-back-btn" style="margin-top:auto; justify-content:center;">&lsaquo; Kembali ke PANTAS</a>
+      <div style="border-top:1px solid #f1f5f9; padding-top:12px; margin-top:auto;">
+        <a href="./index.html" class="suhu-back-link" style="width:100%; justify-content:center; box-sizing:border-box;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Kembali ke PANTAS</span>
+        </a>
+      </div>
     </aside>
 
     <div class="suhu-main">
       <header class="suhu-topbar">
         <div class="suhu-topbar-left">
           <div style="min-width:0;">
-            <div class="suhu-page-title" id="mbPageTitle">Beranda</div>
-            <div class="suhu-user-sub" id="mbUserSub">UPTD Puskesmas Sanden</div>
+            <div id="mbPageTitle" style="font-weight:800; font-size:1rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Beranda</div>
+            <div id="mbUserSub" class="small muted" style="font-size:0.74rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">UPTD Puskesmas Sanden</div>
           </div>
         </div>
-        <div class="suhu-topbar-right">
-          <span class="suhu-role-chip" id="mbRoleChip">-</span>
-          <a href="./index.html" class="suhu-back-btn">&lsaquo; PANTAS</a>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <span id="mbRoleChip" class="chip chip-info" style="font-size:0.72rem;">-</span>
+          <a href="./index.html" class="suhu-back-link" title="Kembali ke Portal PANTAS">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>PANTAS</span>
+          </a>
         </div>
       </header>
 
@@ -66,9 +74,9 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="suhu-bottom-nav" id="mbBottomNav" aria-label="Menu bawah"></nav>
 
-  <script src="./config.js?v=4.18.0"></script>
-  <script src="./api.js?v=4.18.0"></script>
-  <script src="./ui.js?v=4.18.0"></script>
+  <script src="./config.js?v=4.20.0"></script>
+  <script src="./api.js?v=4.20.0"></script>
+  <script src="./ui.js?v=4.20.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -206,23 +214,23 @@
             <div style="font-size:0.82rem; opacity:0.9; margin-top:4px;">Total item tercatat: ${st.items.length} obat &amp; BMHP</div>
           </div>
 
-          <div class="suhu-kpi-grid">
-            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Total Tas</div><div class="suhu-kpi-val">${totalTas}</div></div>
-            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Dipinjam</div><div class="suhu-kpi-val" style="color:${dipinjamCount ? '#b45309' : '#0f766e'};">${dipinjamCount}/${totalTas}</div></div>
-            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Kuning (&lt;3 Bln)</div><div class="suhu-kpi-val" style="color:${kuningTotal ? '#b45309' : '#0f172a'};">${kuningTotal}</div></div>
-            <div class="suhu-kpi"><div class="suhu-kpi-lbl">Merah (ED/Kurang)</div><div class="suhu-kpi-val" style="color:${merahTotal ? '#dc2626' : '#16a34a'};">${merahTotal}</div></div>
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Tas</div><div class="kpi-value">${totalTas}</div></div>
+            <div class="kpi-card ${dipinjamCount ? 'warn' : 'ok'}"><div class="kpi-label">Dipinjam</div><div class="kpi-value">${dipinjamCount}/${totalTas}</div></div>
+            <div class="kpi-card ${kuningTotal ? 'warn' : ''}"><div class="kpi-label">Kuning (&lt;3 Bln)</div><div class="kpi-value">${kuningTotal}</div></div>
+            <div class="kpi-card ${merahTotal ? 'warn' : 'ok'}"><div class="kpi-label">Merah (ED/Kurang)</div><div class="kpi-value">${merahTotal}</div></div>
           </div>
 
           <div style="font-weight:700; font-size:0.96rem; color:#0f172a; margin:16px 0 10px;">Status Tas Medis</div>
           <div class="suhu-room-grid">
             ${st.tasStatus.map(t => {
               const out = t.status === 'DIPINJAM';
-              return `<div class="suhu-room-card ${out ? 'is-pending' : 'is-done'}" style="cursor:default;">
+              return `<div class="suhu-room-card ${out ? 'is-pending' : 'is-done'}" style="cursor:default; text-align:left;">
                 <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; width:100%;">
                   <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                     <div class="suhu-room-icon">${ICONS.bag}</div>
                     <div style="min-width:0;">
-                      <div class="suhu-room-name">${esc(t.namaTas)}</div>
+                      <div class="suhu-room-title">${esc(t.namaTas)}</div>
                       <div class="suhu-room-meta">Total item: ${t.totalItem}</div>
                     </div>
                   </div>
