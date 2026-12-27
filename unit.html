@@ -1,27 +1,28 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.49.0 | unit.html — Farmasi Unit, Gudang Utama & Kotak Emergency (Beranda · Transaksi · Stok · Riwayat) -->
+<!-- PANTAS v4.50.0 | unit.html — Farmasi Unit, Gudang Utama & Kotak Emergency (Beranda · Transaksi · Stok · Riwayat) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Unit — PANTAS v4.49.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.49.0">
+  <title>Farmasi Unit — PANTAS v4.50.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.50.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.49.0">
+  <link rel="stylesheet" href="./styles.css?v=4.50.0">
 </head>
 <body>
   <datalist id="unitObatList"></datalist>
-  <script src="./config.js?v=4.49.0"></script>
-  <script src="./api.js?v=4.49.0"></script>
-  <script src="./ui.js?v=4.49.0"></script>
+  <script src="./config.js?v=4.50.0"></script>
+  <script src="./api.js?v=4.50.0"></script>
+  <script src="./ui.js?v=4.50.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
       if (!session) return;
       const esc = PantasUI.esc;
       const role = String(session.user.role || '').toUpperCase();
+      const isAdmin = role === 'ADMIN';
       const isFarmasi = ['ADMIN', 'PETUGAS'].includes(role);
       const canWrite = ['ADMIN', 'PETUGAS', 'KOORDINATOR'].includes(role);
 
@@ -393,7 +394,7 @@
                   <span class="small">Stok: <strong>${s.qty}</strong></span>
                   <div style="display:flex; gap:6px;">
                     ${isFarmasi ? `<button type="button" class="btn btn-sm" data-trf="${esc(s.id)}">Transfer</button>` : ''}
-                    ${isFarmasi ? `<button type="button" class="btn btn-sm" data-krn="${esc(s.id)}" style="color:#b91c1c; border-color:#fecaca;">Karantina ED</button>` : ''}
+                    ${isFarmasi ? `<button type="button" class="btn btn-sm" data-krn="${esc(s.id)}" style="color:#b91c1c; border-color:#fecaca;">Karantina ED</button>` : ''}${isAdmin ? `<button type="button" class="btn btn-sm" data-del-stok="${esc(s.id)}" style="color:#fff; background:#dc2626; border-color:#dc2626;">Hapus</button>` : ''}
                   </div>
                 </div>
               </div>`).join('') : '<div class="panel muted" style="text-align:center;">Tidak ada data stok sesuai filter.</div>'}
@@ -408,7 +409,7 @@
                   <td class="small">${esc(s.batch || '-')}<div class="muted">ED: ${esc(s.tglEd || '-')}</div></td>
                   <td style="text-align:right; font-weight:700;">${s.qty}</td>
                   <td><span class="chip ${statusChipCls(s.statusColor)}">${esc(s.statusLabel)}</span></td>
-                  <td>${isFarmasi ? `<div style="display:flex; gap:4px;"><button type="button" class="btn btn-sm" data-trf="${esc(s.id)}">Transfer</button><button type="button" class="btn btn-sm" data-krn="${esc(s.id)}" style="color:#b91c1c; border-color:#fecaca;">ED</button></div>` : '-'}</td>
+                  <td>${isFarmasi ? `<div style="display:flex; gap:4px;"><button type="button" class="btn btn-sm" data-trf="${esc(s.id)}">Transfer</button><button type="button" class="btn btn-sm" data-krn="${esc(s.id)}" style="color:#b91c1c; border-color:#fecaca;">ED</button>${isAdmin ? `<button type="button" class="btn btn-sm" data-del-stok="${esc(s.id)}" style="color:#fff; background:#dc2626; border-color:#dc2626;">Hapus</button>` : ''}</div>` : '-'}</td>
                 </tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada data stok sesuai filter.</td></tr>'}</tbody>
             </table>
           </div>`;
@@ -425,6 +426,15 @@
         document.getElementById('stStatus').onchange = (e) => { st.stokStatus = e.target.value; drawStok(); };
         body.querySelectorAll('[data-trf]').forEach(b => b.onclick = () => openTransferModal(st.stok.find(x => x.id === b.dataset.trf)));
         body.querySelectorAll('[data-krn]').forEach(b => b.onclick = () => openKarantinaModal(st.stok.find(x => x.id === b.dataset.krn)));
+        body.querySelectorAll('[data-del-stok]').forEach(b => b.onclick = () => {
+          const row = st.stok.find(x => x.id === b.dataset.delStok);
+          if (!row) return;
+          PantasUI.showModal('Hapus Baris Stok (Admin)', `<p class="small">Yakin hapus <strong>${esc(row.namaObat)}</strong> di <strong>${esc(row.unitId)}</strong> (qty: ${row.qty})?</p>`, async () => {
+            await PantasAPI.request('record.delete', { target: 'unit_stok', id: row.id });
+            PantasUI.toast('Baris stok dihapus.', 'ok');
+            await load();
+          }, 'Hapus');
+        });
       }
 
       function openTransferModal(row) {
@@ -488,7 +498,7 @@
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button type="button" class="btn btn-sm" id="btnRwCsv">Unduh Excel Stok (.xls)</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btnRwEmg">Cetak Emergency Kit F4</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnRwEmg">Cetak Emergency Kit F4</button>${isAdmin ? `<button type="button" class="btn btn-sm" id="btnRwReset" style="color:#fff; background:#dc2626; border-color:#dc2626;">Reset Uji Coba</button>` : ''}
             </div>
           </div>
           <div class="p-card-list">
@@ -500,15 +510,15 @@
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; gap:8px;">
                   <span class="small muted" style="min-width:0; overflow-wrap:anywhere;">${esc(m.tindakLanjut || '-')}</span>
-                  <strong style="white-space:nowrap;">Qty: ${m.qty}</strong>
+                  <span style="display:flex; gap:6px; align-items:center;"><strong style="white-space:nowrap;">Qty: ${m.qty}</strong>${isAdmin ? `<button type="button" class="btn btn-sm" data-del-mut="${esc(m.id)}" style="color:#dc2626; border-color:#fecaca; padding:2px 6px;">Hapus</button>` : ''}</span>
                 </div>
               </div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada riwayat transaksi sesuai filter.</div>'}
           </div>
           <div class="panel table-wrap desktop-only-tbl">
             <table>
-              <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Jenis</th><th>Obat / BMHP</th><th style="text-align:right;">Qty</th><th>Keterangan</th></tr></thead>
+              <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Jenis</th><th>Obat / BMHP</th><th style="text-align:right;">Qty</th><th>Keterangan</th>${isAdmin ? '<th>Aksi</th>' : ''}</tr></thead>
               <tbody>${filt.length ? filt.map(m => `
-                <tr><td>${esc(m.tanggal)}</td><td>${esc(m.unitId)}</td><td><span class="chip ${arahChipCls(m.arah)}">${esc(m.arah)}</span></td><td><strong>${esc(m.namaObat)}</strong></td><td style="text-align:right; font-weight:700;">${m.qty}</td><td class="small">${esc(m.tindakLanjut || '-')}</td></tr>`).join('')
+                <tr><td>${esc(m.tanggal)}</td><td>${esc(m.unitId)}</td><td><span class="chip ${arahChipCls(m.arah)}">${esc(m.arah)}</span></td><td><strong>${esc(m.namaObat)}</strong></td><td style="text-align:right; font-weight:700;">${m.qty}</td><td class="small">${esc(m.tindakLanjut || '-')}</td>${isAdmin ? `<td><button type="button" class="btn btn-sm" data-del-mut="${esc(m.id)}" style="color:#dc2626; border-color:#fecaca;">Hapus</button></td>` : ''}</tr>`).join('')
                 : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada riwayat transaksi sesuai filter.</td></tr>'}</tbody>
             </table>
           </div>`;
@@ -516,6 +526,29 @@
         document.getElementById('rwBulan').onchange = (e) => { st.bulan = e.target.value || PantasUI.thisMonth(); load(); };
         document.getElementById('rwUnit').onchange = (e) => { st.unitFilter = e.target.value; drawRiwayat(); };
         document.getElementById('rwArah').onchange = (e) => { st.mutArahFilter = e.target.value; drawRiwayat(); };
+        body.querySelectorAll('[data-del-mut]').forEach(b => b.onclick = () => {
+          const row = st.mutasi.find(x => x.id === b.dataset.delMut);
+          if (!row) return;
+          PantasUI.showModal('Hapus Log Mutasi (Admin)', `<p class="small">Yakin hapus log <strong>${esc(row.arah)}</strong> ${esc(row.namaObat)} (${row.qty})?</p>`, async () => {
+            await PantasAPI.request('record.delete', { target: 'unit_mutasi', id: row.id });
+            PantasUI.toast('Log mutasi dihapus.', 'ok');
+            await load();
+          }, 'Hapus');
+        });
+        const btnReset = document.getElementById('btnRwReset');
+        if (btnReset) btnReset.onclick = () => {
+          PantasUI.showModal('Reset Data Uji Coba Farmasi Unit',
+            `<p class="small">Pilih tabel yang ingin dikosongkan lalu ketik <strong>HAPUS</strong>:</p>
+             <div class="field"><label>Tabel</label><select id="rstUnitTbl"><option value="unit_mutasi">Riwayat Mutasi (UNIT_MUTASI)</option><option value="unit_stok">Stok 10 Lokasi (UNIT_STOK)</option></select></div>
+             <div class="field"><label>Ketik HAPUS</label><input id="rstUnitConf" placeholder="HAPUS"></div>`,
+            async () => {
+              const target = document.getElementById('rstUnitTbl').value;
+              const confirmText = document.getElementById('rstUnitConf').value.trim();
+              const res = await PantasAPI.request('record.delete', { target, clearAll: true, confirmText });
+              PantasUI.toast(`Reset selesai (${(res.data && res.data.deleted) || 0} baris dihapus).`, 'ok');
+              await load();
+            }, 'Kosongkan Sekarang');
+        };
         document.getElementById('btnRwCsv').onclick = () => {
           const trs = st.stok.map((r, i) => `<tr><td style="text-align:center;">${i+1}</td><td>${esc(r.unitId)}</td><td>${esc(r.tipe)}</td><td><b>${esc(r.namaObat)}</b></td><td style="text-align:right;">${r.qty}</td><td style="mso-number-format:'\\@';">${esc(r.batch || '')}</td><td style="mso-number-format:'\\@';">${esc(r.tglEd || '')}</td><td>${esc(r.statusLabel || '')}</td></tr>`).join('');
           const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;}th,td{border:0.5pt solid #000;padding:4px 6px;}th{background:#0f766e;color:#fff;font-weight:bold;}</style></head><body><h3>STOK FARMASI UNIT (10 LOKASI) &mdash; ${esc(PantasUI.todayStr())}</h3><table><thead><tr><th>NO</th><th>LOKASI</th><th>TIPE</th><th>NAMA OBAT</th><th>QTY</th><th>BATCH</th><th>TGL ED</th><th>STATUS</th></tr></thead><tbody>${trs}</tbody></table></body></html>`;
