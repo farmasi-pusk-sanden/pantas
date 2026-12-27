@@ -1,5 +1,5 @@
 /**
- * PANTAS v4.42.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v4.44.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,9 +15,11 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.42.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.44.0';
 
   let _kopCache = null;
+  let _swRegistered = false;
+  let _swNotified = false;
 
   function ensureShellContainers() {
     if (!document.getElementById('toastStack')) {
@@ -38,14 +40,15 @@ window.PantasUI = (() => {
       d.className = 'print-only';
       document.body.appendChild(d);
     }
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4.42.0', { updateViaCache: 'none' }).then((reg) => {
-        reg.update().catch(() => {});
+    if (!_swRegistered && 'serviceWorker' in navigator) {
+      _swRegistered = true;
+      navigator.serviceWorker.register('./sw.js?v=4.44.0', { updateViaCache: 'none' }).then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           if (!nw) return;
           nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            if (!_swNotified && nw.state === 'installed' && navigator.serviceWorker.controller) {
+              _swNotified = true;
               toast('Versi baru tersedia. Muat ulang halaman untuk memperbarui.', 'ok');
             }
           });
@@ -57,10 +60,18 @@ window.PantasUI = (() => {
   /* ---- Toast & Modal Kustom (Zero alert/confirm/prompt) ---- */
   function toast(msg, type) {
     ensureShellContainers();
+    const stack = document.getElementById('toastStack');
+    const text = String(msg || '').trim();
+    if (!text) return;
+    // Deduplicate: jangan tampilkan pesan identik yang masih aktif
+    if (Array.from(stack.children).some((c) => c.dataset.msg === text)) return;
+    // Batasi maksimal 3 toast sekaligus
+    while (stack.children.length >= 3) stack.firstElementChild.remove();
     const el = document.createElement('div');
     el.className = `toast ${type || ''}`;
-    el.textContent = msg;
-    document.getElementById('toastStack').appendChild(el);
+    el.dataset.msg = text;
+    el.textContent = text;
+    stack.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
       el.style.transform = 'translateY(6px)';
@@ -370,7 +381,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v4.42.0) ---- */
+  /* ---- PWA Install Manager (v4.44.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -457,7 +468,7 @@ window.PantasUI = (() => {
 
 
 
-  /* ---- Custom-Themed Dropdown Enhancer (v4.42.0) ---- */
+  /* ---- Custom-Themed Dropdown Enhancer (v4.44.0) ---- */
   let _openSelMenu = null;
   let _openSelWrap = null;
 
@@ -608,7 +619,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- Shared Indonesian Date Formatters & Neutral App Shell (v4.42.0) ---- */
+  /* ---- Shared Indonesian Date Formatters & Neutral App Shell (v4.44.0) ---- */
   const _BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   const _BULAN_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
