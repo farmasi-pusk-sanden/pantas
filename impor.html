@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Impor Master Data &mdash; PANTAS v4.45.1</title>
+  <title>Impor Master Data &mdash; PANTAS v4.47.0</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.45.1">
+  <link rel="stylesheet" href="./styles.css?v=4.47.0">
 </head>
 <body>
-  <script src="./config.js?v=4.45.1"></script>
-  <script src="./api.js?v=4.45.1"></script>
-  <script src="./ui.js?v=4.45.1"></script>
+  <script src="./config.js?v=4.47.0"></script>
+  <script src="./api.js?v=4.47.0"></script>
+  <script src="./ui.js?v=4.47.0"></script>
   <script>
     (async () => {
       const session = await PantasUI.requireLogin(['ADMIN']);
@@ -140,6 +140,38 @@
             return { unitNama, noUrut: Number(cols[1] || 0) || 0, indikator, acuanKmk: (cols[3] || '').trim(), aktif: (cols[4] || 'YA').trim() };
           },
           summary: (r) => `${r.unitNama} #${r.noUrut || '-'} | ${r.indikator}`
+        },
+        mandiri: {
+          label: 'Data LPLPO Mandiri — SIMPERSADA (PRB / KB / Lainnya)',
+          short: 'Mandiri (SIMPERSADA)',
+          file: 'Template_LPLPO_Mandiri_SIMPERSADA.xls',
+          headers: ['PERIODE', 'KATEGORI', 'KODE_OBAT', 'NAMA_OBAT', 'STOK_AWAL', 'PENERIMAAN', 'PEMAKAIAN', 'SISA_ED', 'SISA_AKTIF', 'KET'],
+          hint: 'KATEGORI wajib diisi: PRB, KB, atau LAINNYA. Format PERIODE: YYYY-MM (misal 2026-12). Data ini terpisah dari LPLPO Utama IFK.',
+          samples: [
+            ['2026-12', 'PRB', '', 'Amlodipin tablet 5 mg', '100', '200', '150', '0', '150', 'Program PRB'],
+            ['2026-12', 'KB', '', 'Pil KB Kombinasi', '50', '100', '60', '0', '90', 'Program KB'],
+            ['2026-12', 'LAINNYA', '', 'Alkohol 70% 100 ml', '10', '20', '12', '0', '18', 'Pengadaan Mandiri']
+          ],
+          parse: (cols) => {
+            const namaObat = (cols[3] || '').trim();
+            if (!namaObat) return null;
+            const rawKat = (cols[1] || 'LAINNYA').trim().toUpperCase();
+            const kategori = rawKat.includes('PRB') ? 'PRB' : (rawKat.includes('KB') ? 'KB' : 'LAINNYA');
+            const per = (cols[0] || PantasUI.thisMonth()).trim().slice(0, 7);
+            return {
+              periode: /^\d{4}-\d{2}$/.test(per) ? per : PantasUI.thisMonth(),
+              kategori,
+              kodeObat: (cols[2] || '').trim(),
+              namaObat,
+              stokAwal: Number(cols[4] || 0) || 0,
+              penerimaan: Number(cols[5] || 0) || 0,
+              pemakaian: Number(cols[6] || 0) || 0,
+              sisaEd: Number(cols[7] || 0) || 0,
+              sisaAktif: Number(cols[8] || 0) || 0,
+              ket: (cols[9] || '').trim()
+            };
+          },
+          summary: (r) => `[${r.kategori}] ${r.periode} | ${r.namaObat} | Awal:${r.stokAwal} Masuk:${r.penerimaan} Pakai:${r.pemakaian} ED:${r.sisaEd} Aktif:${r.sisaAktif}`
         }
       };
 
@@ -148,7 +180,7 @@
         title: 'Impor Master Data',
         subtitle: 'Khusus Administrator',
         splashTitle: 'Memuat Impor Master',
-        splashSub: 'Menyiapkan template CSV 6 tabel master...',
+        splashSub: 'Menyiapkan template Excel master & LPLPO Mandiri...',
         iconSvg: ICON_UP,
         session,
         navItems: [],
@@ -191,12 +223,16 @@
 
       function downloadTemplate(targetKey) {
         const def = MASTER_IMPOR_DEFS[targetKey] || MASTER_IMPOR_DEFS.obat;
-        const csv = '\uFEFF' + [def.headers].concat(def.samples)
-          .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const xlsName = def.file.replace(/\.csv$/i, '.xls');
+        const hdrHtml = def.headers.map(h => `<th style="background:#0f766e;color:#fff;font-weight:bold;border:0.5pt solid #000;padding:5px 8px;">${esc(h)}</th>`).join('');
+        const bodyHtml = def.samples.map(r => `<tr>${r.map(v => `<td style="border:0.5pt solid #000;padding:4px 8px;mso-number-format:'\\@';">${esc(String(v))}</td>`).join('')}</tr>`).join('');
+        const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+          <head><meta charset="utf-8"><title>${esc(def.short)}</title></head>
+          <body><table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;"><thead><tr>${hdrHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></body></html>`;
+        const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = def.file;
+        a.download = xlsName;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -210,7 +246,7 @@
           <div class="app-hero" style="margin-bottom:12px;">
             <div>
               <div style="font-size:0.78rem; opacity:0.88;">Panel Admin &middot; Impor Massal Lintas Modul</div>
-              <div style="font-size:1.15rem; font-weight:800; margin-top:2px;">Template &amp; Impor 6 Tabel Master</div>
+              <div style="font-size:1.15rem; font-weight:800; margin-top:2px;">Template &amp; Impor 7 Tabel (Master + LPLPO Mandiri)</div>
               <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">Mendukung CSV (<code>;</code> atau <code>,</code>) maupun <em>copy-paste</em> langsung dari Excel / Google Sheets.</div>
             </div>
           </div>
@@ -226,7 +262,7 @@
                 <p class="small muted" style="margin:0;">Urutan kolom: <code>${esc(def.headers.join(', '))}</code></p>
                 <p class="small muted" style="margin:4px 0 0;">${esc(def.hint)}</p>
               </div>
-              <button type="button" class="btn btn-primary" id="btnDlTpl">Unduh Template CSV</button>
+              <button type="button" class="btn btn-primary" id="btnDlTpl">Unduh Template Excel (.xls)</button>
             </div>
             ${tKey === 'obat' ? `<div class="small muted" style="margin-top:10px; padding:8px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:10px;">
               <strong>10 Kategori / Kelompok Resmi LPLPO:</strong> ${LPLPO_GROUPS.map(g => esc(g)).join(' &middot; ')}
@@ -293,6 +329,37 @@
         const bCommit = document.getElementById('btnImpCommit');
         if (bCommit) {
           bCommit.onclick = () => PantasUI.withLoader(bCommit, 'Mengimpor...', async () => {
+            if (tKey === 'mandiri') {
+              let okCnt = 0;
+              for (const r of st.rows) {
+                await PantasAPI.request('lplpo.opnameSave', {
+                  periode: r.periode,
+                  kodeObat: r.kodeObat,
+                  namaObat: r.namaObat,
+                  stokAwal: r.stokAwal,
+                  pemakaian: r.pemakaian,
+                  sisaEd: r.sisaEd,
+                  stokFisik: r.sisaAktif,
+                  ket: r.ket,
+                  catatan: `[${r.kategori}] ${r.ket}`.trim()
+                });
+                if (Number(r.penerimaan || 0) > 0) {
+                  await PantasAPI.request('lplpo.terimaSave', {
+                    periode: r.periode,
+                    tanggal: `${r.periode}-01`,
+                    kodeObat: r.kodeObat,
+                    namaObat: r.namaObat,
+                    sumber: `Mandiri Internal - ${r.kategori}`,
+                    qty: Number(r.penerimaan)
+                  });
+                }
+                okCnt++;
+              }
+              st.rows = [];
+              PantasUI.toast(`Impor LPLPO Mandiri selesai: ${okCnt} item masuk ke SIMPERSADA (PRB/KB/Lainnya).`, 'ok');
+              draw();
+              return;
+            }
             const res = await PantasAPI.request('master.import', { target: tKey, items: st.rows });
             const d = res.data || {};
             st.rows = [];
