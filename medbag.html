@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.22.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
+<!-- PANTAS v4.23.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <title>MedBag Control — UPTD Puskesmas Sanden</title>
-  <link rel="stylesheet" href="./styles.css?v=4.22.0">
+  <link rel="stylesheet" href="./styles.css?v=4.23.0">
 </head>
 <body class="suhu-app-body">
   <!-- Full-page SSO Loading Splash -->
@@ -74,9 +74,9 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="suhu-bottom-nav" id="mbBottomNav" aria-label="Menu bawah"></nav>
 
-  <script src="./config.js?v=4.22.0"></script>
-  <script src="./api.js?v=4.22.0"></script>
-  <script src="./ui.js?v=4.22.0"></script>
+  <script src="./config.js?v=4.23.0"></script>
+  <script src="./api.js?v=4.23.0"></script>
+  <script src="./ui.js?v=4.23.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -237,8 +237,8 @@
                   <span class="chip ${out ? 'chip-warn' : 'chip-ok'}">${esc(t.status)}</span>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-                  <span class="chip ${t.merahCount ? 'chip-danger' : 'chip-info'}">ED / Kurang: ${t.merahCount}</span>
-                  <span class="chip ${t.kuningCount ? 'chip-warn' : 'chip-info'}">Hampir ED: ${t.kuningCount}</span>
+                  <span class="chip chip-danger">ED / Kurang: ${t.merahCount}</span>
+                  <span class="chip chip-warn">Hampir ED: ${t.kuningCount}</span>
                 </div>
                 ${out ? `<div class="small muted" style="margin-top:8px; line-height:1.35;">Peminjam: <strong>${esc(t.peminjam)}</strong><br>Kegiatan: ${esc(t.kegiatan)} &middot; ${esc(formatWaktuId(t.waktuPinjam))}</div>` : ''}
                 ${isStaff ? `<div style="margin-top:10px;">
