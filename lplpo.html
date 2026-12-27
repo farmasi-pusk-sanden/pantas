@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.44.0 | lplpo.html — Laporan LPLPO Format Resmi Dinkes Bantul (20 Kolom) -->
+<!-- PANTAS v4.45.1 | lplpo.html — Laporan LPLPO Format Resmi Dinkes Bantul (20 Kolom) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Laporan LPLPO — PANTAS v4.44.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.44.0">
+  <title>Laporan LPLPO — PANTAS v4.45.1</title>
+  <link rel="manifest" href="./manifest.json?v=4.45.1">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.44.0">
+  <link rel="stylesheet" href="./styles.css?v=4.45.1">
 </head>
 <body>
   <datalist id="lplpoObatList"></datalist>
-  <script src="./config.js?v=4.44.0"></script>
-  <script src="./api.js?v=4.44.0"></script>
-  <script src="./ui.js?v=4.44.0"></script>
+  <script src="./config.js?v=4.45.1"></script>
+  <script src="./api.js?v=4.45.1"></script>
+  <script src="./ui.js?v=4.45.1"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -84,6 +84,10 @@
         includeSatelit: localStorage.getItem('pantas_lplpo_inc_sat') !== '0',
         satelitEdMode: localStorage.getItem('pantas_lplpo_sat_ed') === 'gabung' ? 'gabung' : 'pisah',
         satFilter: '',
+        neSearch: '',
+        neSumber: '',
+        trSearch: '',
+        trKatFilter: '',
         master: [], terima: [], opname: [], prevOpname: [], karantina: [],
         satelitStok: [], satelitSummary: [],
         resep: { bayar: 0, jamkesos: 0, jamkesda: 0, jkn: 0, lainLain: 0 }
@@ -143,13 +147,30 @@
         return hit ? hit.kode : '';
       }
 
-            function mandiriCatOf(sumber, catatan) {
+      function isInternalMandiri(sumber, catatan) {
         const s = `${String(sumber || '')} ${String(catatan || '')}`.toUpperCase();
-        if (s.includes('[PRB]') || s.includes('MANDIRI - PRB') || /\bPRB\b/.test(s)) return 'PRB';
-        if (s.includes('[KB]') || s.includes('MANDIRI - KB') || /\bKB\b/.test(s)) return 'KB';
-        if (!isIfk(sumber) && String(sumber || '').trim()) return 'LAINNYA';
-        if (s.includes('[LAINNYA]') || s.includes('MANDIRI - LAINNYA')) return 'LAINNYA';
+        if (s.includes('UTAMA -') || s.includes('UTAMA —')) return false;
+        if (s.includes('MANDIRI INTERNAL') || s.includes('[PRB]') || s.includes('[KB]') || s.includes('[LAINNYA]')) return true;
+        if (s.includes('MANDIRI - PRB') || s.includes('MANDIRI - KB') || s.includes('MANDIRI - LAINNYA')) return true;
+        if (s.includes('MANDIRI — PRB') || s.includes('MANDIRI — KB') || s.includes('MANDIRI — LAINNYA')) return true;
+        return false;
+      }
+
+      function mandiriCatOf(sumber, catatan) {
+        const s = `${String(sumber || '')} ${String(catatan || '')}`.toUpperCase();
+        if (s.includes('UTAMA -') || s.includes('UTAMA —')) return '';
+        if (s.includes('[PRB]') || s.includes('MANDIRI INTERNAL - PRB') || s.includes('MANDIRI - PRB') || s.includes('MANDIRI — PRB')) return 'PRB';
+        if (s.includes('[KB]') || s.includes('MANDIRI INTERNAL - KB') || s.includes('MANDIRI - KB') || s.includes('MANDIRI — KB')) return 'KB';
+        if (s.includes('[LAINNYA]') || s.includes('MANDIRI INTERNAL - LAINNYA') || s.includes('MANDIRI - LAINNYA') || s.includes('MANDIRI — LAINNYA')) return 'LAINNYA';
+        if (!isIfk(sumber) && s.includes('MANDIRI INTERNAL')) return 'LAINNYA';
         return '';
+      }
+
+      function terimaBadgeOf(sumber) {
+        if (isIfk(sumber)) return { key: 'IFK', label: 'IFK', cls: 'chip-ok' };
+        const mc = mandiriCatOf(sumber, '');
+        if (mc) return { key: mc, label: `Mandiri ${mc}`, cls: 'chip-warn' };
+        return { key: 'UTAMA_LAIN', label: 'Utama Lain', cls: 'chip-info' };
       }
 
       function computeMandiriRows() {
@@ -244,15 +265,15 @@
       function getNearEdRows() {
         const now = new Date(); now.setHours(0, 0, 0, 0);
         const list = [];
-        const pushRow = (src, nm, batch, ed, qty) => {
+        const pushRow = (src, nm, batch, ed, qty, sumberDetail) => {
           if (!ed) return;
           const d = new Date(ed + 'T00:00:00');
           if (isNaN(d)) return;
           const days = Math.round((d - now) / 86400000);
-          if (days <= 90) list.push({ src, nm, batch: batch || '-', ed, qty: qty || 0, days });
+          if (days <= 90) list.push({ src, sumberDetail: sumberDetail || src, nm, batch: batch || '-', ed, qty: qty || 0, days });
         };
-        st.terima.forEach(r => pushRow('Penerimaan', r.namaObat, r.batch, r.tglEd, r.qty));
-        st.karantina.forEach(r => pushRow('Karantina', r.namaObat, r.batch, r.tglEd, r.qty));
+        st.terima.forEach(r => pushRow('Penerimaan', r.namaObat, r.batch, r.tglEd, r.qty, r.sumber || 'Penerimaan'));
+        st.karantina.forEach(r => pushRow('Karantina', r.namaObat, r.batch, r.tglEd, r.qty, r.tindakLanjut || 'Karantina ED'));
         return list.sort((a, b) => a.days - b.days);
       }
 
@@ -260,6 +281,7 @@
       function computeLplpoRows(includeAllMaster) {
         const trmIfk = {}, trmLain = {};
         st.terima.forEach(t => {
+          if (isInternalMandiri(t.sumber, '')) return;
           const k = String(t.namaObat || '').trim().toLowerCase();
           if (!k) return;
           const q = Number(t.qty || 0);
@@ -268,9 +290,15 @@
         });
 
         const opMap = {};
-        st.opname.forEach(o => { opMap[String(o.namaObat || '').trim().toLowerCase()] = o; });
+        st.opname.forEach(o => {
+          if (isInternalMandiri('', o.catatan)) return;
+          opMap[String(o.namaObat || '').trim().toLowerCase()] = o;
+        });
         const prevMap = {};
-        st.prevOpname.forEach(o => { prevMap[String(o.namaObat || '').trim().toLowerCase()] = o; });
+        st.prevOpname.forEach(o => {
+          if (isInternalMandiri('', o.catatan)) return;
+          prevMap[String(o.namaObat || '').trim().toLowerCase()] = o;
+        });
         const satMap = buildSatMap();
 
         const seen = new Map();
@@ -286,9 +314,9 @@
         };
 
         st.master.forEach(m => addItem(m.kode, m.nama, m.satuan, m.kelompok));
-        st.terima.forEach(t => addItem(t.kodeObat, t.namaObat, '-', 'LAIN-LAIN / Obat baru'));
-        st.opname.forEach(o => addItem(o.kodeObat, o.namaObat, '-', 'LAIN-LAIN / Obat baru'));
-        st.prevOpname.forEach(o => addItem(o.kodeObat, o.namaObat, '-', 'LAIN-LAIN / Obat baru'));
+        st.terima.forEach(t => { if (!isInternalMandiri(t.sumber, '')) addItem(t.kodeObat, t.namaObat, '-', 'LAIN-LAIN / Obat baru'); });
+        st.opname.forEach(o => { if (!isInternalMandiri('', o.catatan)) addItem(o.kodeObat, o.namaObat, '-', 'LAIN-LAIN / Obat baru'); });
+        st.prevOpname.forEach(o => { if (!isInternalMandiri('', o.catatan)) addItem(o.kodeObat, o.namaObat, '-', 'LAIN-LAIN / Obat baru'); });
         if (st.includeSatelit) {
           (st.satelitSummary || []).forEach(g => addItem(g.kodeObat, g.namaObat, '-', 'LAIN-LAIN / Obat baru'));
         }
@@ -477,16 +505,17 @@
           <div class="panel">
             ${st.inSub === 'terima' ? `
               <h3 style="margin:0 0 6px; font-size:1rem;">Input Penerimaan Obat</h3>
-              <p class="small muted" style="margin:0 0 12px;">Sumber mengandung &ldquo;IFK&rdquo; otomatis masuk <strong>Kolom 2 (IFK)</strong>, selain itu masuk <strong>Kolom 3 (Lain-lain)</strong>.</p>
+              <p class="small muted" style="margin:0 0 12px;">Pilih <strong>Utama</strong> untuk laporan ke IFK/Dinkes Bantul (Kolom 2 / Kolom 3). Pilih <strong>Mandiri Internal</strong> untuk arsip PRB, KB, atau Lainnya (tidak ikut LPLPO Utama).</p>
               <form id="formTerima">
                 <div class="grid-2">
                   <div class="field"><label for="trmTgl">Tanggal Terima</label><input type="date" id="trmTgl" value="${PantasUI.todayStr()}" required></div>
                   <div class="field"><label for="trmKat">Kategori / Sumber</label>
                     <select id="trmKat">
-                      <option value="IFK Bantul">IFK Bantul (LPLPO Utama)</option>
-                      <option value="Mandiri - PRB">Mandiri &mdash; PRB</option>
-                      <option value="Mandiri - KB">Mandiri &mdash; KB</option>
-                      <option value="Mandiri - Lainnya">Mandiri &mdash; Lainnya</option>
+                      <option value="IFK Bantul">Utama &mdash; IFK Bantul (Kolom 2)</option>
+                      <option value="Utama - Pembelian Mandiri / Relokasi">Utama &mdash; Pembelian Mandiri / Relokasi (Kolom 3)</option>
+                      <option value="Mandiri Internal - PRB">Mandiri Internal &mdash; PRB (Tidak ke IFK)</option>
+                      <option value="Mandiri Internal - KB">Mandiri Internal &mdash; KB (Tidak ke IFK)</option>
+                      <option value="Mandiri Internal - Lainnya">Mandiri Internal &mdash; Lainnya (Tidak ke IFK)</option>
                     </select>
                   </div>
                 </div>
@@ -527,10 +556,10 @@
                 <div class="grid-3">
                   <div class="field"><label for="opJenis">Kategori Laporan</label>
                     <select id="opJenis">
-                      <option value="">LPLPO Utama (IFK)</option>
-                      <option value="PRB">Mandiri &mdash; PRB</option>
-                      <option value="KB">Mandiri &mdash; KB</option>
-                      <option value="LAINNYA">Mandiri &mdash; Lainnya</option>
+                      <option value="">LPLPO Utama</option>
+                      <option value="PRB">Mandiri Internal &mdash; PRB</option>
+                      <option value="KB">Mandiri Internal &mdash; KB</option>
+                      <option value="LAINNYA">Mandiri Internal &mdash; Lainnya</option>
                     </select>
                   </div>
                   <div class="field"><label for="opKet">Keterangan (16)</label><input type="text" id="opKet" placeholder="Misal: POSYANDU / PRB"></div>
@@ -764,9 +793,53 @@
 
         let content = '';
         if (st.cekSub === 'neared') {
-          content = `<div class="panel table-wrap"><table><thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th></tr></thead><tbody>${near.length ? near.map(r => `<tr><td>${esc(r.src)}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td>${esc(r.qty)}</td><td><span class="chip ${r.days <= 30 ? 'chip-danger' : 'chip-warn'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada obat Near ED (&le; 90 hari).</td></tr>'}</tbody></table></div>`;
+          const allNeSrc = [...new Set(near.map(r => r.src))].sort((a, b) => a.localeCompare(b, 'id'));
+          const qNe = st.neSearch.trim().toLowerCase();
+          const nearFilt = near.filter(r => {
+            if (st.neSumber && r.src !== st.neSumber) return false;
+            if (qNe && !`${r.nm} ${r.batch} ${r.sumberDetail}`.toLowerCase().includes(qNe)) return false;
+            return true;
+          });
+          content = `
+            <div class="panel" style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1; min-width:220px;">
+                <input type="search" id="neSearch" value="${esc(st.neSearch)}" placeholder="Cari nama obat / batch..." style="max-width:260px;">
+                <select id="neSumber" style="max-width:190px;">
+                  <option value="">Semua Sumber (${near.length})</option>
+                  ${allNeSrc.map(s => `<option value="${esc(s)}" ${st.neSumber === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+                </select>
+                <span class="small muted">Menampilkan <strong>${nearFilt.length}</strong> dari ${near.length} item</span>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button type="button" class="btn btn-sm" id="btnNeCsv">Unduh CSV</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnNePrint">Cetak Pengumuman Dokter</button>
+              </div>
+            </div>
+            <div class="panel table-wrap"><table><thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th></tr></thead><tbody>${nearFilt.length ? nearFilt.map(r => `<tr><td>${esc(r.src)}${r.sumberDetail && r.sumberDetail !== r.src ? `<div class="small muted">${esc(r.sumberDetail)}</div>` : ''}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td style="text-align:right; font-weight:700;">${esc(r.qty)}</td><td><span class="chip ${r.days <= 30 ? 'chip-danger' : 'chip-warn'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada obat Near ED sesuai filter.</td></tr>'}</tbody></table></div>`;
         } else if (st.cekSub === 'terima') {
-          content = `<div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${st.terima.length ? st.terima.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)} ${(() => { const c = isIfk(r.sumber) ? 'IFK' : mandiriCatOf(r.sumber, ''); return c ? `<span class="chip ${c === 'IFK' ? 'chip-ok' : 'chip-warn'}" style="margin-left:4px;">${c}</span>` : ''; })()}</td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada penerimaan periode ini.</td></tr>'}</tbody></table></div>`;
+          const qTr = st.trSearch.trim().toLowerCase();
+          const trFilt = st.terima.filter(r => {
+            const b = terimaBadgeOf(r.sumber);
+            if (st.trKatFilter && b.key !== st.trKatFilter) return false;
+            if (qTr && !`${r.namaObat} ${r.batch || ''} ${r.sumber || ''}`.toLowerCase().includes(qTr)) return false;
+            return true;
+          });
+          content = `
+            <div class="panel" style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1; min-width:220px;">
+                <input type="search" id="trSearch" value="${esc(st.trSearch)}" placeholder="Cari nama obat / batch / sumber..." style="max-width:280px;">
+                <select id="trKatFilter" style="max-width:240px;">
+                  <option value="">Semua Kategori (${st.terima.length})</option>
+                  <option value="IFK" ${st.trKatFilter === 'IFK' ? 'selected' : ''}>Utama &mdash; IFK Bantul</option>
+                  <option value="UTAMA_LAIN" ${st.trKatFilter === 'UTAMA_LAIN' ? 'selected' : ''}>Utama &mdash; Pembelian / Relokasi</option>
+                  <option value="PRB" ${st.trKatFilter === 'PRB' ? 'selected' : ''}>Mandiri Internal &mdash; PRB</option>
+                  <option value="KB" ${st.trKatFilter === 'KB' ? 'selected' : ''}>Mandiri Internal &mdash; KB</option>
+                  <option value="LAINNYA" ${st.trKatFilter === 'LAINNYA' ? 'selected' : ''}>Mandiri Internal &mdash; Lainnya</option>
+                </select>
+                <span class="small muted">Menampilkan <strong>${trFilt.length}</strong> dari ${st.terima.length} transaksi</span>
+              </div>
+            </div>
+            <div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${trFilt.length ? trFilt.map(r => { const b = terimaBadgeOf(r.sumber); return `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)} <span class="chip ${b.cls}" style="margin-left:4px;">${esc(b.label)}</span></td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td style="text-align:right; font-weight:700;">${esc(r.qty)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada penerimaan sesuai filter.</td></tr>'}</tbody></table></div>`;
         } else if (st.cekSub === 'opname') {
           content = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Kode</th><th>Nama Obat</th><th>Awal</th><th>Pelayanan</th><th>G. Selatan</th><th>G. Utara</th><th>Infeksius</th><th>Subtotal 4</th><th>ED (6)</th><th>Minta</th></tr></thead><tbody>${st.opname.length ? st.opname.map(r => {
             const has4 = r.stokPelayanan !== null || r.stokGudangSel !== null || r.stokGudangUtara !== null || r.stokInfeksius !== null;
@@ -808,6 +881,109 @@
         body.querySelectorAll('[data-lcs]').forEach(b => { b.onclick = () => { st.cekSub = b.dataset.lcs; drawCek(); }; });
         const sf = document.getElementById('lpSatFilter');
         if (sf) sf.onchange = (e) => { st.satFilter = e.target.value; drawCek(); };
+
+        const neInp = document.getElementById('neSearch');
+        if (neInp) neInp.oninput = (e) => {
+          const pos = e.target.selectionStart;
+          st.neSearch = e.target.value;
+          drawCek();
+          const next = document.getElementById('neSearch');
+          if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch (_) {} }
+        };
+        const neSel = document.getElementById('neSumber');
+        if (neSel) neSel.onchange = (e) => { st.neSumber = e.target.value; drawCek(); };
+        const btnNeCsv = document.getElementById('btnNeCsv');
+        if (btnNeCsv) btnNeCsv.onclick = () => {
+          const qNe = st.neSearch.trim().toLowerCase();
+          const filt = near.filter(r => (!st.neSumber || r.src === st.neSumber) && (!qNe || `${r.nm} ${r.batch} ${r.sumberDetail}`.toLowerCase().includes(qNe)));
+          downloadNearEdCsv(filt);
+        };
+        const btnNePrint = document.getElementById('btnNePrint');
+        if (btnNePrint) btnNePrint.onclick = () => PantasUI.withLoader(btnNePrint, 'Menyiapkan...', async () => {
+          const qNe = st.neSearch.trim().toLowerCase();
+          const filt = near.filter(r => (!st.neSumber || r.src === st.neSumber) && (!qNe || `${r.nm} ${r.batch} ${r.sumberDetail}`.toLowerCase().includes(qNe)));
+          await printNearEdAnnouncement(filt);
+        });
+
+        const trInp = document.getElementById('trSearch');
+        if (trInp) trInp.oninput = (e) => {
+          const pos = e.target.selectionStart;
+          st.trSearch = e.target.value;
+          drawCek();
+          const next = document.getElementById('trSearch');
+          if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch (_) {} }
+        };
+        const trSel = document.getElementById('trKatFilter');
+        if (trSel) trSel.onchange = (e) => { st.trKatFilter = e.target.value; drawCek(); };
+      }
+
+      function downloadNearEdCsv(rows) {
+        const csv = [['Sumber','Detail Sumber','Nama Obat','Batch','Tgl ED','Qty','Sisa Hari'], ...rows.map(r => [r.src, r.sumberDetail || r.src, r.nm, r.batch, r.ed, r.qty, r.days])]
+          .map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+        a.download = `Near_ED_LPLPO_${st.periode}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+        PantasUI.toast(`CSV Near ED (${rows.length} item) berhasil diunduh.`, 'ok');
+      }
+
+      async function printNearEdAnnouncement(rows) {
+        const kop = await PantasUI.ensureKop();
+        const bodyRows = rows.length ? rows.map((r, i) => `
+          <tr>
+            <td class="c">${i + 1}</td>
+            <td class="l"><strong>${esc(r.nm)}</strong></td>
+            <td class="c">${esc(r.batch || '-')}</td>
+            <td class="c">${esc(r.src)}${r.sumberDetail && r.sumberDetail !== r.src ? `<br><span style="font-size:8pt;color:#333;">${esc(r.sumberDetail)}</span>` : ''}</td>
+            <td class="c">${esc(r.ed)}</td>
+            <td class="c" style="font-weight:700;">${esc(r.qty)}</td>
+            <td class="c" style="font-weight:700; ${r.days <= 30 ? 'background:#fee2e2;' : 'background:#fef3c7;'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</td>
+          </tr>`).join('')
+          : '<tr><td colspan="7" class="c" style="padding:12px;">Tidak ada obat Near ED (&le; 90 hari) sesuai filter saat ini.</td></tr>';
+
+        PantasUI.printHtml(`<div class="ne-sheet">
+          <style>
+            @page { size: 215mm 330mm portrait; margin: 12mm 14mm 14mm 14mm; }
+            .ne-sheet, .ne-sheet * { font-family: Arial, Helvetica, sans-serif; color: #000; box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .ne-title { text-align: center; font-size: 12pt; font-weight: 700; margin: 8px 0 3px; text-transform: uppercase; }
+            .ne-sub { text-align: center; font-size: 9.5pt; margin: 0 0 10px; }
+            .ne-intro { font-size: 9.5pt; line-height: 1.4; margin: 0 0 8px; text-align: justify; }
+            .ne-tbl { width: 100%; border-collapse: collapse; font-size: 9pt; }
+            .ne-tbl th, .ne-tbl td { border: 0.7pt solid #000; padding: 4px 6px; vertical-align: middle; }
+            .ne-tbl th { background: #e5e7eb; text-align: center; font-weight: 700; }
+            .ne-tbl td.c { text-align: center; }
+            .ne-tbl td.l { text-align: left; }
+            .ne-sign { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 9.5pt; page-break-inside: avoid; }
+            .ne-sign td { border: none; width: 50%; text-align: center; vertical-align: top; }
+            .ne-sign .sp { height: 48px; }
+          </style>
+          ${PantasUI.buildKopHeaderHtml(kop, 'portrait')}
+          <div class="ne-title">Pengumuman Daftar Obat Near ED (&le; 90 Hari)</div>
+          <div class="ne-sub">Periode Pemantauan: ${esc(PantasUI.formatBulanId(st.periode))} &middot; Dicetak: ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
+          <p class="ne-intro">Kepada Yth. <strong>Dokter &amp; Pemberi Resep UPTD Puskesmas Sanden</strong>, berikut kami sampaikan daftar obat yang mendekati tanggal kedaluwarsa (<em>Near ED</em> &le; 90 hari) sebagai acuan prioritas peresepan (prinsip <em>FEFO / First Expired First Out</em>) apabila sesuai indikasi klinis pasien.</p>
+          <table class="ne-tbl">
+            <thead>
+              <tr>
+                <th style="width:5%;">No</th>
+                <th style="width:31%;">Nama Obat / BMHP</th>
+                <th style="width:12%;">No. Batch</th>
+                <th style="width:18%;">Sumber</th>
+                <th style="width:12%;">Tgl ED</th>
+                <th style="width:9%;">Qty</th>
+                <th style="width:13%;">Sisa Hari</th>
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+          <table class="ne-sign">
+            <tr>
+              <td><br>Pengelola Obat<div class="sp"></div><u><strong>Annisa Fauzia, A.Md.Farm</strong></u><br>NIP. 199510092019022001</td>
+              <td>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}<br>Apoteker Penanggung Jawab<div class="sp"></div><u><strong>apt. Putri Nurul Hidayah, S.Farm</strong></u><br>NIP. 199210252022032012</td>
+            </tr>
+          </table>
+        </div>`, 'F4 portrait');
       }
 
       function buildOfficialLplpoHtml(kop) {
@@ -1316,20 +1492,11 @@
                 <td>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}<br>Apoteker Penanggung Jawab<div class="sp"></div><u><strong>apt. Putri Nurul Hidayah, S.Farm</strong></u><br>NIP. 199210252022032012</td>
               </tr>
             </table>
-            <div class="lp-note"><strong>Keterangan :</strong> Laporan ini memuat obat/BMHP non-IFK dari 3 kategori sumber yaitu <strong>PRB</strong>, <strong>KB</strong>, dan <strong>Lainnya</strong> (pembelian mandiri, hibah, atau relokasi).</div>
+            <div class="lp-note"><strong>Keterangan :</strong> Laporan ini memuat obat/BMHP <strong>Mandiri Internal</strong> (tidak disetorkan ke IFK Dinkes Bantul) dari 3 kategori sumber yaitu <strong>PRB</strong>, <strong>KB</strong>, dan <strong>Lainnya</strong>. Pembelian mandiri/relokasi yang dilaporkan ke IFK dicatat pada <strong>LPLPO Utama Kolom 3</strong>.</div>
           </div>`, 'F4 landscape');
         });
 
-        document.getElementById('btnCsvNearEd').onclick = () => {
-          const rows = getNearEdRows();
-          const csv = [['Sumber','Nama Obat','Batch','Tgl ED','Qty','Sisa Hari'], ...rows.map(r => [r.src, r.nm, r.batch, r.ed, r.qty, r.days])]
-            .map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
-          a.download = `Near_ED_LPLPO_${st.periode}.csv`;
-          a.click();
-          PantasUI.toast('CSV Near ED berhasil diunduh.', 'ok');
-        };
+        document.getElementById('btnCsvNearEd').onclick = () => downloadNearEdCsv(getNearEdRows());
 
         document.getElementById('btnLplpoCsv').onclick = () => {
           const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
