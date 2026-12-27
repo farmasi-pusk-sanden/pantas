@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.30.0 | index.html — Portal Utama Modern (Pencarian Cepat · Sidebar Akses Cepat · Bottom Nav 3 Menu) -->
+<!-- PANTAS v4.31.3 | index.html — Portal Utama Modern (Pencarian Cepat · Sidebar Akses Cepat · Bottom Nav 3 Menu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v4.30.0 — Portal Farmasi Puskesmas Sanden</title>
-  <link rel="manifest" href="./manifest.json?v=4.30.0">
+  <title>PANTAS v4.31.3 — Portal Farmasi Puskesmas Sanden</title>
+  <link rel="manifest" href="./manifest.json?v=4.31.3">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.30.0">
+  <link rel="stylesheet" href="./styles.css?v=4.31.3">
 </head>
 <body class="has-bottom-nav">
   <!-- LOGIN SSO SATU PINTU -->
@@ -21,7 +21,7 @@
           <rect x="4" y="4" width="16" height="16" rx="5"/>
         </svg>
       </div>
-      <h1>PANTAS <span class="ver-badge">v4.30.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v4.31.3</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <div id="pwaBannerAuth"></div>
       <form id="loginForm">
@@ -52,7 +52,7 @@
         <div class="idx-brand-mark">P</div>
         <div style="min-width:0;">
           <div style="font-weight:800; font-size:0.94rem; color:#0f172a; line-height:1.15;">PANTAS Farmasi</div>
-          <span class="ver-badge" id="sideVer" style="margin-left:0; margin-top:2px; display:inline-block;">v4.30.0</span>
+          <span class="ver-badge" id="sideVer" style="margin-left:0; margin-top:2px; display:inline-block;">v4.31.3</span>
         </div>
       </div>
 
@@ -95,7 +95,7 @@
           <div class="idx-brand-mark">P</div>
           <div style="min-width:0; display:flex; align-items:center; gap:7px;">
             <span style="font-weight:800; font-size:0.98rem; color:#0f172a; white-space:nowrap;">PANTAS Farmasi</span>
-            <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.30.0</span>
+            <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.31.3</span>
           </div>
         </div>
         <div class="idx-desktop-title" style="min-width:0;">
@@ -104,30 +104,29 @@
         </div>
         <span class="chip chip-info" id="hdrRoleChip" style="font-size:0.72rem;">-</span>
       </header>
-      <div class="container" style="padding-bottom:0; padding-top:8px;"><div id="pwaBannerDash"></div></div>
-      <main class="container" id="dashContent" style="padding-top:10px; padding-bottom:24px;"></main>
+      <main class="app-content" id="idxMain"><div id="pwaBannerDash"></div><div id="dashContent"></div></main>
     </div>
-
-    <!-- STICKY MOBILE BOTTOM NAVIGATION: Beranda · Menu · Pengaturan -->
-    <nav class="mb-bottom-nav mb-bottom-nav-3 no-print" id="mbBottomNav" aria-label="Navigasi utama">
-      <button type="button" class="mb-nav-btn active" data-idx-tab="beranda">
-        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
-        <span>Beranda</span>
-      </button>
-      <button type="button" class="mb-nav-btn" data-idx-tab="menu">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        <span>Menu</span>
-      </button>
-      <button type="button" class="mb-nav-btn" data-idx-tab="pengaturan">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-        <span>Pengaturan</span>
-      </button>
-    </nav>
   </div>
 
-  <script src="./config.js?v=4.30.0"></script>
-  <script src="./api.js?v=4.30.0"></script>
-  <script src="./ui.js?v=4.30.0"></script>
+  <!-- STICKY MOBILE BOTTOM NAVIGATION (direct child of body, proven on Android): Beranda · Menu · Pengaturan -->
+  <nav class="app-bottom-nav idx-bottom-nav-3 hidden no-print" id="idxBottomNav" aria-label="Navigasi utama">
+    <button type="button" class="app-bnav-btn active" data-idx-tab="beranda">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" class="app-bnav-btn" data-idx-tab="menu">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Menu</span>
+    </button>
+    <button type="button" class="app-bnav-btn" data-idx-tab="pengaturan">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      <span>Pengaturan</span>
+    </button>
+  </nav>
+
+  <script src="./config.js?v=4.31.3"></script>
+  <script src="./api.js?v=4.31.3"></script>
+  <script src="./ui.js?v=4.31.3"></script>
   <script>
     (() => {
       const PAGE_MAP = {
@@ -217,7 +216,7 @@
 
       function getQuickIds(role) {
         if (role === 'PKL') return ['lms', 'sop', 'formularium'];
-        if (role === 'KOORDINATOR') return ['suhu', 'sop'];
+        if (role === 'KOORDINATOR') return ['suhu', 'unit', 'sop', 'formularium'];
         if (role === 'VIEWER') return ['suhu', 'medbag', 'notulen', 'sop', 'lplpo', 'formularium'];
         return ['antrian', 'suhu', 'psychokey', 'medbag', 'ranap', 'lplpo'];
       }
@@ -324,6 +323,7 @@
       function showAuth() {
         document.getElementById('viewAuth').classList.remove('hidden');
         document.getElementById('viewDash').classList.add('hidden');
+        document.getElementById('idxBottomNav').classList.add('hidden');
         document.getElementById('authStatusNotice').textContent = PantasAPI.isConfigured()
           ? 'Terhubung ke API Gateway GAS · ' + PantasUI.version()
           : 'Isi GAS_API_URL di config.js';
@@ -354,10 +354,7 @@
         const el = document.getElementById('dashContent');
 
         if (activeTab === 'menu') {
-          el.innerHTML = `
-            ${renderSearchBox('Cari di semua menu layanan...')}
-            <div id="idxSearchResults">${renderGroupedModules(filterModules(modules, searchQuery))}</div>`;
-          bindSearch(modules);
+          el.innerHTML = renderGroupedModules(modules);
           return;
         }
 
@@ -403,15 +400,12 @@
         const quickIds = getQuickIds(role).filter(id => allowedIds.has(id) || role === 'ADMIN');
 
         el.innerHTML = `
-          ${renderSearchBox('Cari layanan... (mis. antrian, suhu, lplpo)')}
-          <div id="idxSearchResults" class="hidden"></div>
           <div id="idxDefaultContent">
             <section class="idx-hero-compact">
               <div style="min-width:0;">
                 <div class="idx-hero-date">${greetText()} &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
                 <div class="idx-hero-name">${esc(currentSession.user.nama || currentSession.user.username)}</div>
               </div>
-              <span class="idx-hero-status ${alerts.length ? 'is-warn' : ''}">${alerts.length ? `${alerts.length} Perlu Cek` : 'Terkendali'}</span>
             </section>
 
             ${alerts.length ? `
@@ -456,17 +450,14 @@
 
         const seeAll = el.querySelector('[data-go-menu]');
         if (seeAll) seeAll.onclick = () => { activeTab = 'menu'; renderActiveTab(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-        bindSearch(modules);
-        if (searchQuery.trim()) {
-          const inp = document.getElementById('idxSearchInput');
-          if (inp) inp.dispatchEvent(new Event('input'));
-        }
+
       }
 
       function renderDash(session) {
         currentSession = session;
         document.getElementById('viewAuth').classList.add('hidden');
         document.getElementById('viewDash').classList.remove('hidden');
+        document.getElementById('idxBottomNav').classList.remove('hidden');
         renderActiveTab();
 
         if (PantasAPI.isConfigured()) {
