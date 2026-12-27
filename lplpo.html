@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.47.0 | lplpo.html — Laporan LPLPO Format Resmi Dinkes Bantul (20 Kolom) -->
+<!-- PANTAS v4.49.0 | lplpo.html — Laporan LPLPO Format Resmi Dinkes Bantul (20 Kolom) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Laporan LPLPO — PANTAS v4.47.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.47.0">
+  <title>Laporan LPLPO — PANTAS v4.49.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.49.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.47.0">
+  <link rel="stylesheet" href="./styles.css?v=4.49.0">
 </head>
 <body>
   <datalist id="lplpoObatList"></datalist>
-  <script src="./config.js?v=4.47.0"></script>
-  <script src="./api.js?v=4.47.0"></script>
-  <script src="./ui.js?v=4.47.0"></script>
+  <script src="./config.js?v=4.49.0"></script>
+  <script src="./api.js?v=4.49.0"></script>
+  <script src="./ui.js?v=4.49.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -531,7 +531,26 @@
                 </div>
                 <input type="search" id="finSearch" value="${esc(st.finSearch || '')}" placeholder="Cari nama obat..." style="max-width:240px;">
               </div>
-              <div class="table-wrap" style="max-height:520px; overflow-y:auto;">
+              <div class="p-card-list">
+                ${filtRows.length ? filtRows.map((x, idx) => `
+                  <div class="panel" style="margin-bottom:8px;" data-fin-card="${idx}">
+                    <div style="font-weight:800; color:#0f172a;">${esc(x.nama)}</div>
+                    <div class="small muted" style="margin-bottom:6px;">${esc(x.satuan)} &middot; ${esc(x.kelompok)}</div>
+                    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; text-align:center; background:#f8fafc; border-radius:8px; padding:6px; margin-bottom:8px; font-size:0.74rem;">
+                      <div><div class="muted">Awal</div><strong>${x.stokAwal}</strong></div>
+                      <div><div class="muted">Terima</div><strong>${x.ifk + x.lain}</strong></div>
+                      <div><div class="muted">Aktif</div><strong style="color:#0f766e;">${x.sisaAktif}</strong></div>
+                      <div><div class="muted">ED</div><strong style="color:#b91c1c;">${x.sisaEd}</strong></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+                      <div class="field" style="margin:0;"><label class="small">Pemakaian (5)</label><input type="number" class="fin-pakai" min="0" value="${x.pemakaian}"></div>
+                      <div class="field" style="margin:0;"><label class="small">Minta (11)</label><input type="number" class="fin-minta" min="0" value="${x.permintaan}"></div>
+                    </div>
+                    <div class="field" style="margin:0 0 8px;"><label class="small">Ket (16)</label><input type="text" class="fin-ket" value="${esc(x.ket || '')}" placeholder="-"></div>
+                    <button type="button" class="btn btn-sm btn-primary btn-block fin-save" data-nama="${esc(x.nama)}" data-kode="${esc(x.kode || '')}" ${st.locked ? 'disabled' : ''}>Simpan</button>
+                  </div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada obat aktif bulan ini. Input transaksi di <strong>Farmasi Unit</strong> terlebih dahulu.</div>'}
+              </div>
+              <div class="table-wrap desktop-only-tbl" style="max-height:520px; overflow-y:auto;">
                 <table>
                   <thead><tr><th>Obat / BMHP</th><th style="text-align:right;">Awal (1)</th><th style="text-align:right;">Terima (2+3)</th><th style="text-align:right;">Aktif (7)</th><th style="text-align:right;">ED (6)</th><th>Pemakaian (5)</th><th>Minta (11)</th><th>Ket (16)</th><th>Aksi</th></tr></thead>
                   <tbody>
@@ -587,7 +606,7 @@
         };
         body.querySelectorAll('.fin-save').forEach(btn => {
           btn.onclick = () => PantasUI.withLoader(btn, 'Menyimpan...', async () => {
-            const tr = btn.closest('tr');
+            const tr = btn.closest('tr, [data-fin-card]');
             await PantasAPI.request('lplpo.opnameSave', {
               periode: st.periode,
               kodeObat: btn.dataset.kode || '',
@@ -673,7 +692,8 @@
                 <button type="button" class="btn btn-primary btn-sm" id="btnNePrint">Cetak Pengumuman Dokter</button>
               </div>
             </div>
-            <div class="panel table-wrap"><table><thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th><th>Aksi</th></tr></thead><tbody>${nearFilt.length ? nearFilt.map((r, i) => `<tr><td>${esc(r.src)}${r.sumberDetail && r.sumberDetail !== r.src ? `<div class="small muted">${esc(r.sumberDetail)}</div>` : ''}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td style="text-align:right; font-weight:700;">${esc(r.qty)}</td><td><span class="chip ${r.days <= 30 ? 'chip-danger' : 'chip-warn'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td><td>${canWrite && r.src !== 'Karantina' ? `<button type="button" class="btn btn-sm" data-move-krn="${i}" style="color:#b91c1c; border-color:#fecaca;">Ke Karantina</button>` : '-'}</td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;">Tidak ada obat Near ED sesuai filter.</td></tr>'}</tbody></table></div>`;
+            <div class="p-card-list">${nearFilt.length ? nearFilt.map((r, i) => `<div class="panel" style="margin-bottom:8px;"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;"><div><strong>${esc(r.nm)}</strong><div class="small muted">${esc(r.src)} &middot; Batch: ${esc(r.batch)} &middot; ED: ${esc(r.ed)}</div></div><span class="chip ${r.days <= 30 ? 'chip-danger' : 'chip-warn'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></div><div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;"><span class="small">Qty: <strong>${esc(r.qty)}</strong></span>${canWrite && r.src !== 'Karantina' ? `<button type="button" class="btn btn-sm" data-move-krn="${i}" style="color:#b91c1c; border-color:#fecaca;">Ke Karantina</button>` : ''}</div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Tidak ada obat Near ED sesuai filter.</div>'}</div>
+            <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th><th>Aksi</th></tr></thead><tbody>${nearFilt.length ? nearFilt.map((r, i) => `<tr><td>${esc(r.src)}${r.sumberDetail && r.sumberDetail !== r.src ? `<div class="small muted">${esc(r.sumberDetail)}</div>` : ''}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td style="text-align:right; font-weight:700;">${esc(r.qty)}</td><td><span class="chip ${r.days <= 30 ? 'chip-danger' : 'chip-warn'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td><td>${canWrite && r.src !== 'Karantina' ? `<button type="button" class="btn btn-sm" data-move-krn="${i}" style="color:#b91c1c; border-color:#fecaca;">Ke Karantina</button>` : '-'}</td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;">Tidak ada obat Near ED sesuai filter.</td></tr>'}</tbody></table></div>`;
         } else if (st.cekSub === 'terima') {
           const qTr = st.trSearch.trim().toLowerCase();
           const trFilt = st.terima.filter(r => {
@@ -697,7 +717,8 @@
                 <span class="small muted">Menampilkan <strong>${trFilt.length}</strong> dari ${st.terima.length} transaksi</span>
               </div>
             </div>
-            <div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${trFilt.length ? trFilt.map(r => { const b = terimaBadgeOf(r.sumber); return `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)} <span class="chip ${b.cls}" style="margin-left:4px;">${esc(b.label)}</span></td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td style="text-align:right; font-weight:700;">${esc(r.qty)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada penerimaan sesuai filter.</td></tr>'}</tbody></table></div>`;
+            <div class="p-card-list">${trFilt.length ? trFilt.map(r => { const b = terimaBadgeOf(r.sumber); return `<div class="panel" style="margin-bottom:8px;"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;"><div><strong>${esc(r.namaObat)}</strong><div class="small muted">${esc(r.tanggal)} &middot; Batch: ${esc(r.batch || '-')} &middot; ED: ${esc(r.tglEd || '-')}</div></div><span class="chip ${b.cls}">${esc(b.label)}</span></div><div class="small" style="margin-top:6px;">${esc(r.sumber)} &middot; Qty: <strong>${esc(r.qty)}</strong></div></div>`; }).join('') : '<div class="panel muted" style="text-align:center;">Tidak ada penerimaan sesuai filter.</div>'}</div>
+            <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${trFilt.length ? trFilt.map(r => { const b = terimaBadgeOf(r.sumber); return `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)} <span class="chip ${b.cls}" style="margin-left:4px;">${esc(b.label)}</span></td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td style="text-align:right; font-weight:700;">${esc(r.qty)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada penerimaan sesuai filter.</td></tr>'}</tbody></table></div>`;
         } else if (st.cekSub === 'opname') {
           content = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Kode</th><th>Nama Obat</th><th>Awal</th><th>Pelayanan</th><th>G. Selatan</th><th>G. Utara</th><th>Infeksius</th><th>Subtotal 4</th><th>ED (6)</th><th>Minta</th></tr></thead><tbody>${st.opname.length ? st.opname.map(r => {
             const has4 = r.stokPelayanan !== null || r.stokGudangSel !== null || r.stokGudangUtara !== null || r.stokInfeksius !== null;
@@ -708,7 +729,8 @@
             return `<div class="p-card"><div class="p-card-head"><div><strong>${esc(r.namaObat)}</strong><div class="small muted">Awal: ${r.stokAwal !== null ? r.stokAwal : '-'} &middot; ED: ${r.sisaEd !== null ? r.sisaEd : 0} &middot; Minta: ${r.permintaan !== null ? r.permintaan : '-'}</div></div><span class="chip chip-ok">Sub: ${esc(r.stokFisik)}</span></div>${has4 ? `<div class="small" style="display:grid; grid-template-columns:1fr 1fr; gap:3px 10px;"><div>Pelayanan: <strong>${r.stokPelayanan ?? 0}</strong></div><div>G. Selatan: <strong>${r.stokGudangSel ?? 0}</strong></div><div>G. Utara: <strong>${r.stokGudangUtara ?? 0}</strong></div><div>Infeksius: <strong>${r.stokInfeksius ?? 0}</strong></div></div>` : '<div class="small muted">Input total gabungan lama.</div>'}</div>`;
           }).join('') : '<div class="panel muted" style="text-align:center;">Belum ada opname periode ini.</div>'}</div>`;
         } else if (st.cekSub === 'karantina') {
-          content = `<div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead><tbody>${st.karantina.length ? st.karantina.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td><td>${esc(r.tindakLanjut)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada karantina ED.</td></tr>'}</tbody></table></div>`;
+          content = `<div class="p-card-list">${st.karantina.length ? st.karantina.map(r => `<div class="panel" style="margin-bottom:8px;"><div style="display:flex; justify-content:space-between; gap:8px;"><strong>${esc(r.namaObat)}</strong><span class="chip chip-danger">Qty: ${esc(r.qty)}</span></div><div class="small muted">${esc(r.tanggal)} &middot; Batch: ${esc(r.batch || '-')} &middot; ED: ${esc(r.tglEd || '-')}</div><div class="small" style="margin-top:4px;">${esc(r.tindakLanjut)}</div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada karantina ED.</div>'}</div>
+          <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead><tbody>${st.karantina.length ? st.karantina.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td><td>${esc(r.tindakLanjut)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada karantina ED.</td></tr>'}</tbody></table></div>`;
         } else if (st.cekSub === 'satelit') {
           const allSrc = [...new Set(st.satelitStok.map(x => x.subSumber))].sort((a, b) => a.localeCompare(b, 'id'));
           const filt = st.satFilter ? st.satelitStok.filter(x => x.subSumber === st.satFilter) : st.satelitStok;
@@ -724,7 +746,8 @@
             <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Sumber</th><th>Tas / Unit</th><th>Kode</th><th>Nama Obat / BMHP</th><th>Qty</th><th>Tgl ED</th><th>Status</th></tr></thead><tbody>${filt.length ? filt.map(r => `<tr><td>${esc(r.sumber === 'MEDBAG' ? 'Tas Medis' : 'Satelit Unit')}</td><td><strong>${esc(r.subSumber)}</strong></td><td>${esc(r.kodeObat || '-')}</td><td>${esc(r.namaObat)}</td><td style="text-align:right; font-weight:700;">${r.qty}</td><td>${esc(r.tglEd || '-')}</td><td><span class="chip ${r.isEd ? 'chip-danger' : 'chip-ok'}">${r.isEd ? 'ED' : 'Aktif'}</span></td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;">Belum ada sisa stok tercatat di Tas / Satelit Unit.</td></tr>'}</tbody></table></div>
             <div class="p-card-list">${filt.length ? filt.map(r => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(r.namaObat)}</strong><div class="small muted">${esc(r.subSumber)} &middot; ED: ${esc(r.tglEd || '-')}</div></div><span class="chip ${r.isEd ? 'chip-danger' : 'chip-ok'}">${r.isEd ? 'ED' : 'Aktif'}</span></div><div class="small">Sisa stok: <strong>${r.qty}</strong></div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada sisa stok tercatat.</div>'}</div>`;
         } else {
-          content = `<div class="panel table-wrap"><table><thead><tr><th>Nama Obat</th><th>Sat</th><th>Awal (1)</th><th>IFK (2)</th><th>Lain (3)</th><th>Pers (4)</th><th>Pakai (5)</th><th>ED (6)</th><th>Aktif (7)</th><th>Opt (9)</th><th>Sedia (10)</th><th>Minta (11)</th></tr></thead><tbody>${rekapRows.length ? rekapRows.map(r => `<tr><td><strong>${esc(r.nama)}</strong><div class="small muted">${esc(r.kelompok)}</div></td><td>${esc(r.satuan)}</td><td style="text-align:right;">${r.stokAwal}</td><td style="text-align:right;">${r.ifk}</td><td style="text-align:right;">${r.lain}</td><td style="text-align:right;">${r.persediaan}</td><td style="text-align:right;">${r.pemakaian}</td><td style="text-align:right;">${r.sisaEd}${r.satEdAdd ? `<div class="small" style="color:#b91c1c;">(+${r.satEdAdd})</div>` : ''}</td><td style="text-align:right;">${r.sisaAktif}${r.satAktifAdd ? `<div class="small" style="color:#0f766e;">(+${r.satAktifAdd})</div>` : ''}</td><td style="text-align:right;">${r.stokOptimum}</td><td style="text-align:right;">${r.stokOptimum > 0 ? Math.round(r.ketersediaan) + '%' : '0%'}</td><td style="text-align:right;">${r.permintaan}</td></tr>`).join('') : '<tr><td colspan="12" class="muted" style="text-align:center;">Belum ada transaksi LPLPO periode ini.</td></tr>'}</tbody></table></div>`;
+          content = `<div class="p-card-list">${rekapRows.length ? rekapRows.map(r => `<div class="panel" style="margin-bottom:8px;"><div style="display:flex; justify-content:space-between; gap:8px;"><div><strong>${esc(r.nama)}</strong><div class="small muted">${esc(r.satuan)} &middot; ${esc(r.kelompok)}</div></div><span class="chip chip-ok">Aktif: ${r.sisaAktif}</span></div><div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; text-align:center; background:#f8fafc; border-radius:8px; padding:6px; margin-top:8px; font-size:0.74rem;"><div><div class="muted">Awal</div><strong>${r.stokAwal}</strong></div><div><div class="muted">Terima</div><strong>${r.ifk + r.lain}</strong></div><div><div class="muted">Pakai</div><strong>${r.pemakaian}</strong></div><div><div class="muted">ED</div><strong style="color:#b91c1c;">${r.sisaEd}</strong></div></div><div class="small muted" style="display:flex; justify-content:space-between; margin-top:6px;"><span>Opt: ${r.stokOptimum} (${r.stokOptimum > 0 ? Math.round(r.ketersediaan) + '%' : '0%'})</span><span>Minta: <strong>${r.permintaan}</strong></span></div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada transaksi LPLPO periode ini.</div>'}</div>
+          <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Nama Obat</th><th>Sat</th><th>Awal (1)</th><th>IFK (2)</th><th>Lain (3)</th><th>Pers (4)</th><th>Pakai (5)</th><th>ED (6)</th><th>Aktif (7)</th><th>Opt (9)</th><th>Sedia (10)</th><th>Minta (11)</th></tr></thead><tbody>${rekapRows.length ? rekapRows.map(r => `<tr><td><strong>${esc(r.nama)}</strong><div class="small muted">${esc(r.kelompok)}</div></td><td>${esc(r.satuan)}</td><td style="text-align:right;">${r.stokAwal}</td><td style="text-align:right;">${r.ifk}</td><td style="text-align:right;">${r.lain}</td><td style="text-align:right;">${r.persediaan}</td><td style="text-align:right;">${r.pemakaian}</td><td style="text-align:right;">${r.sisaEd}${r.satEdAdd ? `<div class="small" style="color:#b91c1c;">(+${r.satEdAdd})</div>` : ''}</td><td style="text-align:right;">${r.sisaAktif}${r.satAktifAdd ? `<div class="small" style="color:#0f766e;">(+${r.satAktifAdd})</div>` : ''}</td><td style="text-align:right;">${r.stokOptimum}</td><td style="text-align:right;">${r.stokOptimum > 0 ? Math.round(r.ketersediaan) + '%' : '0%'}</td><td style="text-align:right;">${r.permintaan}</td></tr>`).join('') : '<tr><td colspan="12" class="muted" style="text-align:center;">Belum ada transaksi LPLPO periode ini.</td></tr>'}</tbody></table></div>`;
         }
 
         body.innerHTML = `

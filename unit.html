@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.47.0 | unit.html — Farmasi Unit, Gudang Utama & Kotak Emergency (Beranda · Transaksi · Stok · Riwayat) -->
+<!-- PANTAS v4.49.0 | unit.html — Farmasi Unit, Gudang Utama & Kotak Emergency (Beranda · Transaksi · Stok · Riwayat) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Unit — PANTAS v4.47.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.47.0">
+  <title>Farmasi Unit — PANTAS v4.49.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.49.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.47.0">
+  <link rel="stylesheet" href="./styles.css?v=4.49.0">
 </head>
 <body>
   <datalist id="unitObatList"></datalist>
-  <script src="./config.js?v=4.47.0"></script>
-  <script src="./api.js?v=4.47.0"></script>
-  <script src="./ui.js?v=4.47.0"></script>
+  <script src="./config.js?v=4.49.0"></script>
+  <script src="./api.js?v=4.49.0"></script>
+  <script src="./ui.js?v=4.49.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
@@ -491,7 +491,20 @@
               <button type="button" class="btn btn-primary btn-sm" id="btnRwEmg">Cetak Emergency Kit F4</button>
             </div>
           </div>
-          <div class="panel table-wrap">
+          <div class="p-card-list">
+            ${filt.length ? filt.map(m => `
+              <div class="panel" style="margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div style="min-width:0;"><strong>${esc(m.namaObat)}</strong><div class="small muted">${esc(m.tanggal)} &middot; ${esc(m.unitId)}</div></div>
+                  <span class="chip ${arahChipCls(m.arah)}">${esc(m.arah)}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; gap:8px;">
+                  <span class="small muted" style="min-width:0; overflow-wrap:anywhere;">${esc(m.tindakLanjut || '-')}</span>
+                  <strong style="white-space:nowrap;">Qty: ${m.qty}</strong>
+                </div>
+              </div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada riwayat transaksi sesuai filter.</div>'}
+          </div>
+          <div class="panel table-wrap desktop-only-tbl">
             <table>
               <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Jenis</th><th>Obat / BMHP</th><th style="text-align:right;">Qty</th><th>Keterangan</th></tr></thead>
               <tbody>${filt.length ? filt.map(m => `

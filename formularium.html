@@ -1,20 +1,190 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.47.0 | formularium.html — Perpustakaan Formularium (Daftar · Kelola, KOORDINATOR read-only) -->
+<!-- PANTAS v4.49.0 | formularium.html — Perpustakaan Formularium dengan E-Book Flipbook Reader -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Formularium Farmasi — PANTAS v4.47.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.47.0">
+  <title>Formularium Farmasi — PANTAS v4.49.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.49.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.47.0">
+  <link rel="stylesheet" href="./styles.css?v=4.49.0">
+  <style>
+    /* Inline E-Book Flipbook Reader (3D page-turn effect) */
+    .fb-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+      display: flex;
+      flex-direction: column;
+      color: #f8fafc;
+      padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    }
+    .fb-overlay.hidden { display: none !important; }
+    @media (max-width: 600px) { .fb-topbar { flex-wrap: wrap; } .fb-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; } }
+    .fb-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 8px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .fb-title-wrap { min-width: 0; }
+    .fb-title { font-weight: 800; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fb-sub { font-size: 0.74rem; color: #94a3b8; }
+    .fb-actions { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
+    .fb-btn {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .fb-btn:hover { background: rgba(255,255,255,0.22); }
+    .fb-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .fb-btn-primary { background: #0f766e; border-color: #14b8a6; }
+    .fb-btn-primary:hover { background: #0d9488; }
+
+    .fb-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 6px;
+      perspective: 2200px;
+      overflow: hidden;
+    }
+    .fb-book {
+      position: relative;
+      width: 100%;
+      max-width: 980px;
+      height: 100%;
+      max-height: 82vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      transform-style: preserve-3d;
+    }
+    .fb-page-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #fdfbf7;
+      border-radius: 6px 14px 14px 6px;
+      box-shadow:
+        -10px 0 24px rgba(0,0,0,0.35),
+        inset 18px 0 28px -18px rgba(15,23,42,0.38),
+        0 20px 44px rgba(0,0,0,0.5);
+      overflow: hidden;
+      transform-origin: left center;
+      transition: transform 0.52s cubic-bezier(0.22, 0.85, 0.32, 1), opacity 0.3s ease;
+    }
+    .fb-page-frame.flip-next {
+      transform: rotateY(-28deg) scale(0.96);
+      opacity: 0.55;
+    }
+    .fb-page-frame.flip-prev {
+      transform: rotateY(28deg) scale(0.96);
+      opacity: 0.55;
+    }
+    .fb-spine {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(15,23,42,0.28) 0%, rgba(15,23,42,0.08) 45%, rgba(255,255,255,0) 100%);
+      z-index: 4;
+    }
+    .fb-edge-stack {
+      position: absolute;
+      right: -7px;
+      top: 6px;
+      bottom: 6px;
+      width: 8px;
+      background: repeating-linear-gradient(90deg, #e2e8f0 0px, #e2e8f0 1px, #f8fafc 1px, #f8fafc 2px);
+      border-radius: 0 6px 6px 0;
+      box-shadow: 4px 4px 12px rgba(0,0,0,0.35);
+      pointer-events: none;
+    }
+    .fb-canvas-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 8px;
+      background: #f5f2ea;
+    }
+    .fb-canvas-wrap canvas {
+      max-width: 100%;
+      max-height: 100%;
+      height: auto;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+      border-radius: 3px;
+      background: #fff;
+    }
+    .fb-iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #fff;
+    }
+    .fb-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #fdfbf7;
+      color: #0f172a;
+      gap: 10px;
+      font-weight: 700;
+      z-index: 3;
+      text-align: center;
+      padding: 20px;
+    }
+    .fb-bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+    }
+    .fb-page-info {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      min-width: 112px;
+      text-align: center;
+    }
+    .fb-hint {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      text-align: center;
+      width: 100%;
+    }
+  </style>
 </head>
 <body>
-  <script src="./config.js?v=4.47.0"></script>
-  <script src="./api.js?v=4.47.0"></script>
-  <script src="./ui.js?v=4.47.0"></script>
+  <script src="./config.js?v=4.49.0"></script>
+  <script src="./api.js?v=4.49.0"></script>
+  <script src="./ui.js?v=4.49.0"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'KOORDINATOR', 'VIEWER', 'PKL']);
@@ -32,6 +202,15 @@
 
       const st = { tab: 'lib', items: [], fileDataUrl: '' };
 
+      const fb = {
+        pdfDoc: null,
+        page: 1,
+        total: 0,
+        zoom: 1,
+        mode: 'iframe', // 'canvas' | 'iframe'
+        currentItem: null
+      };
+
       const NAV_ITEMS = [
         { id: 'lib',    label: 'Daftar', icon: ICONS.list },
         { id: 'kelola', label: 'Kelola', icon: ICONS.edit }
@@ -39,7 +218,7 @@
 
       const shell = PantasUI.mountAppShell({
         title: 'Formularium Farmasi',
-        subtitle: canWrite ? 'Koleksi & Kelola E-Book' : 'Koleksi E-Book (Baca)',
+        subtitle: canWrite ? 'E-Book Flipbook & Kelola' : 'E-Book Flipbook (Baca)',
         splashTitle: 'Memuat Formularium',
         splashSub: 'Menyiapkan rak digital formularium puskesmas...',
         iconSvg: ICONS.book,
@@ -49,6 +228,171 @@
         onTab: (id) => { st.tab = id; draw(); }
       });
       const body = shell.bodyEl;
+
+      // Mount Flipbook overlay once
+      const overlay = document.createElement('div');
+      overlay.id = 'fbOverlay';
+      overlay.className = 'fb-overlay hidden';
+      overlay.innerHTML = `
+        <div class="fb-topbar">
+          <div class="fb-title-wrap">
+            <div class="fb-title" id="fbTitle">Formularium</div>
+            <div class="fb-sub" id="fbSub">Mode E-Book Flipbook</div>
+          </div>
+          <div class="fb-actions">
+            <label class="fb-btn" title="Pilih file PDF dari perangkat untuk efek balik lembar 3D penuh" style="cursor:pointer;">
+              Flipbook PDF Lokal
+              <input type="file" id="fbLocalPdf" accept="application/pdf" style="display:none;">
+            </label>
+            <a class="fb-btn" id="fbExtLink" href="#" target="_blank" rel="noopener" style="display:none;">Tab Baru</a>
+            <button type="button" class="fb-btn fb-btn-primary" id="fbClose">Tutup</button>
+          </div>
+        </div>
+        <div class="fb-stage">
+          <div class="fb-book">
+            <div class="fb-page-frame" id="fbFrame">
+              <div class="fb-spine"></div>
+              <div class="fb-loading" id="fbLoading">Menyiapkan halaman e-book...</div>
+              <div class="fb-canvas-wrap" id="fbCanvasWrap" style="display:none;"><canvas id="fbCanvas"></canvas></div>
+              <iframe class="fb-iframe" id="fbIframe" style="display:none;" allow="autoplay"></iframe>
+            </div>
+            <div class="fb-edge-stack"></div>
+          </div>
+        </div>
+        <div class="fb-bottombar" id="fbBottom">
+          <button type="button" class="fb-btn" id="fbPrev">&larr; Lembar Sebelumnya</button>
+          <span class="fb-page-info" id="fbPageInfo">Hal. 1 / 1</span>
+          <button type="button" class="fb-btn" id="fbNext">Lembar Berikutnya &rarr;</button>
+          <button type="button" class="fb-btn" id="fbZoomOut">&minus;</button>
+          <button type="button" class="fb-btn" id="fbZoomIn">+</button>
+          <div class="fb-hint" id="fbHint">Gunakan tombol kiri/kanan keyboard atau geser layar untuk membalik halaman.</div>
+        </div>`;
+      document.body.appendChild(overlay);
+
+      function toDrivePreviewUrl(url) {
+        const s = String(url || '').trim();
+        const m1 = s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (m1) return `https://drive.google.com/file/d/${m1[1]}/preview`;
+        const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (m2 && s.includes('drive.google.com')) return `https://drive.google.com/file/d/${m2[1]}/preview`;
+        return s;
+      }
+
+      function animateFlip(dir) {
+        const fr = document.getElementById('fbFrame');
+        fr.classList.remove('flip-next', 'flip-prev');
+        void fr.offsetWidth;
+        fr.classList.add(dir === 'next' ? 'flip-next' : 'flip-prev');
+        setTimeout(() => fr.classList.remove('flip-next', 'flip-prev'), 280);
+      }
+
+      async function renderCanvasPage(dir) {
+        if (!fb.pdfDoc) return;
+        if (dir) animateFlip(dir);
+        const page = await fb.pdfDoc.getPage(fb.page);
+        const wrap = document.getElementById('fbCanvasWrap');
+        const maxW = Math.max(280, (wrap.clientWidth || 720) - 24);
+        const baseVp = page.getViewport({ scale: 1 });
+        const fitScale = Math.min(2.2, (maxW / baseVp.width)) * fb.zoom;
+        const vp = page.getViewport({ scale: fitScale });
+        const canvas = document.getElementById('fbCanvas');
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        document.getElementById('fbPageInfo').textContent = `Hal. ${fb.page} / ${fb.total}`;
+        document.getElementById('fbPrev').disabled = fb.page <= 1;
+        document.getElementById('fbNext').disabled = fb.page >= fb.total;
+      }
+
+      async function openPdfInCanvas(source, title, subLabel) {
+        const loading = document.getElementById('fbLoading');
+        const cWrap = document.getElementById('fbCanvasWrap');
+        const iframe = document.getElementById('fbIframe');
+        loading.style.display = 'flex';
+        loading.textContent = 'Merender halaman E-Book Flipbook...';
+        cWrap.style.display = 'none';
+        iframe.style.display = 'none';
+
+        if (!window.pdfjsLib) throw new Error('PDF.js belum termuat.');
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        fb.pdfDoc = await window.pdfjsLib.getDocument(source).promise;
+        fb.total = fb.pdfDoc.numPages;
+        fb.page = 1;
+        fb.zoom = 1;
+        fb.mode = 'canvas';
+        document.getElementById('fbTitle').textContent = title || 'Formularium';
+        document.getElementById('fbSub').textContent = subLabel || `Mode Flipbook 3D · ${fb.total} halaman`;
+        document.getElementById('fbBottom').style.display = 'flex';
+        loading.style.display = 'none';
+        cWrap.style.display = 'flex';
+        await renderCanvasPage();
+      }
+
+      function openInIframe(url, title, edisi) {
+        const loading = document.getElementById('fbLoading');
+        const cWrap = document.getElementById('fbCanvasWrap');
+        const iframe = document.getElementById('fbIframe');
+        fb.mode = 'iframe';
+        fb.pdfDoc = null;
+        cWrap.style.display = 'none';
+        loading.style.display = 'flex';
+        loading.textContent = 'Membuka buku di dalam aplikasi...';
+        iframe.style.display = 'block';
+        iframe.onload = () => { loading.style.display = 'none'; };
+        iframe.src = toDrivePreviewUrl(url);
+        document.getElementById('fbTitle').textContent = title || 'Formularium';
+        document.getElementById('fbSub').textContent = `Edisi ${edisi || '-'} · Dibaca langsung di dalam aplikasi (klik "Flipbook PDF Lokal" untuk efek balik lembar 3D)`;
+        document.getElementById('fbBottom').style.display = 'none';
+        setTimeout(() => { loading.style.display = 'none'; }, 1800);
+      }
+
+      async function openFlipbook(item) {
+        if (!item || !item.driveUrl) return PantasUI.toast('Belum ada tautan PDF untuk edisi ini.', 'warn');
+        fb.currentItem = item;
+        const ext = document.getElementById('fbExtLink');
+        ext.href = item.driveUrl;
+        ext.style.display = 'inline-flex';
+        overlay.classList.remove('hidden');
+
+        const isDrive = String(item.driveUrl).includes('drive.google.com');
+        if (!isDrive && window.pdfjsLib) {
+          try {
+            await openPdfInCanvas({ url: item.driveUrl }, item.judul, `Edisi ${item.edisiTahun} · Efek Flipbook 3D`);
+            return;
+          } catch (_) {
+            // Fallback ke iframe bila CORS diblokir
+          }
+        }
+        openInIframe(item.driveUrl, item.judul, item.edisiTahun);
+      }
+
+      document.getElementById('fbClose').onclick = () => {
+        overlay.classList.add('hidden');
+        document.getElementById('fbIframe').src = 'about:blank';
+        fb.pdfDoc = null;
+      };
+      document.getElementById('fbPrev').onclick = () => { if (fb.page > 1) { fb.page--; renderCanvasPage('prev'); } };
+      document.getElementById('fbNext').onclick = () => { if (fb.page < fb.total) { fb.page++; renderCanvasPage('next'); } };
+      document.getElementById('fbZoomIn').onclick = () => { fb.zoom = Math.min(2.4, fb.zoom + 0.2); renderCanvasPage(); };
+      document.getElementById('fbZoomOut').onclick = () => { fb.zoom = Math.max(0.6, fb.zoom - 0.2); renderCanvasPage(); };
+      document.getElementById('fbLocalPdf').onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          const buf = await f.arrayBuffer();
+          await openPdfInCanvas({ data: new Uint8Array(buf) }, f.name.replace(/\.pdf$/i, ''), 'Flipbook 3D Lokal (Efek Balik Lembar Penuh)');
+        } catch (err) {
+          PantasUI.toast('Gagal merender PDF: ' + (err.message || err), 'err');
+        }
+      };
+
+      document.addEventListener('keydown', (e) => {
+        if (overlay.classList.contains('hidden') || fb.mode !== 'canvas') return;
+        if (e.key === 'ArrowRight' && fb.page < fb.total) { fb.page++; renderCanvasPage('next'); }
+        if (e.key === 'ArrowLeft' && fb.page > 1) { fb.page--; renderCanvasPage('prev'); }
+        if (e.key === 'Escape') document.getElementById('fbClose').click();
+      });
 
       function bindCarousel() {
         const track = document.getElementById('frmTrack');
@@ -76,9 +420,12 @@
       function draw() {
         if (st.tab === 'lib') {
           body.innerHTML = `<section class="panel">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-              <div><strong style="font-size:1rem;">Koleksi Formularium (${st.items.length})</strong><div class="small muted">Geser perlahan ke samping untuk melihat edisi buku</div></div>
-              <button type="button" class="btn btn-sm" id="btnFrmReload">Muat Ulang</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <div><strong style="font-size:1rem;">Koleksi Formularium (${st.items.length})</strong><div class="small muted">Klik <strong>Baca E-Book</strong> untuk membuka langsung di dalam aplikasi tanpa pindah ke Google Drive</div></div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <label class="btn btn-sm" style="cursor:pointer;">Buka PDF Lokal (Flipbook 3D)<input type="file" id="btnOpenLocalMain" accept="application/pdf" style="display:none;"></label>
+                <button type="button" class="btn btn-sm" id="btnFrmReload">Muat Ulang</button>
+              </div>
             </div>
             <div class="ebook-wrap">
               <div class="ebook-track" id="frmTrack">${st.items.length ? st.items.map((x, idx) => `
@@ -91,13 +438,28 @@
                   <div class="ebook-meta">
                     <div class="small muted">Diunggah: ${esc(x.tglUpload || '-')}</div>
                     <div class="small muted">Oleh: ${esc(x.uploadedBy || '-')}</div>
-                    <div style="margin-top:auto;">${x.driveUrl ? `<a class="btn btn-primary btn-sm btn-block" style="text-decoration:none; text-align:center;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Baca E-Book (PDF)</a>` : `<span class="muted small">Belum ada tautan PDF</span>`}</div>
+                    <div style="margin-top:auto;">${x.driveUrl ? `<button type="button" class="btn btn-primary btn-sm btn-block" data-read-idx="${idx}">Baca E-Book</button>` : `<span class="muted small">Belum ada tautan PDF</span>`}</div>
                   </div>
                 </article>`).join('') : `<article class="ebook-card"><div class="ebook-cover theme-teal"><span class="ebook-cover-badge">PERPUSTAKAAN DIGITAL</span><div class="ebook-cover-title">Belum Ada Edisi Formularium</div>${BOOK_SVG}</div><div class="ebook-meta"><div class="small muted">Belum ada edisi formularium tersimpan.</div></div></article>`}</div>
               <div class="ebook-nav"><button type="button" class="btn btn-sm" id="frmPrev">‹</button><div class="ebook-dots" id="frmDots"></div><button type="button" class="btn btn-sm" id="frmNext">›</button></div>
             </div>
           </section>`;
           document.getElementById('btnFrmReload').onclick = () => PantasUI.withLoader(document.getElementById('btnFrmReload'), 'Memuat...', load);
+          document.getElementById('btnOpenLocalMain').onchange = async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            overlay.classList.remove('hidden');
+            document.getElementById('fbExtLink').style.display = 'none';
+            try {
+              const buf = await f.arrayBuffer();
+              await openPdfInCanvas({ data: new Uint8Array(buf) }, f.name.replace(/\.pdf$/i, ''), 'Flipbook 3D Lokal (Efek Balik Lembar Penuh)');
+            } catch (err) {
+              PantasUI.toast('Gagal merender PDF: ' + (err.message || err), 'err');
+            }
+          };
+          body.querySelectorAll('[data-read-idx]').forEach(btn => {
+            btn.onclick = () => openFlipbook(st.items[Number(btn.dataset.readIdx)]);
+          });
           bindCarousel();
           return;
         }
@@ -113,9 +475,12 @@
               <div style="display:flex; align-items:flex-end; margin-bottom:14px;"><button type="submit" class="btn btn-primary btn-block" id="btnFrmSave">Simpan Edisi Formularium</button></div>
             </form>
           </div>
-          <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Edisi</th><th>Judul</th><th>Tgl Upload</th><th>Pengunggah</th><th>Dokumen</th></tr></thead><tbody>${st.items.length ? st.items.map((x, idx) => `<tr><td><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}${idx === 0 ? ' · Terbaru' : ''}</span></td><td><strong>${esc(x.judul)}</strong></td><td>${esc(x.tglUpload || '-')}</td><td>${esc(x.uploadedBy || '-')}</td><td>${x.driveUrl ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : '<span class="muted small">-</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada dokumen formularium.</td></tr>'}</tbody></table></div>
-          <div class="p-card-list">${st.items.length ? st.items.map((x, idx) => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(x.judul)}</strong><div class="small muted">${esc(x.tglUpload || '-')} · ${esc(x.uploadedBy || '-')}</div></div><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}</span></div>${x.driveUrl ? `<a class="btn btn-sm btn-primary" style="margin-top:8px; text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : ''}</div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada dokumen formularium.</div>'}</div>`;
+          <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Edisi</th><th>Judul</th><th>Tgl Upload</th><th>Pengunggah</th><th>Dokumen</th></tr></thead><tbody>${st.items.length ? st.items.map((x, idx) => `<tr><td><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}${idx === 0 ? ' · Terbaru' : ''}</span></td><td><strong>${esc(x.judul)}</strong></td><td>${esc(x.tglUpload || '-')}</td><td>${esc(x.uploadedBy || '-')}</td><td>${x.driveUrl ? `<button type="button" class="btn btn-sm btn-primary" data-read-idx="${idx}">Baca E-Book</button>` : '<span class="muted small">-</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada dokumen formularium.</td></tr>'}</tbody></table></div>
+          <div class="p-card-list">${st.items.length ? st.items.map((x, idx) => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(x.judul)}</strong><div class="small muted">${esc(x.tglUpload || '-')} · ${esc(x.uploadedBy || '-')}</div></div><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}</span></div>${x.driveUrl ? `<button type="button" class="btn btn-sm btn-primary" style="margin-top:8px;" data-read-idx="${idx}">Baca E-Book</button>` : ''}</div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada dokumen formularium.</div>'}</div>`;
 
+        body.querySelectorAll('[data-read-idx]').forEach(btn => {
+          btn.onclick = () => openFlipbook(st.items[Number(btn.dataset.readIdx)]);
+        });
         document.getElementById('frmFile').onchange = (e) => {
           const f = e.target.files && e.target.files[0];
           if (!f) { st.fileDataUrl = ''; return; }
