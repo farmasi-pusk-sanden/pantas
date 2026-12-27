@@ -1,42 +1,150 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.23.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
+<!-- PANTAS v4.25.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Antrian Farmasi — PANTAS v4.23.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.23.0">
+  <title>Antrian Farmasi — PANTAS v4.25.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.25.0">
 </head>
-<body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="btn-pair">
-      <button type="button" class="btn btn-sm" id="btnCopyCek">Salin Link Cek Obat</button>
-      <a href="./tv.html" class="btn btn-sm" style="text-decoration:none;">TV Induk</a>
+<body class="app-body ant-app">
+  <!-- Full-page SSO Loading Splash -->
+  <div id="antSplash" class="app-splash" role="status" aria-live="polite">
+    <div class="app-splash-icon">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
     </div>
-    <div class="tabs" id="antTabs">
-      <button type="button" class="tab-btn active" data-t="queue">Antrian</button>
-      <button type="button" class="tab-btn" data-t="etiket">Etiket</button>
-      <button type="button" class="tab-btn" data-t="penyerahan">Penyerahan</button>
-      <button type="button" class="tab-btn" data-t="obat">Master Obat</button>
-      <button type="button" class="tab-btn" data-t="klinis">Klinis</button>
-      <button type="button" class="tab-btn" data-t="laporan">Laporan</button>
-    </div>
-    <div id="antBody"><div class="panel muted">Memuat data antrian...</div></div>
-  </main>
-  <footer class="page-footer">PANTAS v4.23.0 · Modul Antrian Farmasi</footer>
+    <div class="app-splash-ring"></div>
+    <div style="font-size:1.15rem; font-weight:700; letter-spacing:-0.01em;">Memuat Antrian Farmasi</div>
+    <div style="font-size:0.86rem; opacity:0.88;">Menyiapkan antrian &amp; data pelayanan...</div>
+  </div>
 
-  <script src="./config.js?v=4.23.0"></script>
-  <script src="./api.js?v=4.23.0"></script>
-  <script src="./ui.js?v=4.23.0"></script>
+  <div class="app-shell">
+    <!-- Desktop Flat Sidebar (6 workstations, 1-click access) -->
+    <aside class="app-sidebar" aria-label="Navigasi Antrian Farmasi">
+      <div class="app-brand">
+        <div class="app-brand-icon">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
+        </div>
+        <div>
+          <div style="font-weight:800; font-size:0.96rem; color:#0f172a; line-height:1.15;">Antrian Farmasi</div>
+          <div class="small muted" style="font-size:0.74rem;">UPTD Puskesmas Sanden</div>
+        </div>
+      </div>
+      <nav class="app-nav-list" id="antSidebarNav"></nav>
+      <div style="border-top:1px solid #f1f5f9; padding-top:10px; margin-top:auto; display:flex; flex-direction:column; gap:7px;">
+        <a href="./tv.html" class="ant-util-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>TV Induk</span>
+        </a>
+        <button type="button" class="ant-util-link" id="btnCopyCek">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Salin Link Cek Obat</span>
+        </button>
+        <a href="./index.html" class="app-back-link" style="width:100%; justify-content:center; box-sizing:border-box; margin-top:2px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Kembali ke PANTAS</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="app-topbar-left" style="gap:8px;">
+          <button type="button" class="ant-mobile-menu-btn hidden" id="btnAntMobileMenu">&lsaquo; Menu</button>
+          <div style="min-width:0;">
+            <div id="antPageTitle" style="font-weight:800; font-size:1rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Antrian Farmasi</div>
+            <div id="antUserSub" class="small muted" style="font-size:0.74rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">UPTD Puskesmas Sanden</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <span id="antRoleChip" class="chip chip-info" style="font-size:0.72rem;">-</span>
+          <a href="./index.html" class="app-back-link" title="Kembali ke Portal PANTAS">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>PANTAS</span>
+          </a>
+        </div>
+      </header>
+      <main class="app-content" id="antBody"><div class="panel muted">Memuat data antrian...</div></main>
+    </div>
+  </div>
+
+  <script src="./config.js?v=4.25.0"></script>
+  <script src="./api.js?v=4.25.0"></script>
+  <script src="./ui.js?v=4.25.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
-      PantasUI.renderTopbar('Antrian Farmasi', session);
       const esc = PantasUI.esc;
-      const st = { tab: 'queue', rows: [], masterObat: [], selected: null, klinis: [], laporan: null, bulan: PantasUI.thisMonth(), klFilter: 'ALL', obatQuery: '', obatPage: 1 };
+      const role = String(session.user.role || '').toUpperCase();
+      document.getElementById('antUserSub').textContent = session.user.nama || session.user.username || 'UPTD Puskesmas Sanden';
+      document.getElementById('antRoleChip').textContent = role === 'PETUGAS' ? 'FARMASI' : role;
+      const isMobileInit = window.innerWidth < 768;
+      const st = { tab: isMobileInit ? 'hub' : 'queue', rows: [], masterObat: [], selected: null, klinis: [], laporan: null, bulan: PantasUI.thisMonth(), klFilter: 'ALL', obatQuery: '', obatPage: 1 };
+
+      const ANT_MENUS = [
+        { id: 'queue',      label: 'Antrian',      sub: 'Tambah & pantau antrian', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>' },
+        { id: 'etiket',     label: 'Etiket',       sub: 'Cetak etiket 60×40',      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M6 11h12v9H6z"/><path d="M9 15h6"/></svg>' },
+        { id: 'penyerahan', label: 'Penyerahan',   sub: 'Panggil & selesai',       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
+        { id: 'klinis',     label: 'Klinis',       sub: 'PIO, Konseling & KNC',    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' },
+        { id: 'obat',       label: 'Master Obat',  sub: 'Daftar & kelola item',    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>' },
+        { id: 'laporan',    label: 'Laporan',      sub: '9 Laporan F4 & CSV',      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>' }
+      ];
+
+      function hideAntSplash() {
+        const sp = document.getElementById('antSplash');
+        if (sp) sp.classList.add('is-hidden');
+      }
+
+      function renderAntNav() {
+        const side = document.getElementById('antSidebarNav');
+        if (side) {
+          side.innerHTML = ANT_MENUS.map(m =>
+            `<button type="button" class="app-nav-btn ${st.tab === m.id ? 'active' : ''}" data-ant-nav="${m.id}">${m.icon}<span>${esc(m.label)}</span></button>`
+          ).join('');
+          side.querySelectorAll('[data-ant-nav]').forEach(b => { b.onclick = () => setTab(b.dataset.antNav); });
+        }
+        const act = ANT_MENUS.find(m => m.id === st.tab);
+        document.getElementById('antPageTitle').textContent = act ? act.label : 'Antrian Farmasi';
+        const mbBtn = document.getElementById('btnAntMobileMenu');
+        if (mbBtn) {
+          mbBtn.classList.toggle('hidden', st.tab === 'hub');
+          mbBtn.onclick = () => setTab('hub');
+        }
+      }
+
+      function drawHub(body) {
+        const total = st.rows.length;
+        const aktif = st.rows.filter(r => r.status !== 'SELESAI').length;
+        const prb = st.rows.filter(isPrbRow).length;
+        const selesai = st.rows.filter(r => r.status === 'SELESAI').length;
+        body.innerHTML = `
+          <div class="app-hero" style="margin-bottom:12px;">
+            <div style="font-size:0.8rem; opacity:0.88;">Pelayanan Hari Ini &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
+            <div style="font-weight:800; font-size:1.2rem; margin-top:3px;">${aktif > 0 ? `${aktif} pasien sedang dilayani` : 'Belum ada antrian aktif'}</div>
+            <div style="font-size:0.82rem; opacity:0.9; margin-top:4px;">Total: ${total} &middot; PRB: ${prb} &middot; Selesai: ${selesai}</div>
+          </div>
+          <div style="font-weight:700; font-size:0.92rem; color:#0f172a; margin-bottom:2px;">Pilih Menu Pelayanan</div>
+          <div class="ant-hub-grid">
+            ${ANT_MENUS.map(m => `
+              <button type="button" class="ant-hub-card" data-hub-go="${m.id}">
+                <div class="ant-hub-icon">${m.icon}</div>
+                <div>
+                  <div class="ant-hub-title">${esc(m.label)}</div>
+                  <div class="ant-hub-sub">${esc(m.sub)}</div>
+                </div>
+              </button>`).join('')}
+          </div>
+          <div class="idx-pub-row" style="margin-top:12px;">
+            <a href="./tv.html" class="idx-pub-btn">TV Induk</a>
+            <button type="button" class="idx-pub-btn" id="btnHubCopyCek" style="cursor:pointer; font-family:inherit;">Salin Link Cek</button>
+          </div>`;
+        body.querySelectorAll('[data-hub-go]').forEach(b => { b.onclick = () => setTab(b.dataset.hubGo); });
+        const cp = document.getElementById('btnHubCopyCek');
+        if (cp) cp.onclick = () => document.getElementById('btnCopyCek').click();
+      }
 
       const STATUS_LABEL = {
         ENTRI_ETIKET: 'Sedang Disiapkan',
@@ -71,16 +179,17 @@
 
       async function setTab(t) {
         st.tab = t;
-        document.querySelectorAll('#antTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+        renderAntNav();
         const body = document.getElementById('antBody');
-        if (t === 'queue') drawQueue(body);
+        if (t === 'hub') drawHub(body);
+        else if (t === 'queue') drawQueue(body);
         else if (t === 'etiket') await drawEtiket(body);
         else if (t === 'penyerahan') drawPenyerahan(body);
         else if (t === 'obat') drawObat(body);
         else if (t === 'klinis') await drawKlinis(body);
         else if (t === 'laporan') drawLaporan(body);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-      document.querySelectorAll('#antTabs .tab-btn').forEach(b => { b.onclick = () => setTab(b.dataset.t); });
 
       /* ===================== TAB 1: ANTRIAN ===================== */
       function drawQueue(body) {
@@ -95,10 +204,11 @@
             <div class="kpi-card" style="background:#fffbeb; border-color:#fcd34d;"><div class="kpi-label" style="color:#92400e;">Pasien PRB</div><div class="kpi-value" style="color:#b45309;">${prb}</div></div>
             <div class="kpi-card ok"><div class="kpi-label">Selesai</div><div class="kpi-value">${selesai}</div></div>
           </div>
+          <div class="ant-split">
           <div class="panel">
-            <h3 style="margin:0 0 12px; font-size:1rem;">Tambah Pasien (${esc(PantasUI.todayStr())})</h3>
+            <h3 style="margin:0 0 12px; font-size:1rem;">Tambah Pasien &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</h3>
             <form id="antAddForm">
-              <div class="grid-4">
+              <div style="display:flex; flex-direction:column; gap:2px;">
                 <div class="field"><label>Lokasi Apotek</label><select id="qLokasi"><option value="APOTEK_INDUK">Apotek Induk (Tampil TV)</option><option value="APOTEK_INFEKSIUS">Apotek Poli Infeksius</option></select></div>
                 <div class="field"><label>Kategori</label><select id="qKategori"><option value="REGULER">Reguler</option><option value="RACIKAN">Racikan</option><option value="PRB">Resep PRB</option></select></div>
                 <div class="field"><label>Nama Pasien</label><input id="qNama" required placeholder="Nama lengkap pasien"></div>
@@ -125,6 +235,7 @@
                 </tr>`).join('')
                 : `<tr><td colspan="7" class="muted">Belum ada antrian hari ini.</td></tr>`}</tbody>
             </table>
+          </div>
           </div>`;
 
         document.getElementById('btnRefreshQueue').onclick = () => PantasUI.withLoader(document.getElementById('btnRefreshQueue'), 'Memuat...', async () => {
@@ -592,7 +703,7 @@
           </div>
           <div class="panel table-wrap">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-              <strong>Catatan Bulan ${esc(st.bulan)}</strong>
+              <strong>Catatan Bulan ${esc(PantasUI.formatBulanId(st.bulan))}</strong>
               <select id="klFilterJenis" style="max-width:200px;">
                 <option value="ALL">Semua Kategori</option>
                 <option value="PIO">PIO</option>
@@ -803,7 +914,7 @@
                 tbl = `<table><thead><tr><th>No</th><th>Tgl</th><th>No Antrian</th><th>Nama</th><th>Diagnosa</th><th>Obat</th><th>Aturan</th><th>Jml</th><th>Satuan</th><th>Alasan</th><th>Dokter</th><th>Foto</th><th>Petugas</th></tr></thead><tbody>${kl.map((k, i) => { const dt = k.detail || {}; return `<tr><td>${i+1}</td><td>${esc(k.tanggal)}</td><td>${esc(k.antrianId||'-')}</td><td>${esc(k.namaPasien)}</td><td>${esc(dt.diagnosa||'-')}</td><td>${esc(dt.obatDiresepkan||dt.uraian||'-')}</td><td>${esc(dt.aturanPakai||'-')}</td><td>${esc(dt.jumlah||'-')}</td><td>${esc(dt.satuan||'-')}</td><td>${esc(dt.alasan||'-')}</td><td>${esc(dt.dokterPenulis||'-')}</td><td>${k.fotoUrl ? 'Ada' : '-'}</td><td>${esc(k.petugas)}</td></tr>`; }).join('') || '<tr><td colspan="13">Tidak ada data</td></tr>'}</tbody></table>`;
               }
             }
-            PantasUI.printHtml(`<div class="f4-doc" style="padding:10mm 12mm;">${kopHtml}<div class="f4-title">${esc(title)} — ${esc(d.bulan)}</div>${tbl}<div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div></div>`, paper);
+            PantasUI.printHtml(`<div class="f4-doc" style="padding:10mm 12mm;">${kopHtml}<div class="f4-title">${esc(title)} — ${esc(PantasUI.formatBulanId(d.bulan))}</div>${tbl}<div class="f4-sign"><div>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div></div>`, paper);
           });
         });
       }
@@ -823,10 +934,12 @@
       ]).then(([qRes, oRes]) => {
         st.rows = qRes.data || [];
         st.masterObat = oRes.data || [];
-        setTab('queue');
+        setTab(window.innerWidth < 768 ? 'hub' : 'queue');
+        setTimeout(hideAntSplash, 140);
       }).catch(err => {
         PantasUI.toast(err.message, 'err');
-        setTab('queue');
+        setTab(window.innerWidth < 768 ? 'hub' : 'queue');
+        hideAntSplash();
       });
     })();
   </script>

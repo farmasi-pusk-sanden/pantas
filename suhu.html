@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.23.0 | suhu.html — Aplikasi Monitoring Suhu & Cold Chain (App Shell, Splash SSO, Sidebar/Bottom Nav) -->
+<!-- PANTAS v4.25.0 | suhu.html — Aplikasi Monitoring Suhu & Cold Chain (App Shell, Splash SSO, Sidebar/Bottom Nav) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <title>Monitoring Suhu — UPTD Puskesmas Sanden</title>
-  <link rel="stylesheet" href="./styles.css?v=4.23.0">
+  <link rel="stylesheet" href="./styles.css?v=4.25.0">
 </head>
 <body class="suhu-app-body">
   <!-- Full-page SSO Loading Splash -->
@@ -32,7 +32,7 @@
         </div>
         <div>
           <div style="font-weight:800; font-size:0.96rem; color:#0f172a; line-height:1.15;">Monitoring Suhu</div>
-          <div class="small muted" style="font-size:0.74rem;">Puskesmas Sanden · v4.23.0</div>
+          <div class="small muted" style="font-size:0.74rem;">Puskesmas Sanden · v4.25.0</div>
         </div>
       </div>
       <nav class="suhu-nav-list" id="suhuSidebarNav"></nav>
@@ -69,9 +69,9 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="suhu-bottom-nav" id="suhuBottomNav"></nav>
 
-  <script src="./config.js?v=4.23.0"></script>
-  <script src="./api.js?v=4.23.0"></script>
-  <script src="./ui.js?v=4.23.0"></script>
+  <script src="./config.js?v=4.25.0"></script>
+  <script src="./api.js?v=4.25.0"></script>
+  <script src="./ui.js?v=4.25.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
@@ -459,18 +459,18 @@
           const hasK = r.tipe === 'RUANG_KULKAS';
           const cls = s.complete ? 'is-complete' : ((s.pagiDue || s.siangDue) ? 'is-due' : '');
           return `<button type="button" class="suhu-room-card ${cls}" data-pick-room="${esc(r.id)}">
-            <div style="display:flex; align-items:flex-start; gap:10px;">
-              <div style="width:34px; height:34px; border-radius:10px; background:${hasK ? '#e0f2fe' : '#f0fdfa'}; color:${hasK ? '#0284c7' : '#0f766e'}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <div class="suhu-room-top" style="display:flex; align-items:flex-start; gap:10px;">
+              <div class="suhu-room-ic" style="width:34px; height:34px; border-radius:10px; background:${hasK ? '#e0f2fe' : '#f0fdfa'}; color:${hasK ? '#0284c7' : '#0f766e'}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                 ${hasK ? ICONS.fridge : ICONS.room}
               </div>
               <div style="min-width:0;">
                 <div class="suhu-room-title">${esc(r.nama)}</div>
-                <div class="suhu-room-meta">${r.koordinatorNama ? `Koor: ${esc(r.koordinatorNama)}` : 'Belum ada koordinator'}</div>
+                <div class="suhu-room-meta">${r.koordinatorNama ? `Koor: ${esc(r.koordinatorNama)}` : 'Belum ada koor'}</div>
               </div>
             </div>
             <div class="suhu-room-badges">
-              <span class="chip ${s.pagi ? 'chip-ok' : (s.pagiDue ? 'chip-danger' : 'chip-info')}">Pagi: ${s.pagi ? 'Sudah' : 'Belum'}</span>
-              <span class="chip ${s.siang ? 'chip-ok' : (s.siangDue ? 'chip-danger' : 'chip-info')}">Siang: ${s.siang ? 'Sudah' : 'Belum'}</span>
+              <span class="chip ${s.pagi ? 'chip-ok' : (s.pagiDue ? 'chip-danger' : 'chip-info')}">Pagi ${s.pagi ? '✓' : '·'}</span>
+              <span class="chip ${s.siang ? 'chip-ok' : (s.siangDue ? 'chip-danger' : 'chip-info')}">Siang ${s.siang ? '✓' : '·'}</span>
             </div>
           </button>`;
         }).join('');

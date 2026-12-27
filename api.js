@@ -1,5 +1,5 @@
 /**
- * PANTAS v4.23.0 API Client
+ * PANTAS v4.25.0 API Client
  * - Anti-CORS text/plain
  * - Serialized Write Queue
  * - In-Flight Request Deduplication (hemat kuota GAS)

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.23.0 | index.html — Gerbang SSO & Portal Modern (Beranda · Menu · Akun) -->
+<!-- PANTAS v4.25.0 | index.html — Gerbang SSO & Portal Modern (Beranda · Menu · Pengaturan) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v4.23.0 — Portal Farmasi Puskesmas Sanden</title>
-  <link rel="manifest" href="./manifest.json?v=4.23.0">
+  <title>PANTAS v4.25.0 — Portal Farmasi Puskesmas Sanden</title>
+  <link rel="manifest" href="./manifest.json?v=4.25.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.23.0">
+  <link rel="stylesheet" href="./styles.css?v=4.25.0">
 </head>
 <body class="has-bottom-nav">
   <!-- LOGIN SSO SATU PINTU -->
@@ -21,7 +21,7 @@
           <rect x="4" y="4" width="16" height="16" rx="5"/>
         </svg>
       </div>
-      <h1>PANTAS <span class="ver-badge">v4.23.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v4.25.0</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <div id="pwaBannerAuth"></div>
       <form id="loginForm">
@@ -52,7 +52,7 @@
         <div class="idx-brand-mark">P</div>
         <div style="min-width:0; display:flex; align-items:center; gap:7px;">
           <span style="font-weight:800; font-size:0.98rem; color:#0f172a; white-space:nowrap;">PANTAS Farmasi</span>
-          <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.23.0</span>
+          <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.25.0</span>
         </div>
       </div>
       <span class="chip chip-info" id="hdrRoleChip" style="font-size:0.72rem;">-</span>
@@ -60,34 +60,26 @@
     <div class="container" style="padding-bottom:0; padding-top:8px;"><div id="pwaBannerDash"></div></div>
     <main class="container" id="dashContent" style="padding-top:10px; padding-bottom:24px;"></main>
 
-    <!-- STICKY MOBILE BOTTOM NAVIGATION: Beranda · Antrian · Suhu · Menu · Akun -->
-    <nav class="mb-bottom-nav no-print" id="mbBottomNav" aria-label="Navigasi utama">
+    <!-- STICKY MOBILE BOTTOM NAVIGATION: Beranda · Menu · Pengaturan -->
+    <nav class="mb-bottom-nav mb-bottom-nav-3 no-print" id="mbBottomNav" aria-label="Navigasi utama">
       <button type="button" class="mb-nav-btn active" data-idx-tab="beranda">
         <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
         <span>Beranda</span>
       </button>
-      <a class="mb-nav-btn" href="./antrian.html" id="navAntrian">
-        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
-        <span>Antrian</span>
-      </a>
-      <a class="mb-nav-btn" href="./suhu.html" id="navSuhu">
-        <svg viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/><path d="M12 9v5"/></svg>
-        <span>Suhu</span>
-      </a>
       <button type="button" class="mb-nav-btn" data-idx-tab="menu">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
         <span>Menu</span>
       </button>
-      <button type="button" class="mb-nav-btn" data-idx-tab="akun">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-        <span>Akun</span>
+      <button type="button" class="mb-nav-btn" data-idx-tab="pengaturan">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Pengaturan</span>
       </button>
     </nav>
   </div>
 
-  <script src="./config.js?v=4.23.0"></script>
-  <script src="./api.js?v=4.23.0"></script>
-  <script src="./ui.js?v=4.23.0"></script>
+  <script src="./config.js?v=4.25.0"></script>
+  <script src="./api.js?v=4.25.0"></script>
+  <script src="./ui.js?v=4.25.0"></script>
   <script>
     (() => {
       const PAGE_MAP = {
@@ -187,10 +179,6 @@
         document.getElementById('hdrVer').textContent = ver;
         document.getElementById('hdrRoleChip').textContent = roleLabel;
 
-        // Hide Antrian shortcut in bottom bar for PKL / KOORDINATOR if not needed
-        const navAntrian = document.getElementById('navAntrian');
-        if (navAntrian) navAntrian.style.display = (role === 'PKL' || role === 'KOORDINATOR') ? 'none' : '';
-
         document.querySelectorAll('[data-idx-tab]').forEach(b => b.classList.toggle('active', b.dataset.idxTab === activeTab));
 
         const el = document.getElementById('dashContent');
@@ -199,8 +187,9 @@
           return;
         }
 
-        if (activeTab === 'akun') {
+        if (activeTab === 'pengaturan') {
           el.innerHTML = `
+            <div style="font-weight:800; font-size:1.05rem; color:#0f172a; margin:4px 0 12px;">Pengaturan &amp; Akun</div>
             <div class="panel" style="display:flex; align-items:center; gap:14px;">
               <div class="idx-avatar">${esc(initials(currentSession.user.nama || currentSession.user.username))}</div>
               <div style="min-width:0; flex:1;">
@@ -232,6 +221,25 @@
         }
 
         // TAB: BERANDA (clean dashboard, zero duplicate icons/version)
+        const QUICK_IDS = (role === 'VIEWER')
+          ? ['suhu', 'medbag', 'notulen', 'sop']
+          : ['antrian', 'suhu', 'psychokey', 'medbag'];
+        const allowedIds = new Set((currentSession.modules || []).map(m => m.id));
+        const quickItems = QUICK_IDS.filter(id => allowedIds.has(id) || role === 'ADMIN');
+        const quickHtml = (role !== 'PKL' && role !== 'KOORDINATOR' && quickItems.length) ? `
+          <section class="mb-group-card" style="margin-top:12px;">
+            <div class="mb-group-head"><h2 class="mb-group-title">Sering Dipakai</h2></div>
+            <div class="mb-icon-grid idx-quick-grid">
+              ${quickItems.map(id => {
+                const ic = ICON_MAP[id] || ICON_MAP.notulen;
+                return `<a class="mb-item" href="${PAGE_MAP[id] || '#'}" title="${esc(SHORT_LABEL[id] || id)}">
+                  <div class="mb-icon-box ${ic.cls}"><svg class="ic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">${ic.svg}</svg></div>
+                  <span class="mb-label">${esc(SHORT_LABEL[id] || id)}</span>
+                </a>`;
+              }).join('')}
+            </div>
+          </section>` : '';
+
         const s = summary;
         const num = (v) => (v === '–' || v === '' || v == null) ? 0 : Number(v) || 0;
         const alerts = [];
@@ -275,6 +283,8 @@
                 ${role === 'PKL' ? `<a href="./lms.html" class="btn btn-primary" style="justify-content:center; text-decoration:none;">Buka LMS &amp; Materi PKL</a><a href="./sop.html" class="btn" style="justify-content:center; text-decoration:none;">Perpustakaan SOP Farmasi</a>` : ''}
               </div>
             </div>`}
+
+          ${quickHtml}
 
           <div class="idx-pub-row" ${role === 'PKL' ? 'style="grid-template-columns:1fr;"' : ''}>
             <a href="./cek.html" class="idx-pub-btn">
