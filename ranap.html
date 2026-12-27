@@ -1,40 +1,36 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | ranap.html — Farmasi Ranap (UDD H1–H5, BMHP, SOAP, Obat Pulang & F4) -->
+<!-- PANTAS v4.36.0 | ranap.html — Farmasi Ranap (Beranda · Input · Cek · Unduh) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Ranap — PANTAS v4.31.3</title>
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <title>Farmasi Ranap — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="section-head">
-      <div class="row-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="btnNewRanap">+ Pasien Masuk Baru</button>
-</div>
-    </div>
-    <div class="tabs">
-      <button type="button" class="tab-btn active" id="tabList">Daftar Pasien</button>
-      <button type="button" class="tab-btn" id="tabForm">Pelayanan &amp; Pulang</button>
-    </div>
-    <div id="ranapBody"><div class="panel muted">Memuat data pasien rawat inap...</div></div>
-  </main>
-  <footer class="page-footer">PANTAS v4.31.3 · Modul Farmasi Ranap</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
-      PantasUI.renderTopbar('Farmasi Ranap', session);
       const esc = PantasUI.esc;
 
+      const ICONS = {
+        home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+        dl:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>',
+        bed:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v9M21 14v5M3 15h18"/><path d="M7 15v-3a2 2 0 0 1 2-2h7a3 3 0 0 1 3 3v2"/><circle cx="6.5" cy="10.5" r="1.5"/></svg>'
+      };
+
       let list = [];
+      let filterStatus = 'ALL';
       let cur = emptyRecord();
 
       function emptyRecord() {
@@ -52,41 +48,99 @@
         };
       }
 
-      function setTab(mode) {
-        document.getElementById('tabList').classList.toggle('active', mode === 'list');
-        document.getElementById('tabForm').classList.toggle('active', mode === 'form');
-        if (mode === 'list') drawList();
-        else drawForm();
-      }
-      document.getElementById('tabList').onclick = () => setTab('list');
-      document.getElementById('tabForm').onclick = () => setTab('form');
-      document.getElementById('btnNewRanap').onclick = () => { cur = emptyRecord(); setTab('form'); };
+      const shell = PantasUI.mountAppShell({
+        title: 'Farmasi Ranap',
+        subtitle: 'UDD, SOAP & Discharge',
+        splashTitle: 'Memuat Farmasi Ranap',
+        splashSub: 'Menyiapkan data pasien rawat inap...',
+        iconSvg: ICONS.bed,
+        session,
+        navItems: [
+          { id: 'beranda', label: 'Beranda', icon: ICONS.home },
+          { id: 'input',   label: 'Input',   icon: ICONS.plus },
+          { id: 'cek',     label: 'Cek',     icon: ICONS.list },
+          { id: 'unduh',   label: 'Unduh',   icon: ICONS.dl }
+        ],
+        initialTab: 'beranda',
+        onTab: (id) => draw(id)
+      });
+      const body = shell.bodyEl;
 
       async function loadList() {
         const res = await PantasAPI.request('ranap.list', {});
         list = res.data || [];
-        drawList();
+      }
+
+      function draw(tab) {
+        if (tab === 'beranda') return drawBeranda();
+        if (tab === 'input') return drawForm();
+        if (tab === 'cek') return drawList();
+        return drawUnduh();
+      }
+
+      function drawBeranda() {
+        const aktif = list.filter(r => r.status !== 'PULANG').length;
+        const pulang = list.length - aktif;
+        body.innerHTML = `
+          <div class="app-hero">
+            <div>
+              <div style="font-size:0.78rem; opacity:0.88;">Status Hari Ini &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
+              <div style="font-size:1.18rem; font-weight:800; margin-top:2px;">${aktif ? `${aktif} pasien sedang dirawat` : 'Tidak ada pasien ranap aktif'}</div>
+              <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">Rekonsiliasi, UDD H1–H5, BMHP, SOAP &amp; Obat Pulang</div>
+            </div>
+            <button type="button" class="btn suhu-hero-cta" id="btnQuickNewRanap">+ Pasien Masuk</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Pasien</div><div class="kpi-value">${list.length}</div></div>
+            <div class="kpi-card ${aktif ? 'warn' : 'ok'}"><div class="kpi-label">Sedang Dirawat</div><div class="kpi-value">${aktif}</div></div>
+            <div class="kpi-card ok"><div class="kpi-label">Sudah Pulang</div><div class="kpi-value">${pulang}</div></div>
+          </div>`;
+        document.getElementById('btnQuickNewRanap').onclick = () => {
+          cur = emptyRecord();
+          shell.setTab('input');
+        };
       }
 
       function drawList() {
-        document.getElementById('ranapBody').innerHTML = `
-          <div class="panel table-wrap">
+        const rows = list.filter(r => filterStatus === 'ALL' || r.status === filterStatus);
+        body.innerHTML = `
+          <div class="app-subpills">
+            <button type="button" class="${filterStatus === 'ALL' ? 'active' : ''}" data-rf="ALL">Semua (${list.length})</button>
+            <button type="button" class="${filterStatus === 'DIRAWAT' ? 'active' : ''}" data-rf="DIRAWAT">Dirawat</button>
+            <button type="button" class="${filterStatus === 'PULANG' ? 'active' : ''}" data-rf="PULANG">Pulang</button>
+          </div>
+          <div class="p-card-list">
+            ${rows.length ? rows.map(r => `
+              <div class="panel" style="margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; gap:8px;">
+                  <div style="min-width:0;">
+                    <div style="font-weight:800;">${esc(r.nama)}</div>
+                    <div class="small muted">RM: ${esc(r.noRm || '-')} &middot; ${esc(r.ruang || '-')} &middot; DPJP: ${esc(r.dpjp || '-')}</div>
+                    <div class="small muted">${esc(PantasUI.formatTglPendek(r.tglMasuk))} &rarr; ${r.tglKeluar ? esc(PantasUI.formatTglPendek(r.tglKeluar)) : '-'}</div>
+                  </div>
+                  <span class="chip ${r.status === 'PULANG' ? 'chip-ok' : 'chip-warn'}">${esc(r.status)}</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary" style="margin-top:8px;" data-open="${esc(r.admissionId)}">Buka / Edit</button>
+              </div>`).join('') : '<div class="panel muted">Belum ada data pasien.</div>'}
+          </div>
+          <div class="panel table-wrap desktop-only-tbl">
             <table>
               <thead><tr><th>No RM</th><th>Nama Pasien</th><th>Ruang</th><th>Masuk / Keluar</th><th>DPJP</th><th>Status</th><th>Aksi</th></tr></thead>
-              <tbody>${list.length ? list.map(r => `
+              <tbody>${rows.length ? rows.map(r => `
                 <tr>
                   <td class="mono">${esc(r.noRm || '-')}</td>
                   <td><strong>${esc(r.nama)}</strong><div class="small muted">${esc(r.diagnosisUtama || '')}</div></td>
                   <td>${esc(r.ruang || '-')}</td>
-                  <td class="small">${esc(r.tglMasuk)} → ${esc(r.tglKeluar || '-')}</td>
+                  <td class="small">${esc(r.tglMasuk)} &rarr; ${esc(r.tglKeluar || '-')}</td>
                   <td>${esc(r.dpjp || '-')}</td>
                   <td><span class="chip ${r.status === 'PULANG' ? 'chip-ok' : 'chip-warn'}">${esc(r.status)}</span></td>
                   <td><button type="button" class="btn btn-sm btn-primary" data-open="${esc(r.admissionId)}">Buka / Edit</button></td>
-                </tr>`).join('') : `<tr><td colspan="7" class="muted">Belum ada data pasien rawat inap.</td></tr>`}</tbody>
+                </tr>`).join('') : '<tr><td colspan="7" class="muted">Belum ada data pasien rawat inap.</td></tr>'}</tbody>
             </table>
           </div>`;
 
-        document.querySelectorAll('[data-open]').forEach(btn => {
+        body.querySelectorAll('[data-rf]').forEach(b => { b.onclick = () => { filterStatus = b.dataset.rf; drawList(); }; });
+        body.querySelectorAll('[data-open]').forEach(btn => {
           btn.onclick = () => PantasUI.withLoader(btn, 'Membuka...', async () => {
             const res = await PantasAPI.request('ranap.get', { admissionId: btn.dataset.open });
             cur = res.data;
@@ -95,7 +149,7 @@
             if (!cur.bmhp.length) cur.bmhp = [{ tanggal: PantasUI.todayStr() }];
             if (!cur.soap.length) cur.soap = [{ tanggal: PantasUI.todayStr() }];
             if (!cur.obatPulang.length) cur.obatPulang = [{}];
-            setTab('form');
+            shell.setTab('input');
           });
         });
       }
@@ -106,7 +160,7 @@
         <td style="width:80px;"><input class="rk-jml" value="${esc(r.jumlah || '')}"></td>
         <td><input class="rk-ind" value="${esc(r.indikasi || '')}"></td>
         <td><input class="rk-ket" value="${esc(r.keterangan || '')}"></td>
-        <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+        <td><button type="button" class="btn btn-sm btn-danger del-row">&times;</button></td></tr>`;
 
       const inapRow = (r) => {
         const j = r.jadwal || {};
@@ -124,14 +178,14 @@
             <label style="display:inline-flex;gap:2px;margin:0 4px 0 0;"><input type="checkbox" class="oi-sore" ${j.sore ? 'checked' : ''} style="width:auto;">Sr</label>
             <label style="display:inline-flex;gap:2px;margin:0;"><input type="checkbox" class="oi-malam" ${j.malam ? 'checked' : ''} style="width:auto;">Ml</label>
           </td>
-          <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+          <td><button type="button" class="btn btn-sm btn-danger del-row">&times;</button></td></tr>`;
       };
 
       const bmhpRow = (r) => `<tr class="bm-row">
         <td style="width:130px;"><input type="date" class="bm-tgl" value="${esc(r.tanggal || PantasUI.todayStr())}"></td>
         <td><input class="bm-nama" value="${esc(r.namaBmhp || '')}" placeholder="Nama BMHP"></td>
         <td style="width:90px;"><input class="bm-jml" value="${esc(r.jumlah || '')}"></td>
-        <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+        <td><button type="button" class="btn btn-sm btn-danger del-row">&times;</button></td></tr>`;
 
       const soapCard = (r) => `<div class="sp-row panel" style="background:var(--surface-alt); box-shadow:none; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
@@ -152,14 +206,33 @@
         <td><input class="pl-atr" value="${esc(r.aturanPakai || '')}" placeholder="Aturan pakai"></td>
         <td style="width:90px;"><input class="pl-jml" value="${esc(r.jumlah || '')}"></td>
         <td><input class="pl-ket" value="${esc(r.keterangan || '')}"></td>
-        <td><button type="button" class="btn btn-sm btn-danger del-row">×</button></td></tr>`;
+        <td><button type="button" class="btn btn-sm btn-danger del-row">&times;</button></td></tr>`;
+
+      async function printRanapDoc(d) {
+        const kop = await PantasUI.ensureKop();
+        const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
+        PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">
+          ${PantasUI.buildKopHeaderHtml(kop)}
+          <div class="f4-title">RINGKASAN PELAYANAN FARMASI RAWAT INAP &amp; DISCHARGE PLANNING</div>
+          <p><strong>No RM:</strong> ${esc(d.admission.noRm || '-')} | <strong>Nama:</strong> ${esc(d.admission.nama)} (${esc(d.admission.gender)}) | <strong>Ruang:</strong> ${esc(d.admission.ruang || '-')}<br>
+          <strong>Tgl Masuk/Keluar:</strong> ${esc(PantasUI.formatTglPendek(d.admission.tglMasuk))} s.d. ${d.admission.tglKeluar ? esc(PantasUI.formatTglPendek(d.admission.tglKeluar)) : '-'} | <strong>DPJP:</strong> ${esc(d.admission.dpjp || '-')} | <strong>Diagnosis:</strong> ${esc(d.admission.diagnosisUtama || '-')}</p>
+          <strong>Obat Pulang:</strong>
+          <table class="rep-table"><thead><tr><th>No</th><th>Nama Obat</th><th>Aturan Pakai</th><th>Jumlah</th><th>Keterangan</th></tr></thead>
+          <tbody>${(d.obatPulang || []).map((o, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(o.namaObat)}</td><td>${esc(o.aturanPakai)}</td><td style="text-align:center;">${esc(o.jumlah)}</td><td>${esc(o.keterangan)}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;">-</td></tr>'}</tbody></table>
+          <p style="margin-top:10px;"><strong>Edukasi Pasien Pulang:</strong> ${esc(d.admission.edukasiPulang || '-')}</p>
+          <div class="rep-sign-single"><div>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
+        </div>`, 'F4 portrait');
+      }
 
       function drawForm() {
         const a = cur.admission;
-        document.getElementById('ranapBody').innerHTML = `
+        body.innerHTML = `
           <form id="ranapForm">
             <div class="panel">
-              <h3 style="margin:0 0 10px; font-size:1rem;">1. Identitas &amp; Riwayat Pasien</h3>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:1rem;">1. Identitas &amp; Riwayat Pasien</h3>
+                <button type="button" class="btn btn-sm" id="btnResetRanap">Pasien Baru</button>
+              </div>
               <div class="grid-4">
                 <div class="field"><label>No RM</label><input id="rNoRm" value="${esc(a.noRm)}"></div>
                 <div class="field"><label>Nama Lengkap *</label><input id="rNama" value="${esc(a.nama)}" required></div>
@@ -193,7 +266,7 @@
 
             <div class="panel">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h3 style="margin:0; font-size:1rem;">3a. Instruksi Obat Inap (5 Hari &amp; Jadwal Minum)</h3>
+                <h3 style="margin:0; font-size:1rem;">3a. Instruksi Obat Inap (5 Hari &amp; Jadwal)</h3>
                 <button type="button" class="btn btn-sm" id="addInap">+ Tambah Obat</button>
               </div>
               <div class="table-wrap"><table><thead><tr><th>Nama Obat</th><th>Aturan</th><th>H1</th><th>H2</th><th>H3</th><th>H4</th><th>H5</th><th>Jadwal</th><th></th></tr></thead><tbody id="tbInap">${cur.obatInap.map(inapRow).join('')}</tbody></table></div>
@@ -209,8 +282,8 @@
 
             <div class="panel">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h3 style="margin:0; font-size:1rem;">4. CPPT-SOAP Apoteker (Multi-Visit)</h3>
-                <button type="button" class="btn btn-sm" id="addSoap">+ Tambah Visit SOAP</button>
+                <h3 style="margin:0; font-size:1rem;">4. CPPT-SOAP Apoteker</h3>
+                <button type="button" class="btn btn-sm" id="addSoap">+ Tambah Visit</button>
               </div>
               <div id="boxSoap">${cur.soap.map(soapCard).join('')}</div>
             </div>
@@ -218,15 +291,15 @@
             <div class="panel">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <h3 style="margin:0; font-size:1rem;">5. Discharge Planning (Obat Pulang)</h3>
-                <button type="button" class="btn btn-sm" id="addPulang">+ Tambah Obat Pulang</button>
+                <button type="button" class="btn btn-sm" id="addPulang">+ Tambah Obat</button>
               </div>
               <div class="table-wrap"><table><thead><tr><th>Nama Obat</th><th>Aturan Pakai</th><th>Jumlah</th><th>Keterangan</th><th></th></tr></thead><tbody id="tbPulang">${cur.obatPulang.map(pulangRow).join('')}</tbody></table></div>
               <div class="field" style="margin-top:10px;"><label>Catatan Edukasi Pasien Pulang</label><textarea id="rEduPulang" rows="2">${esc(a.edukasiPulang)}</textarea></div>
             </div>
 
-            <div class="row-actions" style="margin-bottom:24px;">
+            <div class="row-actions" style="margin-bottom:12px;">
               <button type="submit" class="btn btn-primary" id="btnSaveRanap">Simpan Data Ranap</button>
-              <button type="button" class="btn" id="btnPrintRanap">Cetak PDF F4 Portrait</button>
+              <button type="button" class="btn" id="btnPrintRanap">Cetak PDF F4</button>
             </div>
           </form>`;
 
@@ -235,7 +308,7 @@
           scope.querySelectorAll('.del-soap').forEach(b => { b.onclick = () => b.closest('.sp-row').remove(); });
         };
         bindDel(document.getElementById('ranapForm'));
-
+        document.getElementById('btnResetRanap').onclick = () => { cur = emptyRecord(); drawForm(); };
         document.getElementById('addRekon').onclick = () => { const tb = document.getElementById('tbRekon'); tb.insertAdjacentHTML('beforeend', rekonRow({})); bindDel(tb.lastElementChild); };
         document.getElementById('addInap').onclick = () => { const tb = document.getElementById('tbInap'); tb.insertAdjacentHTML('beforeend', inapRow({ jadwal: {} })); bindDel(tb.lastElementChild); };
         document.getElementById('addBmhp').onclick = () => { const tb = document.getElementById('tbBmhp'); tb.insertAdjacentHTML('beforeend', bmhpRow({ tanggal: PantasUI.todayStr() })); bindDel(tb.lastElementChild); };
@@ -287,25 +360,31 @@
           });
         };
 
-        document.getElementById('btnPrintRanap').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintRanap'), 'Menyiapkan...', async () => {
-          const d = collectPayload();
-          const kop = await PantasUI.ensureKop();
-          const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
-          PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">
-            ${PantasUI.buildKopHeaderHtml(kop)}
-            <div class="f4-title">RINGKASAN PELAYANAN FARMASI RAWAT INAP &amp; DISCHARGE PLANNING</div>
-            <p><strong>No RM:</strong> ${esc(d.admission.noRm)} | <strong>Nama:</strong> ${esc(d.admission.nama)} (${esc(d.admission.gender)}) | <strong>Ruang:</strong> ${esc(d.admission.ruang)}<br>
-            <strong>Tgl Masuk/Keluar:</strong> ${esc(d.admission.tglMasuk)} s.d. ${esc(d.admission.tglKeluar || '-')} | <strong>DPJP:</strong> ${esc(d.admission.dpjp)} | <strong>Diagnosis:</strong> ${esc(d.admission.diagnosisUtama)}</p>
-            <strong>Obat Pulang:</strong>
-            <table><thead><tr><th>No</th><th>Nama Obat</th><th>Aturan Pakai</th><th>Jumlah</th><th>Keterangan</th></tr></thead>
-            <tbody>${d.obatPulang.map((o, i) => `<tr><td>${i + 1}</td><td>${esc(o.namaObat)}</td><td>${esc(o.aturanPakai)}</td><td>${esc(o.jumlah)}</td><td>${esc(o.keterangan)}</td></tr>`).join('') || '<tr><td colspan="5">-</td></tr>'}</tbody></table>
-            <p style="margin-top:10px;"><strong>Edukasi Pasien Pulang:</strong> ${esc(d.admission.edukasiPulang || '-')}</p>
-            <div class="f4-sign"><div>Sanden, ${esc(PantasUI.todayStr())}<br>Apoteker Penanggung Jawab,<br><br><br><strong>${esc(apt.nama)}</strong><br>NIP. ${esc(apt.nip)}</div></div>
-          </div>`, 'F4 portrait');
+        document.getElementById('btnPrintRanap').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintRanap'), 'Menyiapkan...', () => printRanapDoc(collectPayload()));
+      }
+
+      function drawUnduh() {
+        body.innerHTML = `
+          <div class="rep-action-card">
+            <div style="font-weight:800; color:#0f172a;">Cetak Ringkasan Farmasi Ranap (F4 Portrait)</div>
+            <div class="small muted">Pilih pasien rawat inap untuk mencetak ringkasan pelayanan &amp; obat pulang.</div>
+            ${list.length ? `
+              <div class="field" style="margin:8px 0 0;">
+                <select id="uRanapSel">${list.map(r => `<option value="${esc(r.admissionId)}">${esc(r.nama)} — RM ${esc(r.noRm || '-')} (${esc(r.status)})</option>`).join('')}</select>
+              </div>
+              <div class="rep-btn-row" style="margin-top:10px;">
+                <button type="button" class="btn btn-primary" id="btnPrintSelRanap">Cetak PDF F4</button>
+              </div>` : '<div class="muted small" style="margin-top:6px;">Belum ada data pasien rawat inap.</div>'}
+          </div>`;
+        const btn = document.getElementById('btnPrintSelRanap');
+        if (btn) btn.onclick = () => PantasUI.withLoader(btn, 'Menyiapkan...', async () => {
+          const id = document.getElementById('uRanapSel').value;
+          const res = await PantasAPI.request('ranap.get', { admissionId: id });
+          await printRanapDoc(res.data);
         });
       }
 
-      loadList().catch(err => { document.getElementById('ranapBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
+      loadList().then(() => draw('beranda')).catch(err => PantasUI.toast(err.message || 'Gagal memuat ranap.', 'err')).finally(() => setTimeout(shell.hideSplash, 140));
     })();
   </script>
 </body>

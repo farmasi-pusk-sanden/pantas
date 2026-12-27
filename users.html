@@ -1,36 +1,41 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | users.html — Manajemen Akun SSO 1 Pintu (ADMIN, termasuk Koordinator Ruang) -->
+<!-- PANTAS v4.36.0 | users.html — Manajemen Akun SSO (1 Halaman Fokus + SSO Loader) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Akun SSO — PANTAS v4.31.3</title>
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <title>Akun SSO — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="section-head">
-      <div class="row-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="btnAddUser">+ Tambah Akun</button>
-      </div>
-    </div>
-    <div class="panel table-wrap" id="usersBox"><p class="muted">Memuat daftar akun...</p></div>
-  </main>
-  <footer class="page-footer">PANTAS v4.31.3 · Manajemen Akun SSO</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN']);
       if (!session) return;
-      PantasUI.renderTopbar('Akun SSO', session);
       const esc = PantasUI.esc;
-      let users = [];
-      let ruangList = [];
+
+      const ICON_USR = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+      const shell = PantasUI.mountAppShell({
+        title: 'Akun SSO',
+        subtitle: 'Manajemen Role & Koordinator',
+        splashTitle: 'Memuat Akun SSO',
+        splashSub: 'Menyiapkan daftar pengguna & ruangan...',
+        iconSvg: ICON_USR,
+        session,
+        navItems: [],
+        initialTab: 'main',
+        onTab: () => {}
+      });
+      const body = shell.bodyEl;
+
+      let users = [], ruangList = [];
 
       function ruangLabel(id) {
         if (!id) return '-';
@@ -46,17 +51,23 @@
           ]);
           users = uRes.data || [];
           ruangList = rRes.data || [];
-          document.getElementById('usersBox').innerHTML = `
-            <table>
-              <thead><tr><th>Username</th><th>Nama</th><th>NIP / Institusi</th><th>Role</th><th>Ruang (Koordinator)</th><th>Status</th><th>Aksi</th></tr></thead>
-              <tbody>${users.map(u => `
-                <tr><td class="mono">${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.nip || u.institusi || '-')}</td><td><span class="role-pill">${esc(u.role)}</span></td><td>${u.role === 'KOORDINATOR' ? esc(ruangLabel(u.ruangId)) : '-'}</td><td>${u.aktif ? 'Aktif' : 'Nonaktif'}</td><td><button type="button" class="btn btn-sm" data-edit="${esc(u.userId)}">Edit</button></td></tr>`).join('')}</tbody>
-            </table>`;
-          document.querySelectorAll('[data-edit]').forEach(b => {
+
+          const tbl = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Username</th><th>Nama</th><th>NIP / Institusi</th><th>Role</th><th>Ruang (Koordinator)</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${users.map(u => `<tr><td class="mono">${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.nip || u.institusi || '-')}</td><td><span class="role-pill">${esc(u.role)}</span></td><td>${u.role === 'KOORDINATOR' ? esc(ruangLabel(u.ruangId)) : '-'}</td><td>${u.aktif ? 'Aktif' : 'Nonaktif'}</td><td><button type="button" class="btn btn-sm" data-edit="${esc(u.userId)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+          const cards = `<div class="p-card-list">${users.map(u => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(u.nama)}</strong><div class="small muted mono">${esc(u.username)}</div></div><span class="role-pill">${esc(u.role)}</span></div><div class="p-card-meta"><span>${u.role === 'KOORDINATOR' ? esc(ruangLabel(u.ruangId)) : esc(u.nip || u.institusi || '-')}</span><span>${u.aktif ? 'Aktif' : 'Nonaktif'}</span></div><button type="button" class="btn btn-sm" style="margin-top:8px;" data-edit="${esc(u.userId)}">Edit Akun</button></div>`).join('')}</div>`;
+
+          body.innerHTML = `<div class="panel" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="small muted"><strong>${users.length}</strong> akun terdaftar</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btnAddUser">+ Tambah Akun</button>
+          </div>${tbl}${cards}`;
+
+          document.getElementById('btnAddUser').onclick = () => openModal(null);
+          body.querySelectorAll('[data-edit]').forEach(b => {
             b.onclick = () => openModal(users.find(x => x.userId === b.dataset.edit));
           });
         } catch (err) {
-          document.getElementById('usersBox').innerHTML = `<p class="muted">${esc(err.message)}</p>`;
+          body.innerHTML = `<div class="panel muted">${esc(err.message)}</div>`;
+        } finally {
+          setTimeout(shell.hideSplash, 140);
         }
       }
 
@@ -72,44 +83,29 @@
            </div>
            <div class="field" id="uRuangWrap" style="${u.role === 'KOORDINATOR' ? '' : 'display:none;'}">
              <label>Ruang yang Diampu (1 Ruang = 1 Koordinator)</label>
-             <select id="uRuang">
-               <option value="">— Pilih Ruangan —</option>
-               ${ruangList.map(r => `<option value="${esc(r.id)}" ${u.ruangId === r.id ? 'selected' : ''}>${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}
-             </select>
+             <select id="uRuang"><option value="">— Pilih Ruangan —</option>${ruangList.map(r => `<option value="${esc(r.id)}" ${u.ruangId === r.id ? 'selected' : ''}>${esc(r.nama)}${r.tipe === 'RUANG_KULKAS' ? ' (+ Kulkas)' : ''}</option>`).join('')}</select>
            </div>
            <div class="field"><label>Password ${existing ? '(kosongkan jika tidak diubah)' : '(min. 6 karakter)'}</label><input id="uPass" type="password"></div>`,
           async () => {
             const roleVal = document.getElementById('uRole').value;
             const ruangVal = roleVal === 'KOORDINATOR' ? document.getElementById('uRuang').value : '';
-            if (roleVal === 'KOORDINATOR' && !ruangVal) {
-              PantasUI.toast('Pilih ruangan untuk akun Koordinator Ruang.', 'warn');
-              return;
-            }
+            if (roleVal === 'KOORDINATOR' && !ruangVal) { PantasUI.toast('Pilih ruangan untuk akun Koordinator Ruang.', 'warn'); return; }
             await PantasAPI.enqueueWrite('users.upsert', {
               userId: existing ? existing.userId : '',
               username: document.getElementById('uUsername').value.trim(),
               nama: document.getElementById('uNama').value.trim(),
               nip: document.getElementById('uNip').value.trim(),
-              role: roleVal,
-              ruangId: ruangVal,
-              password: document.getElementById('uPass').value,
-              aktif: true
+              role: roleVal, ruangId: ruangVal, password: document.getElementById('uPass').value, aktif: true
             });
             PantasUI.toast('Data akun SSO disimpan.', 'ok');
             await loadUsers();
           },
           'Simpan Akun'
         );
-        const roleEl = document.getElementById('uRole');
-        const ruangWrap = document.getElementById('uRuangWrap');
-        if (roleEl && ruangWrap) {
-          roleEl.addEventListener('change', () => {
-            ruangWrap.style.display = roleEl.value === 'KOORDINATOR' ? '' : 'none';
-          });
-        }
+        const roleEl = document.getElementById('uRole'), ruangWrap = document.getElementById('uRuangWrap');
+        if (roleEl && ruangWrap) roleEl.addEventListener('change', () => { ruangWrap.style.display = roleEl.value === 'KOORDINATOR' ? '' : 'none'; });
       }
 
-      document.getElementById('btnAddUser').onclick = () => openModal(null);
       loadUsers();
     })();
   </script>

@@ -1,33 +1,39 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | kop.html — Setting KOP Surat Ganda (Portrait & Landscape) -->
+<!-- PANTAS v4.36.0 | kop.html — Setting KOP Surat Ganda (1 Halaman Fokus + SSO Loader) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Setting KOP Surat — PANTAS v4.31.3</title>
-  <link rel="manifest" href="./manifest.json?v=4.31.3">
+  <title>Setting KOP Surat — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    
-    <div class="panel" id="kopPanel"><p class="muted">Memuat pengaturan KOP...</p></div>
-  </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v4.31.3 · Setting KOP Surat · UPTD Puskesmas Sanden</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (async () => {
       const session = PantasUI.requireLogin(['ADMIN']);
       if (!session) return;
-      PantasUI.renderTopbar('Setting KOP Surat', session);
       const esc = PantasUI.esc;
+
+      const ICON_SET = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6"/></svg>';
+      const shell = PantasUI.mountAppShell({
+        title: 'Setting KOP Surat',
+        subtitle: 'Portrait & Landscape',
+        splashTitle: 'Memuat Pengaturan KOP',
+        splashSub: 'Menyiapkan KOP surat instansi & WA Info Obat...',
+        iconSvg: ICON_SET,
+        session,
+        navItems: [],
+        initialTab: 'main',
+        onTab: () => {}
+      });
+      const body = shell.bodyEl;
 
       let kop = {
         namaInstansi: 'UPTD PUSKESMAS SANDEN',
@@ -44,38 +50,27 @@
         PantasUI.setKopCache(kop);
       } catch (err) {
         PantasUI.toast(err.message, 'err');
+      } finally {
+        setTimeout(shell.hideSplash, 140);
       }
 
-      let pendingPort = '';
-      let clearPort = false;
-      let pendingLand = '';
-      let clearLand = false;
+      let pendingPort = '', clearPort = false, pendingLand = '', clearLand = false;
 
-      document.getElementById('kopPanel').innerHTML = `
+      body.innerHTML = `<div class="panel">
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
             <label>Preview KOP Portrait (Dokumen F4 Portrait)</label>
-            <div class="kop-preview" id="kopPrevPort" style="margin-top:4px;">
-              ${kop.kopImageDataUrl ? `<img src="${kop.kopImageDataUrl}" alt="KOP Portrait">` : `<div class="muted small">Belum ada KOP Portrait.</div>`}
-            </div>
+            <div class="kop-preview" id="kopPrevPort" style="margin-top:4px;">${kop.kopImageDataUrl ? `<img src="${kop.kopImageDataUrl}" alt="KOP Portrait">` : `<div class="muted small">Belum ada KOP Portrait.</div>`}</div>
           </div>
           <div>
             <label>Preview KOP Landscape (Dokumen F4 Landscape)</label>
-            <div class="kop-preview" id="kopPrevLand" style="margin-top:4px;">
-              ${kop.kopLandscapeDataUrl ? `<img src="${kop.kopLandscapeDataUrl}" alt="KOP Landscape">` : `<div class="muted small">Belum diunggah (otomatis pakai KOP Portrait).</div>`}
-            </div>
+            <div class="kop-preview" id="kopPrevLand" style="margin-top:4px;">${kop.kopLandscapeDataUrl ? `<img src="${kop.kopLandscapeDataUrl}" alt="KOP Landscape">` : `<div class="muted small">Belum diunggah (otomatis pakai KOP Portrait).</div>`}</div>
           </div>
         </div>
         <form id="kopForm">
           <div class="grid-2">
-            <div class="field">
-              <label for="kopFilePort">Upload KOP Portrait (F4 Portrait)</label>
-              <input type="file" id="kopFilePort" accept="image/*">
-            </div>
-            <div class="field">
-              <label for="kopFileLand">Upload KOP Landscape (F4 Landscape — opsional)</label>
-              <input type="file" id="kopFileLand" accept="image/*">
-            </div>
+            <div class="field"><label for="kopFilePort">Upload KOP Portrait (F4 Portrait)</label><input type="file" id="kopFilePort" accept="image/*"></div>
+            <div class="field"><label for="kopFileLand">Upload KOP Landscape (F4 Landscape — opsional)</label><input type="file" id="kopFileLand" accept="image/*"></div>
             <div class="field"><label for="kopWa">WA Informasi Obat (Etiket 60×40mm)</label><input type="text" id="kopWa" value="${esc(kop.waInfoObat || '')}" required></div>
             <div class="field"><label for="kopInstansi">Nama Instansi</label><input type="text" id="kopInstansi" value="${esc(kop.namaInstansi || '')}" required></div>
             <div class="field"><label for="kopDinas">Dinas Induk</label><input type="text" id="kopDinas" value="${esc(kop.dinasInduk || '')}"></div>
@@ -86,47 +81,34 @@
             <button type="button" class="btn btn-danger" id="btnClearPort">Hapus Portrait</button>
             <button type="button" class="btn btn-danger" id="btnClearLand">Hapus Landscape</button>
           </div>
-        </form>`;
+        </form>
+      </div>`;
 
       document.getElementById('kopFilePort').onchange = async (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
+        const f = e.target.files && e.target.files[0]; if (!f) return;
         try {
-          pendingPort = await PantasUI.compressImage(f, 1100, 0.82, 'image/webp');
-          clearPort = false;
+          pendingPort = await PantasUI.compressImage(f, 1100, 0.82, 'image/webp'); clearPort = false;
           document.getElementById('kopPrevPort').innerHTML = `<img src="${pendingPort}" alt="Preview Portrait">`;
           if (PantasUI.clearKopCache) PantasUI.clearKopCache();
           PantasUI.toast('KOP Portrait siap disimpan.', 'ok');
         } catch (err) { PantasUI.toast(err.message, 'err'); }
       };
-
       document.getElementById('kopFileLand').onchange = async (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
+        const f = e.target.files && e.target.files[0]; if (!f) return;
         try {
-          pendingLand = await PantasUI.compressImage(f, 1500, 0.82, 'image/webp');
-          clearLand = false;
+          pendingLand = await PantasUI.compressImage(f, 1500, 0.82, 'image/webp'); clearLand = false;
           document.getElementById('kopPrevLand').innerHTML = `<img src="${pendingLand}" alt="Preview Landscape">`;
           if (PantasUI.clearKopCache) PantasUI.clearKopCache();
           PantasUI.toast('KOP Landscape siap disimpan.', 'ok');
         } catch (err) { PantasUI.toast(err.message, 'err'); }
       };
-
-      document.getElementById('btnClearPort').onclick = () => {
-        pendingPort = ''; clearPort = true;
-        document.getElementById('kopPrevPort').innerHTML = `<div class="muted small">KOP Portrait akan dihapus saat disimpan.</div>`;
-      };
-      document.getElementById('btnClearLand').onclick = () => {
-        pendingLand = ''; clearLand = true;
-        document.getElementById('kopPrevLand').innerHTML = `<div class="muted small">KOP Landscape akan dihapus (pakai Portrait).</div>`;
-      };
-
+      document.getElementById('btnClearPort').onclick = () => { pendingPort = ''; clearPort = true; document.getElementById('kopPrevPort').innerHTML = `<div class="muted small">KOP Portrait akan dihapus saat disimpan.</div>`; };
+      document.getElementById('btnClearLand').onclick = () => { pendingLand = ''; clearLand = true; document.getElementById('kopPrevLand').innerHTML = `<div class="muted small">KOP Landscape akan dihapus (pakai Portrait).</div>`; };
       document.getElementById('kopForm').onsubmit = (e) => {
         e.preventDefault();
         PantasUI.withLoader(document.getElementById('btnSaveKop'), 'Menyimpan...', async () => {
           if (pendingLand) PantasUI.setKopLandscapeLocal(pendingLand);
           else if (clearLand) PantasUI.setKopLandscapeLocal('');
-
           const payload = {
             namaInstansi: document.getElementById('kopInstansi').value.trim(),
             dinasInduk: document.getElementById('kopDinas').value.trim(),
@@ -136,10 +118,7 @@
             kopImageDataUrl: pendingPort || ''
           };
           const res = await PantasAPI.enqueueWrite('kop.save', payload);
-          const updated = Object.assign({}, res.data || payload, {
-            kopLandscapeDataUrl: PantasUI.getKopLandscapeLocal()
-          });
-          PantasUI.setKopCache(updated);
+          PantasUI.setKopCache(Object.assign({}, res.data || payload, { kopLandscapeDataUrl: PantasUI.getKopLandscapeLocal() }));
           PantasUI.toast('Setting KOP Portrait & Landscape tersimpan.', 'ok');
         });
       };

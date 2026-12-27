@@ -1,256 +1,240 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | supervisi.html — Supervisi Farmasi Satelit (KMK HK.01.07/MENKES/165/2023) -->
+<!-- PANTAS v4.36.0 | supervisi.html — Supervisi Farmasi Satelit (Beranda · Input · Cek · Unduh) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Supervisi Farmasi — PANTAS v4.31.3</title>
-  <link rel="manifest" href="./manifest.json?v=4.31.3">
+  <title>Supervisi Farmasi — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="section-head">
-      <div class="row-actions">
-        <button type="button" class="btn btn-sm" id="btnSupRefresh">Muat Ulang</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btnSupPrint">Cetak Rekap F4</button>
-      </div>
-    </div>
-
-    <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
-      <div class="kpi-card"><div class="kpi-label">Total Audit</div><div class="kpi-value" id="supTotal">0</div></div>
-      <div class="kpi-card ok"><div class="kpi-label">Rata-rata Skor</div><div class="kpi-value" id="supAvg">0%</div></div>
-      <div class="kpi-card"><div class="kpi-label">Acuan Standar</div><div class="kpi-value" style="font-size:0.92rem;">KMK 165/2023</div></div>
-    </div>
-
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="form">Checklist</button>
-      <button type="button" class="tab-btn" data-tab="rekap">Riwayat</button>
-    </div>
-
-    <section class="panel" id="tabForm">
-      <form id="supForm">
-        <div class="grid-3">
-          <div class="field">
-            <label for="supTgl">Tanggal Audit</label>
-            <input type="date" id="supTgl" required>
-          </div>
-          <div class="field">
-            <label for="supUnit">Unit / Ruangan</label>
-            <select id="supUnit" required></select>
-          </div>
-          <div class="field">
-            <label for="supPj">PJ Ruangan</label>
-            <input type="text" id="supPj" placeholder="Nama PJ ruangan">
-          </div>
-        </div>
-
-        <div class="table-wrap" style="margin: 10px 0 14px;">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:42px;">No</th>
-                <th>Indikator Kepatuhan (KMK HK.01.07/MENKES/165/2023)</th>
-                <th style="width:170px;">Status</th>
-                <th style="width:200px;">Catatan</th>
-              </tr>
-            </thead>
-            <tbody id="supSoalBody"></tbody>
-          </table>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="supTl">Tindak Lanjut / Rekomendasi</label>
-            <textarea id="supTl" rows="2" placeholder="Catatan perbaikan atau tindak lanjut..."></textarea>
-          </div>
-          <div class="field">
-            <label for="supFoto">Foto Bukti Supervisi (opsional, dikompres otomatis)</label>
-            <input type="file" id="supFoto" accept="image/*">
-            <div class="muted small" id="supFotoInfo" style="margin-top:4px;">Skor sementara: <strong id="supLiveScore">100%</strong></div>
-          </div>
-        </div>
-
-        <div class="row-actions">
-          <button type="submit" class="btn btn-primary" id="btnSupSave">Simpan Hasil Supervisi</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="panel hidden" id="tabRekap">
-      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end; margin-bottom:12px;">
-        <div class="field" style="margin:0;">
-          <label for="supFilterBulan">Filter Bulan Supervisi</label>
-          <input type="month" id="supFilterBulan">
-        </div>
-        <button type="button" class="btn btn-sm" id="btnSupResetBulan" style="height:40px;">Semua Bulan</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Tanggal</th>
-              <th>Unit</th>
-              <th>Petugas</th>
-              <th>PJ Ruangan</th>
-              <th>Skor</th>
-              <th>Tindak Lanjut</th>
-              <th>Bukti</th><th>Cetak</th>
-            </tr>
-          </thead>
-          <tbody id="supRekapBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v4.31.3 · Supervisi Farmasi · UPTD Puskesmas Sanden</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
-      PantasUI.renderTopbar('Supervisi Farmasi', session);
       const esc = PantasUI.esc;
       const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
 
-      let state = { units: [], soal: [], rekap: [] };
-      let fotoDataUrl = '';
+      const ICONS = {
+        home:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+        plus:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+        list:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+        dl:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>',
+        check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'
+      };
 
-      document.getElementById('supTgl').value = PantasUI.todayStr();
-      if (!canWrite) document.getElementById('btnSupSave').disabled = true;
+      const st = {
+        tab: 'beranda',
+        filterBulan: '',
+        units: [],
+        soal: [],
+        rekap: [],
+        fotoDataUrl: ''
+      };
 
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          const t = btn.dataset.tab;
-          document.getElementById('tabForm').classList.toggle('hidden', t !== 'form');
-          document.getElementById('tabRekap').classList.toggle('hidden', t !== 'rekap');
-        };
+      const NAV_ITEMS = [
+        { id: 'beranda', label: 'Beranda', icon: ICONS.home },
+        { id: 'input',   label: 'Input',   icon: ICONS.plus },
+        { id: 'cek',     label: 'Cek',     icon: ICONS.list },
+        { id: 'unduh',   label: 'Unduh',   icon: ICONS.dl }
+      ].filter(n => canWrite || n.id !== 'input');
+
+      const shell = PantasUI.mountAppShell({
+        title: 'Supervisi Farmasi',
+        subtitle: 'Acuan KMK 165/2023',
+        splashTitle: 'Memuat Supervisi',
+        splashSub: 'Menyiapkan checklist kepatuhan & riwayat audit...',
+        iconSvg: ICONS.check,
+        session,
+        navItems: NAV_ITEMS,
+        initialTab: 'beranda',
+        onTab: (id) => { st.tab = id; draw(); }
       });
+      const body = shell.bodyEl;
 
-      function updateLiveScore() {
-        const sels = Array.from(document.querySelectorAll('.sup-status'));
-        if (!sels.length) return;
-        const ok = sels.filter(s => s.value === 'SESUAI').length;
-        document.getElementById('supLiveScore').textContent = `${Math.round((ok / sels.length) * 1000) / 10}%`;
-      }
-
-      function renderAll() {
-        document.getElementById('supUnit').innerHTML = state.units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
-        document.getElementById('supSoalBody').innerHTML = state.soal.map((s, i) => `
-          <tr>
-            <td>${esc(s.noUrut || i + 1)}</td>
-            <td>${esc(s.indikator)}</td>
-            <td>
-              <select class="sup-status" data-id="${esc(s.id)}" data-txt="${esc(s.indikator)}">
-                <option value="SESUAI">Sesuai</option>
-                <option value="BELUM">Belum Sesuai</option>
-                <option value="NA">N/A</option>
-              </select>
-            </td>
-            <td><input type="text" class="sup-cat" data-id="${esc(s.id)}" placeholder="Opsional"></td>
-          </tr>`).join('');
-        document.querySelectorAll('.sup-status').forEach(s => { s.onchange = updateLiveScore; });
-        updateLiveScore();
-        const fltBln = (document.getElementById('supFilterBulan') && document.getElementById('supFilterBulan').value) || '';
-        const filteredRekap = fltBln ? state.rekap.filter(r => String(r.tanggal || '').slice(0, 7) === fltBln) : state.rekap;
-
-        document.getElementById('supTotal').textContent = filteredRekap.length;
-        const avg = filteredRekap.length
-          ? Math.round((filteredRekap.reduce((a, b) => a + Number(b.skorPersen || 0), 0) / filteredRekap.length) * 10) / 10
-          : 0;
-        document.getElementById('supAvg').textContent = `${avg}%`;
-
-        document.getElementById('supRekapBody').innerHTML = filteredRekap.length
-          ? filteredRekap.map(r => {
-              const cls = Number(r.skorPersen) >= 85 ? 'dot-hijau' : (Number(r.skorPersen) >= 70 ? 'dot-kuning' : 'dot-merah');
-              return `<tr>
-                <td>${esc(r.tanggal)}</td>
-                <td><strong>${esc(r.unitNama)}</strong></td>
-                <td>${esc(r.petugas)}</td>
-                <td>${esc(r.pjRuangan || '-')}</td>
-                <td><span class="badge ${cls}">${esc(r.skorPersen)}%</span></td>
-                <td>${esc(r.tindakLanjut || '-')}</td>
-                <td>${r.buktiUrl ? `<a href="${esc(r.buktiUrl)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td><td><button type="button" class="btn btn-sm" data-sup-print="${esc(r.id)}">F4</button></td>
-              </tr>`;
-            }).join('')
-          : `<tr><td colspan="8" class="muted" style="text-align:center;">Belum ada riwayat supervisi${fltBln ? ' bulan ' + esc(fltBln) : ''}.</td></tr>`;
-
-        document.querySelectorAll('[data-sup-print]').forEach(btn => {
-          btn.onclick = () => PantasUI.withLoader(btn, 'Menyiapkan...', async () => {
-            const r = state.rekap.find(x => x.id === btn.dataset.supPrint);
-            if (!r) return;
-            const kop = await PantasUI.ensureKop();
-            PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'portrait')}<div class="f4-title">Laporan Hasil Supervisi Farmasi Satelit<br><span style="font-size:9pt; font-weight:400;">Acuan: KMK HK.01.07/MENKES/165/2023</span></div><table><tr><th style="width:160px; text-align:left;">Unit / Ruangan</th><td>${esc(r.unitNama)}</td></tr><tr><th style="text-align:left;">Tanggal Audit</th><td>${esc(r.tanggal)}</td></tr><tr><th style="text-align:left;">Petugas Supervisor</th><td>${esc(r.petugas)}</td></tr><tr><th style="text-align:left;">PJ Ruangan</th><td>${esc(r.pjRuangan || '-')}</td></tr><tr><th style="text-align:left;">Skor Kepatuhan</th><td><strong>${esc(r.skorPersen)}%</strong></td></tr><tr><th style="text-align:left;">Tindak Lanjut</th><td>${esc(r.tindakLanjut || '-')}</td></tr></table><div class="f4-sign" style="justify-content:space-between;"><div><div>PJ Ruangan</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">${esc(r.pjRuangan || '.......................')}</div></div><div><div>Sanden, ${esc(r.tanggal)}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'F4 portrait');
-          });
-        });
+      function getFilteredRekap() {
+        return st.filterBulan ? st.rekap.filter(r => String(r.tanggal || '').slice(0, 7) === st.filterBulan) : st.rekap;
       }
 
       async function loadData() {
         const res = await PantasAPI.request('supervisi.init', {});
-        state = res.data || { units: [], soal: [], rekap: [] };
-        renderAll();
+        const d = res.data || {};
+        st.units = d.units || [];
+        st.soal = d.soal || [];
+        st.rekap = d.rekap || [];
+        draw();
       }
 
-      document.getElementById('supFilterBulan').onchange = () => renderAll();
-      document.getElementById('btnSupResetBulan').onclick = () => { document.getElementById('supFilterBulan').value = ''; renderAll(); };
-      document.getElementById('supFoto').onchange = async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) { fotoDataUrl = ''; return; }
-        try {
-          fotoDataUrl = await PantasUI.compressImage(file, 1000, 0.78, 'image/jpeg');
-          document.getElementById('supFotoInfo').innerHTML = `Foto siap diunggah · Skor sementara: <strong id="supLiveScore"></strong>`;
-          updateLiveScore();
-        } catch (err) {
-          PantasUI.toast(err.message || 'Gagal kompres foto.', 'err');
-        }
-      };
+      function draw() {
+        if (st.tab === 'beranda') return drawBeranda();
+        if (st.tab === 'input') return drawInput();
+        if (st.tab === 'cek') return drawCek();
+        return drawUnduh();
+      }
 
-      document.getElementById('supForm').onsubmit = (e) => {
-        e.preventDefault();
-        if (!canWrite) return;
-        PantasUI.withLoader(document.getElementById('btnSupSave'), 'Menyimpan...', async () => {
-          const jawaban = Array.from(document.querySelectorAll('.sup-status')).map(s => {
-            const catEl = document.querySelector(`.sup-cat[data-id="${s.dataset.id}"]`);
-            return {
-              id: s.dataset.id,
-              indikator: s.dataset.txt,
-              status: s.value,
-              catatan: catEl ? catEl.value.trim() : ''
-            };
+      function drawBeranda() {
+        const list = getFilteredRekap();
+        const avg = list.length ? Math.round((list.reduce((a, b) => a + Number(b.skorPersen || 0), 0) / list.length) * 10) / 10 : 0;
+        body.innerHTML = `
+          <div class="app-hero">
+            <div>
+              <div style="font-size:0.78rem; opacity:0.88;">Supervisi Farmasi Satelit &middot; KMK 165/2023</div>
+              <div style="font-size:1.18rem; font-weight:800; margin-top:2px;">Rata-rata skor ${avg}%</div>
+              <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">${list.length} audit tercatat &middot; ${st.soal.length} indikator checklist</div>
+            </div>
+          </div>
+          <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div class="kpi-card"><div class="kpi-label">Total Audit</div><div class="kpi-value">${list.length}</div></div>
+            <div class="kpi-card ok"><div class="kpi-label">Rata-rata Skor</div><div class="kpi-value">${avg}%</div></div>
+            <div class="kpi-card"><div class="kpi-label">Acuan Standar</div><div class="kpi-value" style="font-size:0.92rem;">KMK 165/2023</div></div>
+          </div>
+          <div class="panel" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="small muted">Segarkan data checklist &amp; riwayat supervisi.</span>
+            <button type="button" class="btn btn-sm" id="btnSupRefresh">Muat Ulang</button>
+          </div>`;
+        document.getElementById('btnSupRefresh').onclick = () => PantasUI.withLoader(document.getElementById('btnSupRefresh'), 'Memuat...', loadData);
+      }
+
+      function drawInput() {
+        const soalRows = st.soal.map((s, i) => `
+          <tr>
+            <td>${esc(s.noUrut || i + 1)}</td>
+            <td>${esc(s.indikator)}</td>
+            <td><select class="sup-status" data-id="${esc(s.id)}" data-txt="${esc(s.indikator)}"><option value="SESUAI">Sesuai</option><option value="BELUM">Belum Sesuai</option><option value="NA">N/A</option></select></td>
+            <td><input type="text" class="sup-cat" data-id="${esc(s.id)}" placeholder="Opsional"></td>
+          </tr>`).join('');
+
+        body.innerHTML = `
+          <div class="panel">
+            <h3 style="margin:0 0 12px; font-size:1rem;">Checklist Supervisi Farmasi</h3>
+            <form id="supForm">
+              <div class="grid-3">
+                <div class="field"><label for="supTgl">Tanggal Audit</label><input type="date" id="supTgl" value="${PantasUI.todayStr()}" required></div>
+                <div class="field"><label for="supUnit">Unit / Ruangan</label><select id="supUnit" required>${st.units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}</select></div>
+                <div class="field"><label for="supPj">PJ Ruangan</label><input type="text" id="supPj" placeholder="Nama PJ ruangan"></div>
+              </div>
+              <div class="table-wrap" style="margin:10px 0 14px;">
+                <table>
+                  <thead><tr><th style="width:42px;">No</th><th>Indikator Kepatuhan (KMK 165/2023)</th><th style="width:150px;">Status</th><th style="width:180px;">Catatan</th></tr></thead>
+                  <tbody id="supSoalBody">${soalRows}</tbody>
+                </table>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="supTl">Tindak Lanjut / Rekomendasi</label><textarea id="supTl" rows="2" placeholder="Catatan perbaikan atau tindak lanjut..."></textarea></div>
+                <div class="field">
+                  <label for="supFoto">Foto Bukti Supervisi (opsional)</label>
+                  <input type="file" id="supFoto" accept="image/*">
+                  <div class="muted small" id="supFotoInfo" style="margin-top:4px;">Skor sementara: <strong id="supLiveScore">100%</strong></div>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="btnSupSave">Simpan Hasil Supervisi</button>
+            </form>
+          </div>`;
+
+        const updateLiveScore = () => {
+          const sels = Array.from(document.querySelectorAll('.sup-status'));
+          if (!sels.length) return;
+          const ok = sels.filter(s => s.value === 'SESUAI').length;
+          const el = document.getElementById('supLiveScore');
+          if (el) el.textContent = `${Math.round((ok / sels.length) * 1000) / 10}%`;
+        };
+        document.querySelectorAll('.sup-status').forEach(s => { s.onchange = updateLiveScore; });
+        updateLiveScore();
+
+        document.getElementById('supFoto').onchange = async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) { st.fotoDataUrl = ''; return; }
+          try {
+            st.fotoDataUrl = await PantasUI.compressImage(file, 1000, 0.78, 'image/jpeg');
+            document.getElementById('supFotoInfo').innerHTML = `Foto siap diunggah · Skor sementara: <strong id="supLiveScore"></strong>`;
+            updateLiveScore();
+          } catch (err) {
+            PantasUI.toast(err.message || 'Gagal kompres foto.', 'err');
+          }
+        };
+
+        document.getElementById('supForm').onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnSupSave'), 'Menyimpan...', async () => {
+            const jawaban = Array.from(document.querySelectorAll('.sup-status')).map(s => {
+              const catEl = document.querySelector(`.sup-cat[data-id="${s.dataset.id}"]`);
+              return { id: s.dataset.id, indikator: s.dataset.txt, status: s.value, catatan: catEl ? catEl.value.trim() : '' };
+            });
+            await PantasAPI.enqueueWrite('supervisi.save', {
+              tanggal: document.getElementById('supTgl').value,
+              unitNama: document.getElementById('supUnit').value,
+              pjRuangan: document.getElementById('supPj').value.trim(),
+              tindakLanjut: document.getElementById('supTl').value.trim(),
+              jawaban,
+              fotoDataUrl: st.fotoDataUrl
+            });
+            st.fotoDataUrl = '';
+            PantasUI.toast('Hasil supervisi berhasil disimpan.', 'ok');
+            await loadData();
           });
-          await PantasAPI.enqueueWrite('supervisi.save', {
-            tanggal: document.getElementById('supTgl').value,
-            unitNama: document.getElementById('supUnit').value,
-            pjRuangan: document.getElementById('supPj').value.trim(),
-            tindakLanjut: document.getElementById('supTl').value.trim(),
-            jawaban,
-            fotoDataUrl
+        };
+      }
+
+      async function printOne(r) {
+        const kop = await PantasUI.ensureKop();
+        PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'portrait')}<div class="f4-title">Laporan Hasil Supervisi Farmasi Satelit<br><span style="font-size:9pt; font-weight:400;">Acuan: KMK HK.01.07/MENKES/165/2023</span></div><table><tr><th style="width:160px; text-align:left;">Unit / Ruangan</th><td>${esc(r.unitNama)}</td></tr><tr><th style="text-align:left;">Tanggal Audit</th><td>${esc(r.tanggal)}</td></tr><tr><th style="text-align:left;">Petugas Supervisor</th><td>${esc(r.petugas)}</td></tr><tr><th style="text-align:left;">PJ Ruangan</th><td>${esc(r.pjRuangan || '-')}</td></tr><tr><th style="text-align:left;">Skor Kepatuhan</th><td><strong>${esc(r.skorPersen)}%</strong></td></tr><tr><th style="text-align:left;">Tindak Lanjut</th><td>${esc(r.tindakLanjut || '-')}</td></tr></table><div class="f4-sign" style="justify-content:space-between;"><div><div>PJ Ruangan</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">${esc(r.pjRuangan || '.......................')}</div></div><div><div>Sanden, ${esc(r.tanggal)}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'F4 portrait');
+      }
+
+      function drawCek() {
+        const list = getFilteredRekap();
+        const tbl = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Tanggal</th><th>Unit</th><th>Petugas</th><th>PJ Ruangan</th><th>Skor</th><th>Tindak Lanjut</th><th>Bukti</th><th>Cetak</th></tr></thead><tbody>${list.length ? list.map(r => {
+          const cls = Number(r.skorPersen) >= 85 ? 'dot-hijau' : (Number(r.skorPersen) >= 70 ? 'dot-kuning' : 'dot-merah');
+          return `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.unitNama)}</strong></td><td>${esc(r.petugas)}</td><td>${esc(r.pjRuangan || '-')}</td><td><span class="badge ${cls}">${esc(r.skorPersen)}%</span></td><td>${esc(r.tindakLanjut || '-')}</td><td>${r.buktiUrl ? `<a href="${esc(r.buktiUrl)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td><td><button type="button" class="btn btn-sm" data-sup-print="${esc(r.id)}">F4</button></td></tr>`;
+        }).join('') : `<tr><td colspan="8" class="muted" style="text-align:center;">Belum ada riwayat supervisi${st.filterBulan ? ' bulan ' + esc(st.filterBulan) : ''}.</td></tr>`}</tbody></table></div>`;
+
+        const cards = `<div class="p-card-list">${list.length ? list.map(r => {
+          const cls = Number(r.skorPersen) >= 85 ? 'dot-hijau' : (Number(r.skorPersen) >= 70 ? 'dot-kuning' : 'dot-merah');
+          return `<div class="p-card"><div class="p-card-head"><div><strong>${esc(r.unitNama)}</strong><div class="small muted">${esc(r.tanggal)} &middot; ${esc(r.petugas)}</div></div><span class="badge ${cls}">${esc(r.skorPersen)}%</span></div><div class="small muted" style="margin:4px 0 8px;">PJ: ${esc(r.pjRuangan || '-')} &middot; ${esc(r.tindakLanjut || '-')}</div><div style="display:flex; gap:6px;">${r.buktiUrl ? `<a class="btn btn-sm" href="${esc(r.buktiUrl)}" target="_blank" rel="noopener">Bukti</a>` : ''}<button type="button" class="btn btn-sm" data-sup-print="${esc(r.id)}">Cetak F4</button></div></div>`;
+        }).join('') : `<div class="panel muted" style="text-align:center;">Belum ada riwayat supervisi.</div>`}</div>`;
+
+        body.innerHTML = `
+          <div class="panel">
+            <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end;">
+              <div class="field" style="margin:0;"><label for="supFilterBulan">Filter Bulan Supervisi</label><input type="month" id="supFilterBulan" value="${esc(st.filterBulan)}"></div>
+              <button type="button" class="btn btn-sm" id="btnSupResetBulan" style="height:40px;">Semua</button>
+            </div>
+          </div>
+          ${tbl}${cards}`;
+
+        document.getElementById('supFilterBulan').onchange = (e) => { st.filterBulan = e.target.value; drawCek(); };
+        document.getElementById('btnSupResetBulan').onclick = () => { st.filterBulan = ''; drawCek(); };
+        body.querySelectorAll('[data-sup-print]').forEach(btn => {
+          btn.onclick = () => PantasUI.withLoader(btn, 'Menyiapkan...', async () => {
+            const r = st.rekap.find(x => x.id === btn.dataset.supPrint);
+            if (r) await printOne(r);
           });
-          PantasUI.toast('Hasil supervisi berhasil disimpan.', 'ok');
-          fotoDataUrl = '';
-          document.getElementById('supFoto').value = '';
-          document.getElementById('supTl').value = '';
-          await loadData();
         });
-      };
+      }
 
-      document.getElementById('btnSupRefresh').onclick = () => {
-        PantasUI.withLoader(document.getElementById('btnSupRefresh'), 'Memuat...', loadData);
-      };
+      function drawUnduh() {
+        const list = getFilteredRekap();
+        body.innerHTML = `
+          <div class="panel">
+            <div class="small muted">Data yang akan dicetak: <strong>${list.length}</strong> riwayat audit${st.filterBulan ? ` (Bulan ${esc(st.filterBulan)})` : ' (Semua Bulan)'}.</div>
+          </div>
+          <div class="rep-action-card">
+            <div style="font-weight:800; color:#0f172a;">Cetak Rekapitulasi Supervisi (F4 Portrait)</div>
+            <div class="small muted">Format KMK HK.01.07/MENKES/165/2023 lengkap dengan tanda tangan Apoteker Penanggung Jawab. Untuk cetak satuan per ruangan, gunakan tombol <strong>F4</strong> di tab <strong>Cek</strong>.</div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn btn-primary" id="btnSupPrint">Cetak Rekap F4</button>
+            </div>
+          </div>`;
 
-      document.getElementById('btnSupPrint').onclick = () => {
-        PantasUI.withLoader(document.getElementById('btnSupPrint'), 'Menyiapkan...', async () => {
+        document.getElementById('btnSupPrint').onclick = () => PantasUI.withLoader(document.getElementById('btnSupPrint'), 'Menyiapkan...', async () => {
           const kop = await PantasUI.ensureKop();
-          const rows = state.rekap.map((r, i) => `
+          const rows = list.map((r, i) => `
             <tr>
               <td style="text-align:center;">${i + 1}</td>
               <td>${esc(r.tanggal)}</td>
@@ -266,7 +250,7 @@
               <div class="f4-title">Rekapitulasi Supervisi Farmasi Satelit<br><span style="font-size:9pt; font-weight:400;">Acuan: KMK HK.01.07/MENKES/165/2023</span></div>
               <table>
                 <thead><tr><th>No</th><th>Tanggal</th><th>Unit</th><th>Petugas</th><th>PJ Ruangan</th><th>Skor</th><th>Tindak Lanjut</th></tr></thead>
-                <tbody>${rows || '<tr><td colspan="8" style="text-align:center;">Tidak ada data</td></tr>'}</tbody>
+                <tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Tidak ada data</td></tr>'}</tbody>
               </table>
               <div class="f4-sign">
                 <div>
@@ -279,9 +263,9 @@
               </div>
             </div>`, 'F4 portrait');
         });
-      };
+      }
 
-      loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat supervisi.', 'err'));
+      loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat supervisi.', 'err')).finally(() => setTimeout(shell.hideSplash, 140));
     })();
   </script>
 </body>

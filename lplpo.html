@@ -1,328 +1,154 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | lplpo.html — Laporan LPLPO Dinkes Kabupaten Bantul -->
+<!-- PANTAS v4.36.0 | lplpo.html — Laporan LPLPO Format Resmi Dinkes Bantul (20 Kolom) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Laporan LPLPO — PANTAS v4.31.3</title>
-  <link rel="manifest" href="./manifest.json?v=4.31.3">
+  <title>Laporan LPLPO — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="panel" style="padding:12px;">
-      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:8px;">
-        <input type="month" id="lplpoPeriode">
-        <button type="button" class="btn btn-sm" id="btnLplpoLoad">Muat</button>
-      </div>
-      <div class="btn-pair" style="margin-bottom:8px;">
-        <button type="button" class="btn btn-sm btn-primary" id="btnLplpoPrint">Cetak LPLPO Utama</button>
-        <button type="button" class="btn btn-sm" id="btnLplpoMandiri">Cetak LPLPO Mandiri</button>
-      </div>
-      <button type="button" class="btn btn-sm" id="btnLplpoCsv" style="width:100%;">Unduh CSV LPLPO Periode</button>
-    </div>
-
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label">Master Obat</div><div class="kpi-value" id="lpMasterCnt">0</div></div>
-      <div class="kpi-card ok"><div class="kpi-label">Penerimaan</div><div class="kpi-value" id="lpTerimaCnt">0</div></div>
-      <div class="kpi-card"><div class="kpi-label">Opname Tercatat</div><div class="kpi-value" id="lpOpnameCnt">0</div></div>
-      <div class="kpi-card danger"><div class="kpi-label">Karantina ED</div><div class="kpi-value" id="lpKarCnt">0</div></div>
-    </div>
-
-    <datalist id="lplpoObatList"></datalist>
-
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="terima">Penerimaan Obat</button>
-      <button type="button" class="tab-btn" data-tab="opname">Stok Opname</button>
-      <button type="button" class="tab-btn" data-tab="karantina">Karantina ED</button>
-      <button type="button" class="tab-btn" data-tab="neared">Near ED</button>
-      <button type="button" class="tab-btn" data-tab="rekap">Rekap Periode</button>
-    </div>
-
-    <!-- TAB PENERIMAAN -->
-    <section class="panel" id="tabTerima">
-      <form id="formTerima" class="grid-3" style="margin-bottom:14px;">
-        <div class="field"><label for="trmTgl">Tanggal Terima</label><input type="date" id="trmTgl" required></div>
-        <div class="field"><label for="trmNama">Nama Obat / BMHP</label><input type="text" id="trmNama" list="lplpoObatList" placeholder="Ketik nama obat" required></div>
-        <div class="field"><label for="trmSumber">Sumber</label><input type="text" id="trmSumber" value="IFK Bantul"></div>
-        <div class="field"><label for="trmBatch">No. Batch</label><input type="text" id="trmBatch" placeholder="Opsional"></div>
-        <div class="field"><label for="trmEd">Tanggal ED</label><input type="date" id="trmEd"></div>
-        <div class="field"><label for="trmQty">Jumlah Diterima</label><input type="number" id="trmQty" min="1" step="1" required></div>
-        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-          <button type="submit" class="btn btn-primary btn-block" id="btnTerimaSave">Simpan Penerimaan</button>
-        </div>
-      </form>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead>
-          <tbody id="trmBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB OPNAME -->
-    <section class="panel hidden" id="tabOpname">
-      <form id="formOpname" class="grid-3" style="margin-bottom:14px;">
-        <div class="field"><label for="opNama">Nama Obat / BMHP</label><input type="text" id="opNama" list="lplpoObatList" placeholder="Ketik nama obat" required></div>
-        <div class="field"><label for="opStok">Stok Fisik Akhir</label><input type="number" id="opStok" min="0" step="1" required></div>
-        <div class="field"><label for="opCat">Catatan</label><input type="text" id="opCat" placeholder="Opsional"></div>
-        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-          <button type="submit" class="btn btn-primary btn-block" id="btnOpnameSave">Simpan Opname</button>
-        </div>
-      </form>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Kode</th><th>Nama Obat</th><th>Stok Fisik</th><th>Catatan</th></tr></thead>
-          <tbody id="opBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB KARANTINA -->
-    <section class="panel hidden" id="tabKarantina">
-      <form id="formKar" class="grid-3" style="margin-bottom:14px;">
-        <div class="field"><label for="krTgl">Tanggal Karantina</label><input type="date" id="krTgl" required></div>
-        <div class="field"><label for="krNama">Nama Obat / BMHP</label><input type="text" id="krNama" list="lplpoObatList" placeholder="Ketik nama obat" required></div>
-        <div class="field"><label for="krBatch">No. Batch</label><input type="text" id="krBatch"></div>
-        <div class="field"><label for="krEd">Tanggal ED</label><input type="date" id="krEd"></div>
-        <div class="field"><label for="krQty">Jumlah</label><input type="number" id="krQty" min="1" step="1" required></div>
-        <div class="field"><label for="krTl">Tindak Lanjut</label><input type="text" id="krTl" value="Karantina gudang"></div>
-        <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-          <button type="submit" class="btn btn-primary btn-block" id="btnKarSave">Simpan Karantina</button>
-        </div>
-      </form>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead>
-          <tbody id="krBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB NEAR ED -->
-    <section class="panel hidden" id="tabNeared">
-      <div class="row-actions" style="justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <span class="muted small">Obat/BMHP dengan tanggal ED ≤ 90 hari ke depan atau sudah kedaluwarsa.</span>
-        <button type="button" class="btn btn-sm btn-primary" id="btnCsvNearEd">Download CSV Near ED</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th></tr></thead>
-          <tbody id="nearEdBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB REKAP -->
-    <section class="panel hidden" id="tabRekap">
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Kode</th><th>Nama Obat</th><th>Satuan</th><th>Kelompok</th><th>Total Terima</th><th>Stok Fisik Opname</th></tr></thead>
-          <tbody id="rekapBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v4.31.3 · Laporan LPLPO · UPTD Puskesmas Sanden</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <datalist id="lplpoObatList"></datalist>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
-      PantasUI.renderTopbar('Laporan LPLPO', session);
       const esc = PantasUI.esc;
       const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
 
-      document.getElementById('lplpoPeriode').value = PantasUI.thisMonth();
-      document.getElementById('trmTgl').value = PantasUI.todayStr();
-      document.getElementById('krTgl').value = PantasUI.todayStr();
-      if (!canWrite) {
-        ['btnTerimaSave', 'btnOpnameSave', 'btnKarSave'].forEach(id => { document.getElementById(id).disabled = true; });
+      const ICONS = {
+        home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+        dl:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>',
+        box:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>'
+      };
+
+      const BULAN_UPPER = ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
+
+      const LPLPO_GROUPS = [
+        'OBAT ORAL',
+        'ANTIBIOTIK',
+        'NPP, OOT, PREKURSOR',
+        'PROGRAM HIV',
+        'SEDIAAN INJEKSI / CAIRAN / SERUM',
+        'OBAT LUAR',
+        'BAHAN MEDIS HABIS PAKAI',
+        'REAGEN / RDT RUTIN',
+        'Alkes & BMHP PTM - CKG',
+        'LAIN-LAIN / Obat baru'
+      ];
+
+      function normalizeGroup(raw) {
+        const s = String(raw || '').trim().toUpperCase();
+        if (!s || s === 'OBAT' || s === 'ORAL') return 'OBAT ORAL';
+        if (s.includes('ANTIBIOTIK')) return 'ANTIBIOTIK';
+        if (s.includes('NPP') || s.includes('OOT') || s.includes('PREKURSOR') || s.includes('PSIKO') || s.includes('NARKO')) return 'NPP, OOT, PREKURSOR';
+        if (s.includes('HIV') || s.includes('ARV')) return 'PROGRAM HIV';
+        if (s.includes('INJEKSI') || s.includes('CAIRAN') || s.includes('SERUM') || s.includes('INFUS')) return 'SEDIAAN INJEKSI / CAIRAN / SERUM';
+        if (s.includes('LUAR') || s.includes('SALEP') || s.includes('KRIM') || s.includes('TETES')) return 'OBAT LUAR';
+        if (s.includes('REAGEN') || s.includes('RDT') || s.includes('LAB')) return 'REAGEN / RDT RUTIN';
+        if (s.includes('PTM') || s.includes('CKG')) return 'Alkes & BMHP PTM - CKG';
+        if (s.includes('BMHP') || s.includes('ALKES') || s.includes('HABIS PAKAI')) return 'BAHAN MEDIS HABIS PAKAI';
+        return 'LAIN-LAIN / Obat baru';
       }
 
-      let state = { periode: '', master: [], terima: [], opname: [], karantina: [] };
+      function nextMonthLabel(periode) {
+        const [yStr, mStr] = String(periode || '').split('-');
+        const y = Number(yStr), m = Number(mStr);
+        if (!y || !m) return '-';
+        if (m === 12) return `JANUARI ${y + 1}`;
+        return BULAN_UPPER[m];
+      }
 
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          const t = btn.dataset.tab;
-          document.getElementById('tabTerima').classList.toggle('hidden', t !== 'terima');
-          document.getElementById('tabOpname').classList.toggle('hidden', t !== 'opname');
-          document.getElementById('tabKarantina').classList.toggle('hidden', t !== 'karantina');
-          document.getElementById('tabNeared').classList.toggle('hidden', t !== 'neared');
-          document.getElementById('tabRekap').classList.toggle('hidden', t !== 'rekap');
-        };
+      function monthLabelOnly(periode) {
+        const m = Number(String(periode || '').split('-')[1]);
+        return (m >= 1 && m <= 12) ? BULAN_UPPER[m - 1] : '-';
+      }
+
+      const st = {
+        tab: 'beranda',
+        inSub: 'terima',
+        cekSub: 'neared',
+        periode: PantasUI.thisMonth(),
+        prevPeriode: '',
+        periodeEnd: '',
+        includeZero: false,
+        includeSatelit: localStorage.getItem('pantas_lplpo_inc_sat') !== '0',
+        satelitEdMode: localStorage.getItem('pantas_lplpo_sat_ed') === 'gabung' ? 'gabung' : 'pisah',
+        satFilter: '',
+        master: [], terima: [], opname: [], prevOpname: [], karantina: [],
+        satelitStok: [], satelitSummary: [],
+        resep: { bayar: 0, jamkesos: 0, jamkesda: 0, jkn: 0, lainLain: 0 }
+      };
+
+      function saveSatPrefs() {
+        try {
+          localStorage.setItem('pantas_lplpo_inc_sat', st.includeSatelit ? '1' : '0');
+          localStorage.setItem('pantas_lplpo_sat_ed', st.satelitEdMode);
+        } catch (_) {}
+      }
+
+      function buildSatMap() {
+        const byName = {}, byCode = {};
+        (st.satelitSummary || []).forEach(g => {
+          const nk = String(g.namaObat || '').trim().toLowerCase();
+          const ck = String(g.kodeObat || '').trim().toLowerCase();
+          if (nk) byName[nk] = g;
+          if (ck) byCode[ck] = g;
+        });
+        return { byName, byCode };
+      }
+
+      function findSatForItem(satMap, kode, nama) {
+        const nk = String(nama || '').trim().toLowerCase();
+        const ck = String(kode || '').trim().toLowerCase();
+        return (nk && satMap.byName[nk]) || (ck && satMap.byCode[ck]) || null;
+      }
+
+      const NAV_ITEMS = [
+        { id: 'beranda', label: 'Beranda', icon: ICONS.home },
+        { id: 'input',   label: 'Input',   icon: ICONS.plus },
+        { id: 'cek',     label: 'Cek',     icon: ICONS.list },
+        { id: 'unduh',   label: 'Unduh',   icon: ICONS.dl }
+      ].filter(n => canWrite || n.id !== 'input');
+
+      const shell = PantasUI.mountAppShell({
+        title: 'Laporan LPLPO',
+        subtitle: 'Format Dinkes Bantul',
+        splashTitle: 'Memuat LPLPO',
+        splashSub: 'Menyiapkan data penerimaan, opname, ED & kunjungan resep...',
+        iconSvg: ICONS.box,
+        session,
+        navItems: NAV_ITEMS,
+        initialTab: 'beranda',
+        onTab: (id) => { st.tab = id; draw(); }
       });
+      const body = shell.bodyEl;
+
+      function findMaster(nama) {
+        const low = String(nama || '').trim().toLowerCase();
+        return st.master.find(m => m.nama.toLowerCase() === low) || null;
+      }
 
       function findKode(nama) {
-        const hit = state.master.find(m => m.nama.toLowerCase() === String(nama || '').toLowerCase());
+        const hit = findMaster(nama);
         return hit ? hit.kode : '';
       }
 
-      function render() {
-        document.getElementById('lpMasterCnt').textContent = state.master.length;
-        document.getElementById('lpTerimaCnt').textContent = state.terima.length;
-        document.getElementById('lpOpnameCnt').textContent = state.opname.length;
-        document.getElementById('lpKarCnt').textContent = state.karantina.length;
-
-        document.getElementById('lplpoObatList').innerHTML = state.master.map(m => `<option value="${esc(m.nama)}">${esc(m.satuan)}</option>`).join('');
-
-        document.getElementById('trmBody').innerHTML = state.terima.length
-          ? state.terima.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)}</td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td></tr>`).join('')
-          : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada penerimaan periode ini.</td></tr>';
-
-        document.getElementById('opBody').innerHTML = state.opname.length
-          ? state.opname.map(r => `<tr><td>${esc(r.kodeObat || '-')}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.stokFisik)}</td><td>${esc(r.catatan || '-')}</td></tr>`).join('')
-          : '<tr><td colspan="4" class="muted" style="text-align:center;">Belum ada opname periode ini.</td></tr>';
-
-        document.getElementById('krBody').innerHTML = state.karantina.length
-          ? state.karantina.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td><td>${esc(r.tindakLanjut)}</td></tr>`).join('')
-          : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada karantina ED.</td></tr>';
-
-        const terimaMap = {};
-        state.terima.forEach(t => {
-          const k = t.namaObat.toLowerCase();
-          terimaMap[k] = (terimaMap[k] || 0) + Number(t.qty || 0);
-        });
-        const opMap = {};
-        state.opname.forEach(o => { opMap[o.namaObat.toLowerCase()] = o.stokFisik; });
-
-        const names = Array.from(new Set([
-          ...state.terima.map(t => t.namaObat),
-          ...state.opname.map(o => o.namaObat)
-        ])).sort();
-        document.getElementById('rekapBody').innerHTML = names.length
-          ? names.map(nm => {
-              const m = state.master.find(x => x.nama.toLowerCase() === nm.toLowerCase()) || {};
-              const k = nm.toLowerCase();
-              return `<tr><td>${esc(m.kode || '-')}</td><td><strong>${esc(nm)}</strong></td><td>${esc(m.satuan || '-')}</td><td>${esc(m.kelompok || 'OBAT')}</td><td>${terimaMap[k] || 0}</td><td>${opMap[k] !== undefined ? opMap[k] : '-'}</td></tr>`;
-            }).join('')
-          : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada transaksi LPLPO periode ini.</td></tr>';
+      function isIfk(sumber) {
+        return String(sumber || 'ifk bantul').trim().toLowerCase().includes('ifk');
       }
-
-      async function loadData() {
-        const res = await PantasAPI.request('lplpo.overview', { periode: document.getElementById('lplpoPeriode').value });
-        state = res.data || { periode: '', master: [], terima: [], opname: [], karantina: [] };
-        render();
-      }
-
-      document.getElementById('btnLplpoLoad').onclick = () => {
-        PantasUI.withLoader(document.getElementById('btnLplpoLoad'), 'Memuat...', loadData);
-      };
-
-      document.getElementById('formTerima').onsubmit = (e) => {
-        e.preventDefault();
-        if (!canWrite) return;
-        PantasUI.withLoader(document.getElementById('btnTerimaSave'), 'Menyimpan...', async () => {
-          const nama = document.getElementById('trmNama').value.trim();
-          await PantasAPI.enqueueWrite('lplpo.terimaSave', {
-            periode: document.getElementById('lplpoPeriode').value,
-            tanggal: document.getElementById('trmTgl').value,
-            kodeObat: findKode(nama),
-            namaObat: nama,
-            sumber: document.getElementById('trmSumber').value.trim(),
-            batch: document.getElementById('trmBatch').value.trim(),
-            tglEd: document.getElementById('trmEd').value,
-            qty: Number(document.getElementById('trmQty').value || 0)
-          });
-          PantasUI.toast('Penerimaan obat tersimpan.', 'ok');
-          document.getElementById('trmNama').value = '';
-          document.getElementById('trmQty').value = '';
-          await loadData();
-        });
-      };
-
-      document.getElementById('formOpname').onsubmit = (e) => {
-        e.preventDefault();
-        if (!canWrite) return;
-        PantasUI.withLoader(document.getElementById('btnOpnameSave'), 'Menyimpan...', async () => {
-          const nama = document.getElementById('opNama').value.trim();
-          await PantasAPI.enqueueWrite('lplpo.opnameSave', {
-            periode: document.getElementById('lplpoPeriode').value,
-            kodeObat: findKode(nama),
-            namaObat: nama,
-            stokFisik: Number(document.getElementById('opStok').value || 0),
-            catatan: document.getElementById('opCat').value.trim()
-          });
-          PantasUI.toast('Stok opname tersimpan.', 'ok');
-          document.getElementById('opNama').value = '';
-          document.getElementById('opStok').value = '';
-          await loadData();
-        });
-      };
-
-      document.getElementById('formKar').onsubmit = (e) => {
-        e.preventDefault();
-        if (!canWrite) return;
-        PantasUI.withLoader(document.getElementById('btnKarSave'), 'Menyimpan...', async () => {
-          const nama = document.getElementById('krNama').value.trim();
-          await PantasAPI.enqueueWrite('lplpo.karantinaSave', {
-            tanggal: document.getElementById('krTgl').value,
-            kodeObat: findKode(nama),
-            namaObat: nama,
-            batch: document.getElementById('krBatch').value.trim(),
-            tglEd: document.getElementById('krEd').value,
-            qty: Number(document.getElementById('krQty').value || 0),
-            tindakLanjut: document.getElementById('krTl').value.trim()
-          });
-          PantasUI.toast('Data karantina ED tersimpan.', 'ok');
-          document.getElementById('krNama').value = '';
-          document.getElementById('krQty').value = '';
-          await loadData();
-        });
-      };
-
-      document.getElementById('btnLplpoPrint').onclick = () => {
-        PantasUI.withLoader(document.getElementById('btnLplpoPrint'), 'Menyiapkan...', async () => {
-          const kop = await PantasUI.ensureKop();
-          const periode = document.getElementById('lplpoPeriode').value;
-          const trmMap = {};
-          state.terima.forEach(t => { trmMap[t.namaObat.toLowerCase()] = (trmMap[t.namaObat.toLowerCase()] || 0) + Number(t.qty || 0); });
-          const opMap = {};
-          state.opname.forEach(o => { opMap[o.namaObat.toLowerCase()] = o.stokFisik; });
-          const names = Array.from(new Set([...state.terima.map(t => t.namaObat), ...state.opname.map(o => o.namaObat)])).sort();
-          const rows = names.map((nm, i) => {
-            const m = state.master.find(x => x.nama.toLowerCase() === nm.toLowerCase()) || {};
-            const k = nm.toLowerCase();
-            return `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(m.kode || '-')}</td><td>${esc(nm)}</td><td>${esc(m.satuan || '-')}</td><td>${esc(m.kelompok || 'OBAT')}</td><td style="text-align:right;">${trmMap[k] || 0}</td><td style="text-align:right;">${opMap[k] !== undefined ? opMap[k] : '-'}</td></tr>`;
-          }).join('');
-          PantasUI.printHtml(`
-            <div class="f4-doc" style="padding:10mm 12mm;">
-              ${PantasUI.buildKopHeaderHtml(kop, 'landscape')}
-              <div class="f4-title">Rekap Laporan LPLPO — Periode ${esc(periode)}<br><span style="font-size:9pt; font-weight:400;">Format Dinas Kesehatan Kabupaten Bantul</span></div>
-              <table>
-                <thead><tr><th>No</th><th>Kode</th><th>Nama Obat / BMHP</th><th>Satuan</th><th>Kelompok</th><th>Penerimaan</th><th>Stok Opname</th></tr></thead>
-                <tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Belum ada data periode ini</td></tr>'}</tbody>
-              </table>
-              <div class="f4-sign" style="justify-content:space-between;">
-                <div>
-                  <div>Pengelola Obat</div>
-                  <div style="height:52px;"></div>
-                  <div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div>
-                  <div>NIP. 199510092019022001</div>
-                </div>
-                <div>
-                  <div>Sanden, ${PantasUI.todayStr()}</div>
-                  <div>Apoteker Penanggung Jawab</div>
-                  <div style="height:52px;"></div>
-                  <div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div>
-                  <div>NIP. 199210252022032012</div>
-                </div>
-              </div>
-            </div>`, 'F4 landscape');
-        });
-      };
 
       function getNearEdRows() {
-        const now = new Date(); now.setHours(0,0,0,0);
+        const now = new Date(); now.setHours(0, 0, 0, 0);
         const list = [];
         const pushRow = (src, nm, batch, ed, qty) => {
           if (!ed) return;
@@ -331,67 +157,791 @@
           const days = Math.round((d - now) / 86400000);
           if (days <= 90) list.push({ src, nm, batch: batch || '-', ed, qty: qty || 0, days });
         };
-        state.terima.forEach(r => pushRow('Penerimaan', r.namaObat, r.batch, r.tglEd, r.qty));
-        state.karantina.forEach(r => pushRow('Karantina', r.namaObat, r.batch, r.tglEd, r.qty));
+        st.terima.forEach(r => pushRow('Penerimaan', r.namaObat, r.batch, r.tglEd, r.qty));
+        st.karantina.forEach(r => pushRow('Karantina', r.namaObat, r.batch, r.tglEd, r.qty));
         return list.sort((a, b) => a.days - b.days);
       }
-      function renderNearEd() {
-        const rows = getNearEdRows();
-        const body = document.getElementById('nearEdBody');
-        if (!body) return;
-        body.innerHTML = rows.length
-          ? rows.map(r => `<tr><td>${esc(r.src)}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td>${esc(r.qty)}</td><td><span class="badge ${r.days <= 30 ? 'dot-merah' : 'dot-kuning'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td></tr>`).join('')
-          : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada obat Near ED (≤ 90 hari).</td></tr>';
-      }
-      const _origRender = render;
-      render = () => { _origRender(); renderNearEd(); };
-      document.getElementById('btnCsvNearEd').onclick = () => {
-        const rows = getNearEdRows();
-        const csv = [['Sumber','Nama Obat','Batch','Tgl ED','Qty','Sisa Hari'], ...rows.map(r => [r.src, r.nm, r.batch, r.ed, r.qty, r.days])]
-          .map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-        a.download = `Near_ED_LPLPO_${document.getElementById('lplpoPeriode').value || PantasUI.todayStr()}.csv`;
-        a.click();
-        PantasUI.toast('CSV Near ED berhasil diunduh.', 'ok');
-      };
-      document.getElementById('btnLplpoMandiri').onclick = () => {
-        PantasUI.withLoader(document.getElementById('btnLplpoMandiri'), 'Menyiapkan...', async () => {
-          const kop = await PantasUI.ensureKop();
-          const periode = document.getElementById('lplpoPeriode').value;
-          const rows = state.terima.filter(t => String(t.sumber || '').toLowerCase() !== 'ifk bantul')
-            .map((t, i) => `<tr><td style="text-align:center;">${i+1}</td><td>${esc(t.tanggal)}</td><td>${esc(t.namaObat)}</td><td>${esc(t.sumber)}</td><td>${esc(t.batch || '-')}</td><td>${esc(t.tglEd || '-')}</td><td style="text-align:right;">${esc(t.qty)}</td></tr>`).join('');
-          PantasUI.printHtml(`<div class="f4-doc">${PantasUI.buildKopHeaderHtml(kop, 'landscape')}<div class="f4-title">Laporan LPLPO Mandiri / Pengadaan Non-IFK — ${esc(periode)}</div><table><thead><tr><th>No</th><th>Tanggal</th><th>Nama Obat / BMHP</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Belum ada penerimaan mandiri periode ini.</td></tr>'}</tbody></table><div class="f4-sign" style="justify-content:space-between;"><div><div>Pengelola Obat</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div><div>NIP. 199510092019022001</div></div><div><div>Sanden, ${PantasUI.todayStr()}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div></div></div>`, 'F4 landscape');
-        });
-      };
-      loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat LPLPO.', 'err'));
-    })();
-  </script>
 
-  <script>
-    (() => {
-      const btn = document.getElementById('btnLplpoCsv');
-      if (!btn) return;
-      btn.onclick = () => PantasUI.withLoader(btn, 'Mengunduh...', async () => {
-        const periode = document.getElementById('lplpoPeriode').value || PantasUI.thisMonth();
-        const res = await PantasAPI.request('lplpo.overview', { periode });
-        const d = res.data || {};
-        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const rows = [['Bagian', 'No', 'Tanggal', 'Nama Obat', 'Satuan/Sumber', 'Batch', 'Tgl ED', 'Jumlah'].map(q).join(',')];
-        (d.terima || []).forEach((it, i) => rows.push(['PENERIMAAN', i+1, it.tanggal || '', it.namaObat || '', it.sumber || '', it.batch || '', it.tglEd || '', it.qty || 0].map(q).join(',')));
-        (d.opname || []).forEach((it, i) => rows.push(['OPNAME', i+1, it.tanggal || '', it.namaObat || '', '', it.batch || '', it.tglEd || '', it.stokFisik != null ? it.stokFisik : (it.qty || 0)].map(q).join(',')));
-        (d.karantina || []).forEach((it, i) => rows.push(['KARANTINA_ED', i+1, it.tanggal || '', it.namaObat || '', it.alasan || '', it.batch || '', it.tglEd || '', it.qty || 0].map(q).join(',')));
-        if (rows.length === 1) {
-          (d.master || []).forEach((it, i) => rows.push(['MASTER', i+1, '', it.nama || '', it.satuan || '', '', '', it.stokMin || 0].map(q).join(',')));
+      // Hitung seluruh baris LPLPO sesuai struktur 20 kolom Excel Dinkes Bantul
+      function computeLplpoRows(includeAllMaster) {
+        const trmIfk = {}, trmLain = {};
+        st.terima.forEach(t => {
+          const k = String(t.namaObat || '').trim().toLowerCase();
+          if (!k) return;
+          const q = Number(t.qty || 0);
+          if (isIfk(t.sumber)) trmIfk[k] = (trmIfk[k] || 0) + q;
+          else trmLain[k] = (trmLain[k] || 0) + q;
+        });
+
+        const opMap = {};
+        st.opname.forEach(o => { opMap[String(o.namaObat || '').trim().toLowerCase()] = o; });
+        const prevMap = {};
+        st.prevOpname.forEach(o => { prevMap[String(o.namaObat || '').trim().toLowerCase()] = o; });
+        const satMap = buildSatMap();
+
+        const seen = new Map();
+        const addItem = (kode, nama, satuan, kelompok) => {
+          const k = String(nama || '').trim().toLowerCase();
+          if (!k || seen.has(k)) return;
+          seen.set(k, {
+            kode: kode || '',
+            nama: String(nama).trim(),
+            satuan: satuan || '-',
+            kelompok: normalizeGroup(kelompok)
+          });
+        };
+
+        st.master.forEach(m => addItem(m.kode, m.nama, m.satuan, m.kelompok));
+        st.terima.forEach(t => addItem(t.kodeObat, t.namaObat, '-', 'LAIN-LAIN / Obat baru'));
+        st.opname.forEach(o => addItem(o.kodeObat, o.namaObat, '-', 'LAIN-LAIN / Obat baru'));
+        st.prevOpname.forEach(o => addItem(o.kodeObat, o.namaObat, '-', 'LAIN-LAIN / Obat baru'));
+        if (st.includeSatelit) {
+          (st.satelitSummary || []).forEach(g => addItem(g.kodeObat, g.namaObat, '-', 'LAIN-LAIN / Obat baru'));
         }
-        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `LPLPO_${periode}.csv`;
-        document.body.appendChild(a); a.click();
-        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
-        PantasUI.toast(`CSV LPLPO ${periode} diunduh.`, 'ok');
-      });
+
+        const rows = [];
+        seen.forEach((meta, k) => {
+          const op = opMap[k] || null;
+          const prev = prevMap[k] || null;
+          const sat = findSatForItem(satMap, meta.kode, meta.nama);
+          const ifk = trmIfk[k] || 0;
+          const lain = trmLain[k] || 0;
+
+          // Stok awal: prioritas input manual bulan ini, jika kosong ambil persediaan akhir bulan lalu (aktif + ED)
+          const prevEd = prev ? Number(prev.sisaEd || 0) : 0;
+          const prevAktif = prev ? Number(prev.stokFisik || 0) : 0;
+          const stokAwal = (op && op.stokAwal !== null && op.stokAwal !== undefined)
+            ? Number(op.stokAwal)
+            : (prev ? (prevAktif + prevEd) : 0);
+
+          const persediaan = stokAwal + ifk + lain;
+
+          // Tambahan sisa stok dari Tas Posyandu Lansia, Tas P3K & 6 Satelit Unit
+          const satEdAdd = (st.includeSatelit && sat && st.satelitEdMode === 'pisah') ? Number(sat.edQty || 0) : 0;
+          const satAktifAdd = (st.includeSatelit && sat)
+            ? (st.satelitEdMode === 'pisah' ? Number(sat.aktifQty || 0) : Number(sat.totalQty || 0))
+            : 0;
+
+          // Sisa ED: prioritas input bulan ini, jika kosong auto-carry dari bulan lalu + satelit ED (bila mode pisah)
+          const baseEd = (op && op.sisaEd !== null && op.sisaEd !== undefined)
+            ? Number(op.sisaEd)
+            : prevEd;
+          const sisaEd = baseEd + satEdAdd;
+
+          // Pemakaian & Sisa Aktif saling melengkapi
+          let pemakaian = 0;
+          let baseAktif = 0;
+          let sisaAktif = 0;
+          if (op) {
+            if (op.pemakaian !== null && op.pemakaian !== undefined) {
+              pemakaian = Number(op.pemakaian);
+              baseAktif = (op.stokFisik !== undefined && op.stokFisik !== null)
+                ? Number(op.stokFisik)
+                : Math.max(0, persediaan - pemakaian - baseEd);
+              sisaAktif = baseAktif + satAktifAdd;
+            } else {
+              baseAktif = Number(op.stokFisik || 0);
+              sisaAktif = baseAktif + satAktifAdd;
+              pemakaian = Math.max(0, persediaan - sisaAktif - sisaEd);
+            }
+          } else {
+            sisaAktif = Math.max(0, persediaan - baseEd) + satAktifAdd;
+            pemakaian = 0;
+          }
+
+          const totalSisaPersediaan = sisaEd + sisaAktif;
+          const stokOptimum = pemakaian * 2;
+          const ketersediaan = stokOptimum > 0 ? (sisaAktif / stokOptimum) * 100 : 0;
+          const permintaan = (op && op.permintaan !== null && op.permintaan !== undefined) ? Number(op.permintaan) : 0;
+          const ket = (op && op.ket) ? String(op.ket) : ((op && op.catatan) ? String(op.catatan) : '');
+
+          const hasActivity = Boolean(op || prev || ifk || lain || stokAwal || pemakaian || sisaEd || sisaAktif || permintaan || (st.includeSatelit && sat));
+          if (!includeAllMaster && !hasActivity) return;
+
+          rows.push({
+            kode: meta.kode,
+            nama: meta.nama,
+            satuan: meta.satuan,
+            kelompok: meta.kelompok,
+            stokAwal,
+            ifk,
+            lain,
+            persediaan,
+            pemakaian,
+            sisaEd,
+            sisaAktif,
+            totalSisaPersediaan,
+            stokOptimum,
+            ketersediaan,
+            permintaan,
+            ket,
+            satAktifAdd,
+            satEdAdd,
+            sat
+          });
+        });
+
+        // Urutkan per kelompok resmi lalu abjad nama obat
+        rows.sort((a, b) => {
+          const ga = LPLPO_GROUPS.indexOf(a.kelompok);
+          const gb = LPLPO_GROUPS.indexOf(b.kelompok);
+          if (ga !== gb) return ga - gb;
+          return a.nama.localeCompare(b.nama, 'id');
+        });
+        return rows;
+      }
+
+      async function loadData() {
+        const res = await PantasAPI.request('lplpo.overview', { periode: st.periode });
+        const d = res.data || {};
+        st.prevPeriode = d.prevPeriode || '';
+        st.periodeEnd = d.periodeEnd || '';
+        st.master = d.master || [];
+        st.terima = d.terima || [];
+        st.opname = d.opname || [];
+        st.prevOpname = d.prevOpname || [];
+        st.karantina = d.karantina || [];
+        st.satelitStok = d.satelitStok || [];
+        st.satelitSummary = d.satelitSummary || [];
+        st.resep = d.kunjunganResep || { bayar: 0, jamkesos: 0, jamkesda: 0, jkn: 0, lainLain: 0 };
+        document.getElementById('lplpoObatList').innerHTML = st.master.map(m => `<option value="${esc(m.nama)}">${esc(m.satuan)}</option>`).join('');
+        draw();
+      }
+
+      function draw() {
+        if (st.tab === 'beranda') return drawBeranda();
+        if (st.tab === 'input') return drawInput();
+        if (st.tab === 'cek') return drawCek();
+        return drawUnduh();
+      }
+
+      function resepTotal(r) {
+        return Number(r.bayar || 0) + Number(r.jamkesos || 0) + Number(r.jamkesda || 0) + Number(r.jkn || 0) + Number(r.lainLain || 0);
+      }
+
+      function drawBeranda() {
+        const near = getNearEdRows();
+        const totResep = resepTotal(st.resep);
+        body.innerHTML = `
+          <div class="app-hero">
+            <div>
+              <div style="font-size:0.78rem; opacity:0.88;">Periode Laporan &middot; ${esc(PantasUI.formatBulanId(st.periode))}</div>
+              <div style="font-size:1.18rem; font-weight:800; margin-top:2px;">${near.length ? `${near.length} item hampir ED / ED` : 'Tidak ada obat Near ED (&le;90 hari)'}</div>
+              <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">Format Resmi Dinkes Bantul (20 Kolom) &middot; Total Resep: ${totResep.toLocaleString('id-ID')}</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end;">
+              <div class="field" style="margin:0;"><label>Ganti Periode</label><input type="month" id="lpPerHome" value="${esc(st.periode)}"></div>
+              <button type="button" class="btn btn-primary" id="btnLpReload">Muat</button>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Master Obat</div><div class="kpi-value">${st.master.length}</div></div>
+            <div class="kpi-card ok"><div class="kpi-label">Penerimaan</div><div class="kpi-value">${st.terima.length}</div></div>
+            <div class="kpi-card"><div class="kpi-label">Opname Tercatat</div><div class="kpi-value">${st.opname.length}</div></div>
+            <div class="kpi-card ${st.satelitStok.length ? 'ok' : ''}"><div class="kpi-label">Item Tas &amp; Unit</div><div class="kpi-value">${st.satelitStok.length}</div></div>
+          </div>
+          <div class="panel" style="margin-top:10px;">
+            <div style="font-weight:800; font-size:0.9rem; margin-bottom:6px;">Integrasi Sisa Stok Tas &amp; 6 Satelit Unit</div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; cursor:pointer; margin-bottom:8px;">
+              <input type="checkbox" id="lpIncSatHome" ${st.includeSatelit ? 'checked' : ''} style="width:16px; height:16px;">
+              Otomatis gabungkan sisa stok Tas Posyandu, Tas P3K, UGD, Lab, KB, Bersalin, UGD Poli Infeksius &amp; Poli Gigi
+            </label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; ${st.includeSatelit ? '' : 'opacity:0.5;'}">
+              <span class="small muted">Perlakuan item ED di tas/unit:</span>
+              <select id="lpSatEdHome" ${st.includeSatelit ? '' : 'disabled'} style="max-width:260px;">
+                <option value="pisah" ${st.satelitEdMode === 'pisah' ? 'selected' : ''}>Pisah ED otomatis (ED &rarr; Kolom 6)</option>
+                <option value="gabung" ${st.satelitEdMode === 'gabung' ? 'selected' : ''}>Gabung semua ke Sisa Aktif (Kolom 7)</option>
+              </select>
+            </div>
+          </div>`;
+        document.getElementById('btnLpReload').onclick = () => {
+          st.periode = document.getElementById('lpPerHome').value || PantasUI.thisMonth();
+          PantasUI.withLoader(document.getElementById('btnLpReload'), 'Memuat...', loadData);
+        };
+        document.getElementById('lpIncSatHome').onchange = (e) => {
+          st.includeSatelit = e.target.checked;
+          saveSatPrefs();
+          drawBeranda();
+        };
+        document.getElementById('lpSatEdHome').onchange = (e) => {
+          st.satelitEdMode = e.target.value === 'gabung' ? 'gabung' : 'pisah';
+          saveSatPrefs();
+        };
+      }
+
+      function drawInput() {
+        const r = st.resep || {};
+        body.innerHTML = `
+          <div class="app-subpills" style="overflow-x:auto;">
+            <button type="button" class="${st.inSub === 'terima' ? 'active' : ''}" data-lis="terima">Penerimaan</button>
+            <button type="button" class="${st.inSub === 'opname' ? 'active' : ''}" data-lis="opname">Opname</button>
+            <button type="button" class="${st.inSub === 'karantina' ? 'active' : ''}" data-lis="karantina">Karantina ED</button>
+            <button type="button" class="${st.inSub === 'resep' ? 'active' : ''}" data-lis="resep">Kunjungan Resep</button>
+          </div>
+          <div class="panel">
+            ${st.inSub === 'terima' ? `
+              <h3 style="margin:0 0 6px; font-size:1rem;">Input Penerimaan Obat</h3>
+              <p class="small muted" style="margin:0 0 12px;">Sumber mengandung &ldquo;IFK&rdquo; otomatis masuk <strong>Kolom 2 (IFK)</strong>, selain itu masuk <strong>Kolom 3 (Lain-lain)</strong>.</p>
+              <form id="formTerima">
+                <div class="grid-2">
+                  <div class="field"><label for="trmTgl">Tanggal Terima</label><input type="date" id="trmTgl" value="${PantasUI.todayStr()}" required></div>
+                  <div class="field"><label for="trmSumber">Sumber</label><input type="text" id="trmSumber" value="IFK Bantul" placeholder="IFK Bantul / Relokasi / Pembelian"></div>
+                </div>
+                <div class="field"><label for="trmNama">Nama Obat / BMHP *</label><input type="text" id="trmNama" list="lplpoObatList" placeholder="Ketik nama obat" required></div>
+                <div class="grid-3">
+                  <div class="field"><label for="trmBatch">No. Batch</label><input type="text" id="trmBatch" placeholder="Opsional"></div>
+                  <div class="field"><label for="trmEd">Tanggal ED</label><input type="date" id="trmEd"></div>
+                  <div class="field"><label for="trmQty">Jumlah</label><input type="number" id="trmQty" min="1" step="1" required></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnTerimaSave">Simpan Penerimaan</button>
+              </form>` : st.inSub === 'opname' ? `
+              <h3 style="margin:0 0 6px; font-size:1rem;">Input Stok Opname &amp; LPLPO (${esc(PantasUI.formatBulanId(st.periode))})</h3>
+              <p class="small muted" style="margin:0 0 12px;">Kolom <strong>Stok Awal (1)</strong> &amp; <strong>Sisa ED (6)</strong> otomatis terisi dari bulan sebelumnya bila tersedia.</p>
+              <form id="formOpname">
+                <div class="field"><label for="opNama">Nama Obat / BMHP *</label><input type="text" id="opNama" list="lplpoObatList" placeholder="Ketik nama obat" required></div>
+                <div id="opHint" class="small muted" style="margin:-6px 0 8px;"></div>
+                <div id="opSatBox" style="display:none; margin:0 0 10px; padding:8px 10px; border-radius:10px; background:#f0fdfa; border:1px solid #99f6e4; font-size:0.79rem; color:#0f766e;"></div>
+                <div class="grid-3">
+                  <div class="field"><label for="opAwal">Stok Awal (1)</label><input type="number" id="opAwal" min="0" step="1" placeholder="Otomatis"></div>
+                  <div class="field"><label for="opPakai">Pemakaian (5)</label><input type="number" id="opPakai" min="0" step="1" placeholder="0"></div>
+                  <div class="field"><label for="opEd">Sisa Stok ED (6)</label><input type="number" id="opEd" min="0" step="1" value="0"></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="opStok">Sisa Aktif / Fisik (7) *</label><input type="number" id="opStok" min="0" step="1" required></div>
+                  <div class="field"><label for="opMinta">Permintaan (11)</label><input type="number" id="opMinta" min="0" step="1" placeholder="0"></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="opKet">Keterangan (16)</label><input type="text" id="opKet" placeholder="Misal: POSYANDU / KECACINGAN"></div>
+                  <div class="field"><label for="opCat">Catatan Internal</label><input type="text" id="opCat" placeholder="Opsional"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnOpnameSave">Simpan Opname LPLPO</button>
+              </form>` : st.inSub === 'karantina' ? `
+              <h3 style="margin:0 0 12px; font-size:1rem;">Input Karantina ED</h3>
+              <form id="formKar">
+                <div class="grid-2">
+                  <div class="field"><label for="krTgl">Tanggal Karantina</label><input type="date" id="krTgl" value="${PantasUI.todayStr()}" required></div>
+                  <div class="field"><label for="krQty">Jumlah</label><input type="number" id="krQty" min="1" step="1" required></div>
+                </div>
+                <div class="field"><label for="krNama">Nama Obat / BMHP *</label><input type="text" id="krNama" list="lplpoObatList" placeholder="Ketik nama obat" required></div>
+                <div class="grid-2">
+                  <div class="field"><label for="krBatch">No. Batch</label><input type="text" id="krBatch"></div>
+                  <div class="field"><label for="krEd">Tanggal ED</label><input type="date" id="krEd"></div>
+                </div>
+                <div class="field"><label for="krTl">Tindak Lanjut</label><input type="text" id="krTl" value="Karantina gudang"></div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnKarSave">Simpan Karantina</button>
+              </form>` : `
+              <h3 style="margin:0 0 6px; font-size:1rem;">Jumlah Kunjungan Resep (${esc(PantasUI.formatBulanId(st.periode))})</h3>
+              <p class="small muted" style="margin:0 0 12px;">Akan tampil otomatis pada baris bawah cetak &amp; CSV LPLPO resmi Dinkes Bantul.</p>
+              <form id="formResep">
+                <div class="grid-2">
+                  <div class="field"><label for="rsBayar">Resep Bayar</label><input type="number" id="rsBayar" min="0" step="1" value="${Number(r.bayar || 0)}"></div>
+                  <div class="field"><label for="rsJamkesos">Tidak Bayar — Jamkesos</label><input type="number" id="rsJamkesos" min="0" step="1" value="${Number(r.jamkesos || 0)}"></div>
+                </div>
+                <div class="grid-3">
+                  <div class="field"><label for="rsJamkesda">Jamkesda</label><input type="number" id="rsJamkesda" min="0" step="1" value="${Number(r.jamkesda || 0)}"></div>
+                  <div class="field"><label for="rsJkn">JKN / BPJS</label><input type="number" id="rsJkn" min="0" step="1" value="${Number(r.jkn || 0)}"></div>
+                  <div class="field"><label for="rsLain">Lain-lain</label><input type="number" id="rsLain" min="0" step="1" value="${Number(r.lainLain || 0)}"></div>
+                </div>
+                <div class="panel" style="background:#f0fdfa; border-color:#99f6e4; padding:10px 14px; margin:0 0 12px; display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-weight:700; color:#115e59;">Total Kunjungan Resep</span>
+                  <span id="rsTotalLive" style="font-size:1.15rem; font-weight:800; color:#0f766e;">${resepTotal(r).toLocaleString('id-ID')}</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnResepSave">Simpan Kunjungan Resep</button>
+              </form>`}
+          </div>`;
+
+        body.querySelectorAll('[data-lis]').forEach(b => { b.onclick = () => { st.inSub = b.dataset.lis; drawInput(); }; });
+
+        const ft = document.getElementById('formTerima');
+        if (ft) ft.onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnTerimaSave'), 'Menyimpan...', async () => {
+            const nama = document.getElementById('trmNama').value.trim();
+            await PantasAPI.enqueueWrite('lplpo.terimaSave', {
+              periode: st.periode, tanggal: document.getElementById('trmTgl').value, kodeObat: findKode(nama),
+              namaObat: nama, sumber: document.getElementById('trmSumber').value.trim(), batch: document.getElementById('trmBatch').value.trim(),
+              tglEd: document.getElementById('trmEd').value, qty: Number(document.getElementById('trmQty').value || 0)
+            });
+            PantasUI.toast('Penerimaan obat tersimpan.', 'ok');
+            await loadData();
+          });
+        };
+
+        const fo = document.getElementById('formOpname');
+        if (fo) {
+          const opNama = document.getElementById('opNama');
+          const opAwal = document.getElementById('opAwal');
+          const opPakai = document.getElementById('opPakai');
+          const opEd = document.getElementById('opEd');
+          const opStok = document.getElementById('opStok');
+          const opMinta = document.getElementById('opMinta');
+          const opKet = document.getElementById('opKet');
+          const opCat = document.getElementById('opCat');
+          const opHint = document.getElementById('opHint');
+          const opSatBox = document.getElementById('opSatBox');
+          const satMapOp = buildSatMap();
+          let currentTrm = 0;
+
+          const renderSatBox = (nama) => {
+            const m = st.master.find(x => String(x.nama || '').trim().toLowerCase() === String(nama || '').trim().toLowerCase());
+            const sat = findSatForItem(satMapOp, m ? m.kode : '', nama);
+            if (!sat || !sat.totalQty) { opSatBox.style.display = 'none'; opSatBox.innerHTML = ''; return; }
+            const rStr = sat.rincian.map(r => `${esc(r.subSumber)}: ${r.qty}${r.isEd ? ' (ED)' : ''}`).join(' &middot; ');
+            opSatBox.style.display = 'block';
+            opSatBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div><strong>Sisa Tas &amp; Unit: ${sat.totalQty}</strong> (Tas: ${sat.tasQty} &middot; Unit: ${sat.unitQty}${sat.edQty ? ` &middot; <span style="color:#b91c1c;">ED: ${sat.edQty}</span>` : ''})<div style="opacity:0.9; margin-top:2px;">${rStr}</div></div>
+              <button type="button" class="btn btn-sm" id="btnTarikSat" style="background:#fff; border-color:#5eead4; color:#0f766e;">Tarik ke Opname</button>
+            </div>
+            <div style="font-size:0.72rem; opacity:0.85; margin-top:4px;">${st.includeSatelit ? 'Mode otomatis AKTIF — isi Kolom 7 dengan stok <strong>Gudang/Apotek saja</strong> agar tidak dobel hitung.' : 'Mode otomatis NONAKTIF — gunakan tombol Tarik bila ingin menjumlahkan manual.'}</div>`;
+            const btnT = document.getElementById('btnTarikSat');
+            if (btnT) {
+              btnT.onclick = () => {
+                const addAktif = st.satelitEdMode === 'pisah' ? Number(sat.aktifQty || 0) : Number(sat.totalQty || 0);
+                const addEd = st.satelitEdMode === 'pisah' ? Number(sat.edQty || 0) : 0;
+                opStok.value = Number(opStok.value || 0) + addAktif;
+                if (addEd) opEd.value = Number(opEd.value || 0) + addEd;
+                PantasUI.toast(`Ditambahkan +${addAktif} aktif${addEd ? ` dan +${addEd} ED` : ''} dari Tas & Unit.`, 'ok');
+              };
+            }
+          };
+
+          const fillByObat = () => {
+            const k = opNama.value.trim().toLowerCase();
+            if (!k) { opHint.textContent = ''; opSatBox.style.display = 'none'; currentTrm = 0; return; }
+            renderSatBox(opNama.value);
+            currentTrm = st.terima.filter(t => String(t.namaObat || '').trim().toLowerCase() === k).reduce((s, t) => s + Number(t.qty || 0), 0);
+            const cur = st.opname.find(o => String(o.namaObat || '').trim().toLowerCase() === k);
+            const prev = st.prevOpname.find(o => String(o.namaObat || '').trim().toLowerCase() === k);
+            const autoAwal = prev ? (Number(prev.stokFisik || 0) + Number(prev.sisaEd || 0)) : 0;
+            const autoEd = prev ? Number(prev.sisaEd || 0) : 0;
+            if (cur) {
+              opAwal.value = cur.stokAwal !== null ? cur.stokAwal : autoAwal;
+              opPakai.value = cur.pemakaian !== null ? cur.pemakaian : '';
+              opEd.value = cur.sisaEd !== null ? cur.sisaEd : autoEd;
+              opStok.value = cur.stokFisik;
+              opMinta.value = cur.permintaan !== null ? cur.permintaan : '';
+              opKet.value = cur.ket || '';
+              opCat.value = cur.catatan || '';
+            } else {
+              opAwal.value = prev ? autoAwal : '';
+              opEd.value = autoEd;
+            }
+            const pers = Number(opAwal.value || 0) + currentTrm;
+            opHint.textContent = `Penerimaan bulan ini: ${currentTrm} | Persediaan (1+2+3): ${pers}${prev ? ` | Carry bulan lalu: ${autoAwal} (ED: ${autoEd})` : ''}`;
+          };
+
+          const autoCalcAktif = () => {
+            if (opPakai.value === '') return;
+            const awal = Number(opAwal.value || 0);
+            const pakai = Number(opPakai.value || 0);
+            const ed = Number(opEd.value || 0);
+            const pers = awal + currentTrm;
+            opStok.value = Math.max(0, pers - pakai - ed);
+            opHint.textContent = `Penerimaan bulan ini: ${currentTrm} | Persediaan (1+2+3): ${pers} | Sisa Aktif (4-5-6): ${opStok.value}`;
+          };
+
+          opNama.addEventListener('change', fillByObat);
+          opNama.addEventListener('blur', fillByObat);
+          opAwal.addEventListener('input', autoCalcAktif);
+          opPakai.addEventListener('input', autoCalcAktif);
+          opEd.addEventListener('input', autoCalcAktif);
+
+          fo.onsubmit = (e) => {
+            e.preventDefault();
+            PantasUI.withLoader(document.getElementById('btnOpnameSave'), 'Menyimpan...', async () => {
+              const nama = opNama.value.trim();
+              await PantasAPI.enqueueWrite('lplpo.opnameSave', {
+                periode: st.periode,
+                kodeObat: findKode(nama),
+                namaObat: nama,
+                stokAwal: opAwal.value === '' ? '' : Number(opAwal.value),
+                pemakaian: opPakai.value === '' ? '' : Number(opPakai.value),
+                sisaEd: opEd.value === '' ? '' : Number(opEd.value),
+                stokFisik: Number(opStok.value || 0),
+                permintaan: opMinta.value === '' ? '' : Number(opMinta.value),
+                ket: opKet.value.trim(),
+                catatan: opCat.value.trim()
+              });
+              PantasUI.toast('Stok opname LPLPO tersimpan.', 'ok');
+              await loadData();
+            });
+          };
+        }
+
+        const fk = document.getElementById('formKar');
+        if (fk) fk.onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnKarSave'), 'Menyimpan...', async () => {
+            const nama = document.getElementById('krNama').value.trim();
+            await PantasAPI.enqueueWrite('lplpo.karantinaSave', {
+              tanggal: document.getElementById('krTgl').value, kodeObat: findKode(nama), namaObat: nama,
+              batch: document.getElementById('krBatch').value.trim(), tglEd: document.getElementById('krEd').value,
+              qty: Number(document.getElementById('krQty').value || 0), tindakLanjut: document.getElementById('krTl').value.trim()
+            });
+            PantasUI.toast('Data karantina ED tersimpan.', 'ok');
+            await loadData();
+          });
+        };
+
+        const fr = document.getElementById('formResep');
+        if (fr) {
+          const ids = ['rsBayar', 'rsJamkesos', 'rsJamkesda', 'rsJkn', 'rsLain'];
+          const updateTot = () => {
+            const tot = ids.reduce((s, id) => s + Number(document.getElementById(id).value || 0), 0);
+            document.getElementById('rsTotalLive').textContent = tot.toLocaleString('id-ID');
+          };
+          ids.forEach(id => document.getElementById(id).addEventListener('input', updateTot));
+          fr.onsubmit = (e) => {
+            e.preventDefault();
+            PantasUI.withLoader(document.getElementById('btnResepSave'), 'Menyimpan...', async () => {
+              await PantasAPI.enqueueWrite('lplpo.resepSave', {
+                periode: st.periode,
+                bayar: Number(document.getElementById('rsBayar').value || 0),
+                jamkesos: Number(document.getElementById('rsJamkesos').value || 0),
+                jamkesda: Number(document.getElementById('rsJamkesda').value || 0),
+                jkn: Number(document.getElementById('rsJkn').value || 0),
+                lainLain: Number(document.getElementById('rsLain').value || 0)
+              });
+              PantasUI.toast('Kunjungan resep tersimpan.', 'ok');
+              await loadData();
+            });
+          };
+        }
+      }
+
+      function drawCek() {
+        const near = getNearEdRows();
+        const rekapRows = computeLplpoRows(false);
+
+        let content = '';
+        if (st.cekSub === 'neared') {
+          content = `<div class="panel table-wrap"><table><thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th></tr></thead><tbody>${near.length ? near.map(r => `<tr><td>${esc(r.src)}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td>${esc(r.qty)}</td><td><span class="chip ${r.days <= 30 ? 'chip-danger' : 'chip-warn'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada obat Near ED (&le; 90 hari).</td></tr>'}</tbody></table></div>`;
+        } else if (st.cekSub === 'terima') {
+          content = `<div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${st.terima.length ? st.terima.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)}</td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada penerimaan periode ini.</td></tr>'}</tbody></table></div>`;
+        } else if (st.cekSub === 'opname') {
+          content = `<div class="panel table-wrap"><table><thead><tr><th>Kode</th><th>Nama Obat</th><th>Awal (1)</th><th>Pakai (5)</th><th>ED (6)</th><th>Aktif (7)</th><th>Minta (11)</th><th>Ket</th></tr></thead><tbody>${st.opname.length ? st.opname.map(r => `<tr><td>${esc(r.kodeObat || '-')}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${r.stokAwal !== null ? r.stokAwal : '-'}</td><td>${r.pemakaian !== null ? r.pemakaian : '-'}</td><td>${r.sisaEd !== null ? r.sisaEd : 0}</td><td>${esc(r.stokFisik)}</td><td>${r.permintaan !== null ? r.permintaan : '-'}</td><td>${esc(r.ket || r.catatan || '-')}</td></tr>`).join('') : '<tr><td colspan="8" class="muted" style="text-align:center;">Belum ada opname periode ini.</td></tr>'}</tbody></table></div>`;
+        } else if (st.cekSub === 'karantina') {
+          content = `<div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead><tbody>${st.karantina.length ? st.karantina.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td><td>${esc(r.tindakLanjut)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada karantina ED.</td></tr>'}</tbody></table></div>`;
+        } else if (st.cekSub === 'satelit') {
+          const allSrc = [...new Set(st.satelitStok.map(x => x.subSumber))].sort((a, b) => a.localeCompare(b, 'id'));
+          const filt = st.satFilter ? st.satelitStok.filter(x => x.subSumber === st.satFilter) : st.satelitStok;
+          const edCount = filt.filter(x => x.isEd).length;
+          content = `
+            <div class="panel" style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+              <select id="lpSatFilter" style="max-width:260px;">
+                <option value="">Semua Sumber (${st.satelitStok.length} item)</option>
+                ${allSrc.map(s => `<option value="${esc(s)}" ${st.satFilter === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+              </select>
+              <div class="small muted">Mode saat ini: <strong>${st.includeSatelit ? (st.satelitEdMode === 'pisah' ? 'Otomatis (Pisah ED)' : 'Otomatis (Gabung ke Aktif)') : 'Nonaktif'}</strong> &middot; ED: ${edCount} item</div>
+            </div>
+            <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Sumber</th><th>Tas / Unit</th><th>Kode</th><th>Nama Obat / BMHP</th><th>Qty</th><th>Tgl ED</th><th>Status</th></tr></thead><tbody>${filt.length ? filt.map(r => `<tr><td>${esc(r.sumber === 'MEDBAG' ? 'Tas Medis' : 'Satelit Unit')}</td><td><strong>${esc(r.subSumber)}</strong></td><td>${esc(r.kodeObat || '-')}</td><td>${esc(r.namaObat)}</td><td style="text-align:right; font-weight:700;">${r.qty}</td><td>${esc(r.tglEd || '-')}</td><td><span class="chip ${r.isEd ? 'chip-danger' : 'chip-ok'}">${r.isEd ? 'ED' : 'Aktif'}</span></td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;">Belum ada sisa stok tercatat di Tas / Satelit Unit.</td></tr>'}</tbody></table></div>
+            <div class="p-card-list">${filt.length ? filt.map(r => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(r.namaObat)}</strong><div class="small muted">${esc(r.subSumber)} &middot; ED: ${esc(r.tglEd || '-')}</div></div><span class="chip ${r.isEd ? 'chip-danger' : 'chip-ok'}">${r.isEd ? 'ED' : 'Aktif'}</span></div><div class="small">Sisa stok: <strong>${r.qty}</strong></div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada sisa stok tercatat.</div>'}</div>`;
+        } else {
+          content = `<div class="panel table-wrap"><table><thead><tr><th>Nama Obat</th><th>Sat</th><th>Awal (1)</th><th>IFK (2)</th><th>Lain (3)</th><th>Pers (4)</th><th>Pakai (5)</th><th>ED (6)</th><th>Aktif (7)</th><th>Opt (9)</th><th>Sedia (10)</th><th>Minta (11)</th></tr></thead><tbody>${rekapRows.length ? rekapRows.map(r => `<tr><td><strong>${esc(r.nama)}</strong><div class="small muted">${esc(r.kelompok)}</div></td><td>${esc(r.satuan)}</td><td style="text-align:right;">${r.stokAwal}</td><td style="text-align:right;">${r.ifk}</td><td style="text-align:right;">${r.lain}</td><td style="text-align:right;">${r.persediaan}</td><td style="text-align:right;">${r.pemakaian}</td><td style="text-align:right;">${r.sisaEd}${r.satEdAdd ? `<div class="small" style="color:#b91c1c;">(+${r.satEdAdd})</div>` : ''}</td><td style="text-align:right;">${r.sisaAktif}${r.satAktifAdd ? `<div class="small" style="color:#0f766e;">(+${r.satAktifAdd})</div>` : ''}</td><td style="text-align:right;">${r.stokOptimum}</td><td style="text-align:right;">${r.stokOptimum > 0 ? Math.round(r.ketersediaan) + '%' : '0%'}</td><td style="text-align:right;">${r.permintaan}</td></tr>`).join('') : '<tr><td colspan="12" class="muted" style="text-align:center;">Belum ada transaksi LPLPO periode ini.</td></tr>'}</tbody></table></div>`;
+        }
+
+        body.innerHTML = `
+          <div class="app-subpills" style="overflow-x:auto;">
+            <button type="button" class="${st.cekSub === 'neared' ? 'active' : ''}" data-lcs="neared">Near ED (${near.length})</button>
+            <button type="button" class="${st.cekSub === 'terima' ? 'active' : ''}" data-lcs="terima">Terima (${st.terima.length})</button>
+            <button type="button" class="${st.cekSub === 'opname' ? 'active' : ''}" data-lcs="opname">Opname (${st.opname.length})</button>
+            <button type="button" class="${st.cekSub === 'karantina' ? 'active' : ''}" data-lcs="karantina">Karantina (${st.karantina.length})</button>
+            <button type="button" class="${st.cekSub === 'satelit' ? 'active' : ''}" data-lcs="satelit">Tas &amp; Unit (${st.satelitStok.length})</button>
+            <button type="button" class="${st.cekSub === 'rekap' ? 'active' : ''}" data-lcs="rekap">Rekap (${rekapRows.length})</button>
+          </div>${content}`;
+        body.querySelectorAll('[data-lcs]').forEach(b => { b.onclick = () => { st.cekSub = b.dataset.lcs; drawCek(); }; });
+        const sf = document.getElementById('lpSatFilter');
+        if (sf) sf.onchange = (e) => { st.satFilter = e.target.value; drawCek(); };
+      }
+
+      function buildOfficialLplpoHtml(kop) {
+        const rows = computeLplpoRows(st.includeZero);
+        const year = String(st.periode || '').slice(0, 4) || new Date().getFullYear();
+        const lapBulan = monthLabelOnly(st.periode);
+        const mintaBulan = nextMonthLabel(st.periode);
+        const rs = st.resep || {};
+        const totResep = resepTotal(rs);
+
+        // Render baris dikelompokkan per kategori resmi Excel
+        let no = 0;
+        let tbodyHtml = '';
+        let lastGrp = '';
+        rows.forEach(r => {
+          if (r.kelompok !== lastGrp) {
+            lastGrp = r.kelompok;
+            tbodyHtml += `<tr class="lp-grp"><td colspan="20">${esc(lastGrp)}</td></tr>`;
+          }
+          no++;
+          const ketersediaanTxt = r.stokOptimum > 0 ? `${Math.round(r.ketersediaan)}%` : '0%';
+          tbodyHtml += `<tr>
+            <td class="c">${esc(r.kode || '')}</td>
+            <td class="c">${no}</td>
+            <td class="l">${esc(r.nama)}</td>
+            <td class="c">${esc(r.satuan)}</td>
+            <td class="r">${r.stokAwal}</td>
+            <td class="r">${r.ifk || ''}</td>
+            <td class="r">${r.lain || ''}</td>
+            <td class="r">${r.persediaan}</td>
+            <td class="r">${r.pemakaian}</td>
+            <td class="r">${r.sisaEd}</td>
+            <td class="r">${r.sisaAktif}</td>
+            <td class="r">${r.totalSisaPersediaan}</td>
+            <td class="r">${r.stokOptimum}</td>
+            <td class="r">${ketersediaanTxt}</td>
+            <td class="r">${r.permintaan || ''}</td>
+            <td></td><td></td><td></td><td></td>
+            <td class="l">${esc(r.ket || '')}</td>
+          </tr>`;
+        });
+        if (!tbodyHtml) {
+          tbodyHtml = '<tr><td colspan="20" class="c" style="padding:14px;">Belum ada data transaksi LPLPO periode ini. Centang opsi &ldquo;Tampilkan semua master obat&rdquo; bila ingin mencetak blangko kosong.</td></tr>';
+        }
+
+        return `<style>
+          .lp-doc{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:6.6pt;line-height:1.18;padding:6mm 7mm;}
+          .lp-title{text-align:center;font-weight:700;font-size:10.5pt;margin:4px 0 6px;line-height:1.25;}
+          .lp-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;font-size:7pt;}
+          .lp-meta table{border-collapse:collapse;}
+          .lp-meta-left td{padding:1px 4px;border:none;}
+          .lp-eval td,.lp-eval th{border:1px solid #000;padding:2px 6px;text-align:center;font-size:6.2pt;}
+          .lp-tbl{width:100%;border-collapse:collapse;table-layout:fixed;}
+          .lp-tbl th,.lp-tbl td{border:0.8px solid #000;padding:1.6px 2.2px;vertical-align:middle;word-wrap:break-word;}
+          .lp-tbl thead th{background:#eef2f6;text-align:center;font-weight:700;font-size:5.9pt;}
+          .lp-tbl tr.lp-num td{background:#f8fafc;text-align:center;font-weight:700;font-size:5.7pt;}
+          .lp-tbl tr.lp-fml td{background:#f8fafc;text-align:center;font-style:italic;font-size:5.4pt;}
+          .lp-tbl tr.lp-grp td{background:#e2e8f0;font-weight:700;font-size:6.3pt;padding:2px 4px;text-align:left;}
+          .lp-tbl td.c{text-align:center;} .lp-tbl td.l{text-align:left;} .lp-tbl td.r{text-align:right;}
+          .lp-nf{font-size:6.1pt;font-style:italic;margin:3px 0;}
+          .lp-resep{width:100%;border-collapse:collapse;margin:2px 0 8px;font-size:6.5pt;}
+          .lp-resep th,.lp-resep td{border:0.8px solid #000;padding:2px 5px;text-align:center;}
+          .lp-resep th{background:#eef2f6;font-weight:700;}
+          .lp-sign{width:100%;border-collapse:collapse;margin-top:8px;font-size:6.6pt;page-break-inside:avoid;}
+          .lp-sign td{width:25%;vertical-align:top;text-align:center;padding:0 4px;border:none;}
+          .lp-note{font-size:6pt;margin-top:8px;line-height:1.35;}
+        </style>
+        <div class="lp-doc">
+          <div class="lp-title">LAPORAN PEMAKAIAN DAN LEMBAR PERMINTAAN OBAT<br>TAHUN ${esc(year)}</div>
+          <div class="lp-meta">
+            <table class="lp-meta-left">
+              <tr><td>PUSKESMAS</td><td>:</td><td><strong>SANDEN</strong></td></tr>
+              <tr><td>KABUPATEN/PROVINSI</td><td>:</td><td><strong>BANTUL / D.I.Yogyakarta</strong></td></tr>
+              <tr><td>LAP. PEMAKAIAN BULAN</td><td>:</td><td><strong>${esc(lapBulan)}</strong></td></tr>
+              <tr><td>PERMINTAAN BULAN</td><td>:</td><td><strong>${esc(mintaBulan)}</strong></td></tr>
+            </table>
+            <table class="lp-eval">
+              <tr><th>EVALUASI</th><th>DISIAPKAN</th><th>DISERAHKAN</th><th colspan="2">DIPERIKSA</th><th>DITERIMA</th></tr>
+              <tr><td rowspan="2" style="height:26px;"></td><td rowspan="2"></td><td rowspan="2"></td><th>IFK</th><th>PUSK</th><td rowspan="2"></td></tr>
+              <tr><td style="height:15px;"></td><td></td></tr>
+            </table>
+          </div>
+          <table class="lp-tbl">
+            <colgroup>
+              <col style="width:2.8%"><col style="width:2.5%"><col style="width:16.5%"><col style="width:4.8%">
+              <col style="width:4.3%"><col style="width:4.3%"><col style="width:4.3%"><col style="width:4.4%">
+              <col style="width:4.3%"><col style="width:3.8%"><col style="width:4.1%"><col style="width:4.4%">
+              <col style="width:4.3%"><col style="width:4.6%"><col style="width:4.4%"><col style="width:4.5%">
+              <col style="width:4.4%"><col style="width:5.4%"><col style="width:4.6%"><col style="width:7.3%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th rowspan="2">kode</th>
+                <th rowspan="2">NO</th>
+                <th rowspan="2">NAMA OBAT</th>
+                <th rowspan="2">SA-<br>TUAN</th>
+                <th rowspan="2">STOK<br>AWAL<br>AKTIF</th>
+                <th colspan="2">PENERIMAAN</th>
+                <th rowspan="2">PERSE-<br>DIAAN</th>
+                <th rowspan="2">PEMA-<br>KAIAN</th>
+                <th colspan="3">SISA STOK</th>
+                <th rowspan="2">STOK<br>OPTIMUM</th>
+                <th rowspan="2">KETER-<br>SEDIAAN</th>
+                <th rowspan="2">PERMIN-<br>TAAN</th>
+                <th rowspan="2">PEMBERIAN</th>
+                <th rowspan="2">SUMBER<br>DANA</th>
+                <th rowspan="2">NO.<br>BATCH</th>
+                <th rowspan="2">ED</th>
+                <th rowspan="2">KET</th>
+              </tr>
+              <tr>
+                <th>IFK</th>
+                <th>LAIN-LAIN</th>
+                <th>ED</th>
+                <th>AKTIF</th>
+                <th>PERSEDIAAN</th>
+              </tr>
+              <tr class="lp-num">
+                <td>DGS</td><td></td><td></td><td></td>
+                <td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td><td>16</td>
+              </tr>
+              <tr class="lp-fml">
+                <td></td><td></td><td></td><td></td>
+                <td></td><td></td><td></td><td>(1+2+3)</td><td></td><td></td><td>(4-5-6)</td><td>(6+7)</td><td>(5)*2</td><td>(7/9)*100%</td><td></td><td></td><td></td><td></td><td></td><td></td>
+              </tr>
+            </thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
+          <div class="lp-nf">*NF = Non Fornas</div>
+          <table class="lp-resep">
+            <tr>
+              <th rowspan="2" style="width:22%; text-align:left;">JUMLAH KUNJUNGAN RESEP<br><span style="font-weight:400;">BULAN : ${esc(lapBulan)}</span></th>
+              <th rowspan="2" style="width:14%;">BAYAR</th>
+              <th colspan="4">TIDAK BAYAR</th>
+              <th rowspan="2" style="width:14%;">JUMLAH</th>
+            </tr>
+            <tr>
+              <th style="width:12.5%;">Jamkesos</th>
+              <th style="width:12.5%;">Jamkesda</th>
+              <th style="width:12.5%;">JKN</th>
+              <th style="width:12.5%;">LAIN-LAIN</th>
+            </tr>
+            <tr>
+              <td></td>
+              <td><strong>${Number(rs.bayar || 0).toLocaleString('id-ID')}</strong></td>
+              <td>${Number(rs.jamkesos || 0).toLocaleString('id-ID')}</td>
+              <td>${Number(rs.jamkesda || 0).toLocaleString('id-ID')}</td>
+              <td>${Number(rs.jkn || 0).toLocaleString('id-ID')}</td>
+              <td>${Number(rs.lainLain || 0).toLocaleString('id-ID')}</td>
+              <td><strong>${totResep.toLocaleString('id-ID')}</strong></td>
+            </tr>
+          </table>
+          <table class="lp-sign">
+            <tr>
+              <td>Mengetahui / Menyetujui<br>a.n Kepala Dinas Kesehatan Kab. Bantul<br>Kepala Bidang Sumber Daya Kesehatan<br>u.b Kepala Seksi FarmakminAlkes<div style="height:40px;"></div><strong><u>Heru Purwanto, S.Far., Apt</u></strong><br>NIP. 19780704 199703 1 001</td>
+              <td>Yang Menyerahkan<br>Petugas IFK<br><br><br><div style="height:40px;"></div><strong><u>Antin Sarwitri, S.Si, Apt</u></strong><br>NIP. 19751209 200604 2 003</td>
+              <td>Yang Meminta<br>Kepala Puskesmas Sanden<br><br><br><div style="height:40px;"></div><strong><u>drg. Nunik Novitasari, M.H.</u></strong><br>NIP. 19811101 200903 2 007</td>
+              <td>Yang Menerima<br>Petugas Puskesmas Sanden<br><br><br><div style="height:40px;"></div><strong><u>apt. Putri Nurul Hidayah, S.Farm</u></strong><br>NIP. 19921025 202203 2 012</td>
+            </tr>
+          </table>
+          <div class="lp-note">
+            <strong>Keterangan :</strong><br>
+            Kolom 3 : Penerimaan bukan dr IFK (relokasi dr puskesmas lain, pembelian Puskesmas, dll)<br>
+            Kolom 6 : diisi banyaknya obat yang ED / Kadaluarsa, Jumlah akan terCopy dilaporan bulan selanjutnya<br>
+            Kolom 12, 13, 14, 15 : diisi oleh IFK<br>
+            Catatan Sisa Stok: ${st.includeSatelit ? `Termasuk sisa stok Tas Posyandu Lansia, Tas P3K, dan 6 Satelit Farmasi Unit (UGD, Lab, Ruang KB, Ruang Bersalin, UGD Poli Infeksius, Poli Gigi) — mode ED: ${st.satelitEdMode === 'pisah' ? 'ED dipisah otomatis ke Kolom 6' : 'seluruh sisa digabung ke Kolom 7'}.` : 'Hanya stok Opname Gudang/Apotek Induk (tanpa sisa Tas &amp; Satelit Unit).'}
+          </div>
+        </div>`;
+      }
+
+      function drawUnduh() {
+        const rs = st.resep || {};
+        body.innerHTML = `
+          <div class="panel">
+            <div class="field" style="margin:0 0 10px;"><label>Periode Laporan</label><input type="month" id="lpPerDl" value="${esc(st.periode)}"></div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer; margin-bottom:8px;">
+              <input type="checkbox" id="lpIncludeZero" ${st.includeZero ? 'checked' : ''} style="width:16px; height:16px;">
+              Tampilkan semua master obat (termasuk nilai 0)
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer; margin-bottom:8px;">
+              <input type="checkbox" id="lpIncSatDl" ${st.includeSatelit ? 'checked' : ''} style="width:16px; height:16px;">
+              Sertakan sisa stok Tas Posyandu, Tas P3K &amp; 6 Satelit Unit (${st.satelitStok.length} item)
+            </label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; ${st.includeSatelit ? '' : 'opacity:0.5;'}">
+              <span class="small muted">Item ED di tas/unit:</span>
+              <select id="lpSatEdDl" ${st.includeSatelit ? '' : 'disabled'} style="max-width:260px;">
+                <option value="pisah" ${st.satelitEdMode === 'pisah' ? 'selected' : ''}>Pisah ED otomatis ke Kolom 6</option>
+                <option value="gabung" ${st.satelitEdMode === 'gabung' ? 'selected' : ''}>Gabung semua ke Kolom 7 (Aktif)</option>
+              </select>
+            </div>
+          </div>
+          <div class="rep-action-card">
+            <div style="font-weight:800; color:#0f172a;">Cetak Laporan LPLPO (F4 Landscape)</div>
+            <div class="small muted">Susunan 20 kolom resmi Dinas Kesehatan Kabupaten Bantul lengkap dengan subkelompok obat, Kunjungan Resep (${resepTotal(rs).toLocaleString('id-ID')}), kotak paraf Evaluasi, dan 4 tanda tangan.</div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn btn-primary" id="btnLplpoPrint">LPLPO Utama (20 Kolom)</button>
+              <button type="button" class="btn" id="btnLplpoMandiri">LPLPO Mandiri / Non-IFK</button>
+            </div>
+          </div>
+          <div class="rep-action-card">
+            <div style="font-weight:800; color:#0f172a;">Unduh Data Excel / CSV</div>
+            <div class="small muted">CSV LPLPO mengikuti urutan kolom persis seperti file Excel puskesmas (siap dibuka di Excel).</div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn" id="btnLplpoCsv">CSV LPLPO Resmi (20 Kolom)</button>
+              <button type="button" class="btn" id="btnCsvNearEd">CSV Near ED</button>
+            </div>
+          </div>`;
+
+        document.getElementById('lpPerDl').onchange = (e) => { st.periode = e.target.value || PantasUI.thisMonth(); loadData(); };
+        document.getElementById('lpIncludeZero').onchange = (e) => { st.includeZero = e.target.checked; };
+        document.getElementById('lpIncSatDl').onchange = (e) => {
+          st.includeSatelit = e.target.checked;
+          saveSatPrefs();
+          drawUnduh();
+        };
+        document.getElementById('lpSatEdDl').onchange = (e) => {
+          st.satelitEdMode = e.target.value === 'gabung' ? 'gabung' : 'pisah';
+          saveSatPrefs();
+        };
+
+        document.getElementById('btnLplpoPrint').onclick = () => PantasUI.withLoader(document.getElementById('btnLplpoPrint'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          PantasUI.printHtml(buildOfficialLplpoHtml(kop), 'F4 landscape');
+        });
+
+        document.getElementById('btnLplpoMandiri').onclick = () => PantasUI.withLoader(document.getElementById('btnLplpoMandiri'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          const rows = st.terima.filter(t => !isIfk(t.sumber))
+            .map((t, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(PantasUI.formatTglPendek(t.tanggal))}</td><td>${esc(t.namaObat)}</td><td>${esc(t.sumber)}</td><td>${esc(t.batch || '-')}</td><td>${esc(t.tglEd || '-')}</td><td style="text-align:right;">${esc(t.qty)}</td></tr>`).join('');
+          PantasUI.printHtml(`<div class="f4-doc" style="padding:10mm 12mm;">
+            ${PantasUI.buildKopHeaderHtml(kop, 'landscape')}
+            <div class="f4-title">LAPORAN LPLPO MANDIRI / PENGADAAN NON-IFK — ${esc(PantasUI.formatBulanId(st.periode).toUpperCase())}</div>
+            <table class="rep-table"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Obat / BMHP</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Belum ada penerimaan mandiri periode ini.</td></tr>'}</tbody></table>
+            <div class="f4-sign" style="justify-content:space-between;">
+              <div><div>Pengelola Obat</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div><div>NIP. 199510092019022001</div></div>
+              <div><div>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div>
+            </div></div>`, 'F4 landscape');
+        });
+
+        document.getElementById('btnCsvNearEd').onclick = () => {
+          const rows = getNearEdRows();
+          const csv = [['Sumber','Nama Obat','Batch','Tgl ED','Qty','Sisa Hari'], ...rows.map(r => [r.src, r.nm, r.batch, r.ed, r.qty, r.days])]
+            .map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+          a.download = `Near_ED_LPLPO_${st.periode}.csv`;
+          a.click();
+          PantasUI.toast('CSV Near ED berhasil diunduh.', 'ok');
+        };
+
+        document.getElementById('btnLplpoCsv').onclick = () => {
+          const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+          const dataRows = computeLplpoRows(st.includeZero);
+          const year = String(st.periode || '').slice(0, 4);
+          const lines = [
+            ['LAPORAN PEMAKAIAN DAN LEMBAR PERMINTAAN OBAT'].map(q).join(','),
+            [`TAHUN ${year}`, '', `PUSKESMAS: SANDEN`, `KAB/PROV: BANTUL / D.I.Yogyakarta`].map(q).join(','),
+            [`LAP. PEMAKAIAN BULAN: ${monthLabelOnly(st.periode)}`, '', `PERMINTAAN BULAN: ${nextMonthLabel(st.periode)}`].map(q).join(','),
+            '',
+            ['kode','NO','NAMA OBAT','SATUAN','STOK AWAL AKTIF','PENERIMAAN IFK','PENERIMAAN LAIN-LAIN','PERSEDIAAN','PEMAKAIAN','SISA STOK ED','SISA STOK AKTIF','SISA PERSEDIAAN','STOK OPTIMUM','KETERSEDIAAN (%)','PERMINTAAN','PEMBERIAN','SUMBER DANA','NO. BATCH','ED','KET'].map(q).join(','),
+            ['DGS','','','','1','2','3','4 (1+2+3)','5','6','7 (4-5-6)','8 (6+7)','9 (5*2)','10 (7/9*100%)','11','12','13','14','15','16'].map(q).join(',')
+          ];
+          let no = 0, lastGrp = '';
+          dataRows.forEach(r => {
+            if (r.kelompok !== lastGrp) {
+              lastGrp = r.kelompok;
+              lines.push(['', '', lastGrp].map(q).join(','));
+            }
+            no++;
+            const pct = r.stokOptimum > 0 ? (r.ketersediaan).toFixed(1) + '%' : '0%';
+            lines.push([r.kode, no, r.nama, r.satuan, r.stokAwal, r.ifk, r.lain, r.persediaan, r.pemakaian, r.sisaEd, r.sisaAktif, r.totalSisaPersediaan, r.stokOptimum, pct, r.permintaan, '', '', '', '', r.ket].map(q).join(','));
+          });
+          lines.push('');
+          const rr = st.resep || {};
+          lines.push(['JUMLAH KUNJUNGAN RESEP', `BULAN: ${monthLabelOnly(st.periode)}`, 'BAYAR', 'JAMKESOS', 'JAMKESDA', 'JKN', 'LAIN-LAIN', 'JUMLAH'].map(q).join(','));
+          lines.push(['', '', rr.bayar || 0, rr.jamkesos || 0, rr.jamkesda || 0, rr.jkn || 0, rr.lainLain || 0, resepTotal(rr)].map(q).join(','));
+
+          const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `LPLPO_Bantul_${st.periode}.csv`;
+          document.body.appendChild(a); a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+          PantasUI.toast(`CSV LPLPO Resmi ${st.periode} diunduh.`, 'ok');
+        };
+      }
+
+      loadData().catch(err => PantasUI.toast(err.message || 'Gagal memuat LPLPO.', 'err')).finally(() => setTimeout(shell.hideSplash, 140));
     })();
   </script>
 </body>

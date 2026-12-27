@@ -1,105 +1,59 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | formularium.html — Perpustakaan Digital Formularium Farmasi (E-Book Soft-Swipe) -->
+<!-- PANTAS v4.36.0 | formularium.html — Perpustakaan Formularium (Daftar · Kelola, KOORDINATOR read-only) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Formularium Farmasi — PANTAS v4.31.3</title>
-  <link rel="manifest" href="./manifest.json?v=4.31.3">
+  <title>Formularium Farmasi — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="lib">Perpustakaan</button>
-      <button type="button" class="tab-btn" data-tab="kelola" id="tabBtnKelola">Kelola Data</button>
-    </div>
-
-    <!-- TAB 1: PERPUSTAKAAN DIGITAL E-BOOK -->
-    <section class="panel" id="tabLib">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <div>
-          <strong style="font-size:1rem;">Koleksi Formularium</strong>
-          <div class="small muted">Geser perlahan ke samping untuk melihat edisi buku</div>
-        </div>
-        <button type="button" class="btn btn-sm" id="btnFrmReload">Muat Ulang</button>
-      </div>
-      <div class="ebook-wrap">
-        <div class="ebook-track" id="frmTrack"></div>
-        <div class="ebook-nav">
-          <button type="button" class="btn btn-sm" id="frmPrev">‹</button>
-          <div class="ebook-dots" id="frmDots"></div>
-          <button type="button" class="btn btn-sm" id="frmNext">›</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: KELOLA DATA -->
-    <section class="hidden" id="tabKelola">
-      <div class="panel" id="frmFormWrap" style="margin-bottom:14px;">
-        <form id="frmForm" class="grid-3">
-          <div class="field"><label for="frmTahun">Edisi Tahun</label><input type="number" id="frmTahun" min="2020" max="2040" required></div>
-          <div class="field"><label for="frmJudul">Judul Dokumen</label><input type="text" id="frmJudul" placeholder="Formularium Puskesmas Sanden" required></div>
-          <div class="field"><label for="frmUrl">Tautan Google Drive / PDF (opsional)</label><input type="url" id="frmUrl" placeholder="https://drive.google.com/..."></div>
-          <div class="field"><label for="frmFile">Atau Unggah File PDF</label><input type="file" id="frmFile" accept="application/pdf"></div>
-          <div style="display:flex; align-items:flex-end; margin-bottom:14px;">
-            <button type="submit" class="btn btn-primary btn-block" id="btnFrmSave">Simpan Edisi Formularium</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="panel table-wrap">
-        <table>
-          <thead><tr><th>Edisi</th><th>Judul</th><th>Tgl Upload</th><th>Pengunggah</th><th>Dokumen</th></tr></thead>
-          <tbody id="frmBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-  <footer class="page-footer">PANTAS v4.31.3 · Formularium Farmasi · UPTD Puskesmas Sanden</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (() => {
-      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'PKL']);
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'KOORDINATOR', 'VIEWER', 'PKL']);
       if (!session) return;
-      PantasUI.renderTopbar('Formularium Farmasi', session);
       const esc = PantasUI.esc;
       const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
-      if (!canWrite) document.getElementById('frmFormWrap').classList.add('hidden');
-      document.getElementById('frmTahun').value = new Date().getFullYear();
 
+      const ICONS = {
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+        edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+        book: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>'
+      };
       const BOOK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>`;
       const THEMES = ['theme-teal', 'theme-blue', 'theme-slate', 'theme-amber'];
-      let fileDataUrl = '';
-      let items = [];
 
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-          const t = btn.dataset.tab;
-          document.getElementById('tabLib').classList.toggle('hidden', t !== 'lib');
-          document.getElementById('tabKelola').classList.toggle('hidden', t !== 'kelola');
-        };
+      const st = { tab: 'lib', items: [], fileDataUrl: '' };
+
+      const NAV_ITEMS = [
+        { id: 'lib',    label: 'Daftar', icon: ICONS.list },
+        { id: 'kelola', label: 'Kelola', icon: ICONS.edit }
+      ].filter(n => canWrite || n.id !== 'kelola');
+
+      const shell = PantasUI.mountAppShell({
+        title: 'Formularium Farmasi',
+        subtitle: canWrite ? 'Koleksi & Kelola E-Book' : 'Koleksi E-Book (Baca)',
+        splashTitle: 'Memuat Formularium',
+        splashSub: 'Menyiapkan rak digital formularium puskesmas...',
+        iconSvg: ICONS.book,
+        session,
+        navItems: NAV_ITEMS,
+        initialTab: 'lib',
+        onTab: (id) => { st.tab = id; draw(); }
       });
-
-      document.getElementById('frmFile').onchange = (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) { fileDataUrl = ''; return; }
-        const r = new FileReader();
-        r.onload = () => { fileDataUrl = r.result; };
-        r.readAsDataURL(f);
-      };
+      const body = shell.bodyEl;
 
       function bindCarousel() {
         const track = document.getElementById('frmTrack');
         const dots = document.getElementById('frmDots');
+        if (!track || !dots) return;
         const cards = Array.from(track.querySelectorAll('.ebook-card'));
         if (!cards.length) { dots.innerHTML = ''; return; }
         dots.innerHTML = cards.map((_, i) => `<button type="button" class="ebook-dot ${i === 0 ? 'active' : ''}" data-i="${i}" aria-label="Halaman ${i + 1}"></button>`).join('');
@@ -110,77 +64,82 @@
         });
         document.getElementById('frmPrev').onclick = () => track.scrollBy({ left: -step(), behavior: 'smooth' });
         document.getElementById('frmNext').onclick = () => track.scrollBy({ left: step(), behavior: 'smooth' });
-        track.onscroll = () => {
-          const idx = Math.max(0, Math.min(cards.length - 1, Math.round(track.scrollLeft / step())));
-          setActive(idx);
-        };
+        track.onscroll = () => setActive(Math.max(0, Math.min(cards.length - 1, Math.round(track.scrollLeft / step()))));
       }
 
       async function load() {
         const res = await PantasAPI.request('formularium.list', {});
-        items = (res.data && res.data.items) || [];
-
-        const track = document.getElementById('frmTrack');
-        track.innerHTML = items.length
-          ? items.map((x, idx) => `
-            <article class="ebook-card">
-              <div class="ebook-cover ${THEMES[idx % THEMES.length]}">
-                <span class="ebook-cover-badge">EDISI ${esc(x.edisiTahun)}${idx === 0 ? ' · TERBARU' : ''}</span>
-                <div class="ebook-cover-title">${esc(x.judul)}</div>
-                ${BOOK_SVG}
-              </div>
-              <div class="ebook-meta">
-                <div class="small muted">Diunggah: ${esc(x.tglUpload || '-')}</div>
-                <div class="small muted">Oleh: ${esc(x.uploadedBy || '-')}</div>
-                <div style="margin-top:auto;">
-                  ${x.driveUrl ? `<a class="btn btn-primary btn-sm btn-block" style="text-decoration:none; text-align:center;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Baca E-Book (PDF)</a>` : `<span class="muted small">Belum ada tautan PDF</span>`}
-                </div>
-              </div>
-            </article>`).join('')
-          : `<article class="ebook-card">
-              <div class="ebook-cover theme-teal">
-                <span class="ebook-cover-badge">PERPUSTAKAAN DIGITAL</span>
-                <div class="ebook-cover-title">Belum Ada Edisi Formularium</div>
-                ${BOOK_SVG}
-              </div>
-              <div class="ebook-meta">
-                <div class="small muted">Tambahkan edisi formularium di tab <strong>Kelola Data</strong> untuk mulai menampilkan buku di rak ini.</div>
-              </div>
-            </article>`;
-        bindCarousel();
-
-        document.getElementById('frmBody').innerHTML = items.length
-          ? items.map((x, idx) => `<tr>
-              <td><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}${idx === 0 ? ' · Terbaru' : ''}</span></td>
-              <td><strong>${esc(x.judul)}</strong></td>
-              <td>${esc(x.tglUpload || '-')}</td>
-              <td>${esc(x.uploadedBy || '-')}</td>
-              <td>${x.driveUrl ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : '<span class="muted small">-</span>'}</td>
-            </tr>`).join('')
-          : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada dokumen formularium.</td></tr>';
+        st.items = (res.data && res.data.items) || [];
+        draw();
       }
 
-      document.getElementById('frmForm').onsubmit = (e) => {
-        e.preventDefault();
-        if (!canWrite) return;
-        PantasUI.withLoader(document.getElementById('btnFrmSave'), 'Menyimpan...', async () => {
-          await PantasAPI.enqueueWrite('formularium.save', {
-            edisiTahun: document.getElementById('frmTahun').value,
-            judul: document.getElementById('frmJudul').value.trim(),
-            driveUrl: document.getElementById('frmUrl').value.trim(),
-            fileDataUrl
-          });
-          PantasUI.toast('Formularium berhasil disimpan.', 'ok');
-          document.getElementById('frmJudul').value = '';
-          document.getElementById('frmUrl').value = '';
-          document.getElementById('frmFile').value = '';
-          fileDataUrl = '';
-          await load();
-        });
-      };
+      function draw() {
+        if (st.tab === 'lib') {
+          body.innerHTML = `<section class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <div><strong style="font-size:1rem;">Koleksi Formularium (${st.items.length})</strong><div class="small muted">Geser perlahan ke samping untuk melihat edisi buku</div></div>
+              <button type="button" class="btn btn-sm" id="btnFrmReload">Muat Ulang</button>
+            </div>
+            <div class="ebook-wrap">
+              <div class="ebook-track" id="frmTrack">${st.items.length ? st.items.map((x, idx) => `
+                <article class="ebook-card">
+                  <div class="ebook-cover ${THEMES[idx % THEMES.length]}">
+                    <span class="ebook-cover-badge">EDISI ${esc(x.edisiTahun)}${idx === 0 ? ' · TERBARU' : ''}</span>
+                    <div class="ebook-cover-title">${esc(x.judul)}</div>
+                    ${BOOK_SVG}
+                  </div>
+                  <div class="ebook-meta">
+                    <div class="small muted">Diunggah: ${esc(x.tglUpload || '-')}</div>
+                    <div class="small muted">Oleh: ${esc(x.uploadedBy || '-')}</div>
+                    <div style="margin-top:auto;">${x.driveUrl ? `<a class="btn btn-primary btn-sm btn-block" style="text-decoration:none; text-align:center;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Baca E-Book (PDF)</a>` : `<span class="muted small">Belum ada tautan PDF</span>`}</div>
+                  </div>
+                </article>`).join('') : `<article class="ebook-card"><div class="ebook-cover theme-teal"><span class="ebook-cover-badge">PERPUSTAKAAN DIGITAL</span><div class="ebook-cover-title">Belum Ada Edisi Formularium</div>${BOOK_SVG}</div><div class="ebook-meta"><div class="small muted">Belum ada edisi formularium tersimpan.</div></div></article>`}</div>
+              <div class="ebook-nav"><button type="button" class="btn btn-sm" id="frmPrev">‹</button><div class="ebook-dots" id="frmDots"></div><button type="button" class="btn btn-sm" id="frmNext">›</button></div>
+            </div>
+          </section>`;
+          document.getElementById('btnFrmReload').onclick = () => PantasUI.withLoader(document.getElementById('btnFrmReload'), 'Memuat...', load);
+          bindCarousel();
+          return;
+        }
 
-      document.getElementById('btnFrmReload').onclick = () => PantasUI.withLoader(document.getElementById('btnFrmReload'), 'Memuat...', load);
-      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat formularium.', 'err'));
+        body.innerHTML = `
+          <div class="panel" style="margin-bottom:14px;">
+            <h3 style="margin:0 0 12px; font-size:1rem;">Tambah Edisi Formularium</h3>
+            <form id="frmForm" class="grid-3">
+              <div class="field"><label for="frmTahun">Edisi Tahun</label><input type="number" id="frmTahun" min="2020" max="2040" value="${new Date().getFullYear()}" required></div>
+              <div class="field"><label for="frmJudul">Judul Dokumen</label><input type="text" id="frmJudul" placeholder="Formularium Puskesmas Sanden" required></div>
+              <div class="field"><label for="frmUrl">Tautan Google Drive / PDF (opsional)</label><input type="url" id="frmUrl" placeholder="https://drive.google.com/..."></div>
+              <div class="field"><label for="frmFile">Atau Unggah File PDF</label><input type="file" id="frmFile" accept="application/pdf"></div>
+              <div style="display:flex; align-items:flex-end; margin-bottom:14px;"><button type="submit" class="btn btn-primary btn-block" id="btnFrmSave">Simpan Edisi Formularium</button></div>
+            </form>
+          </div>
+          <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Edisi</th><th>Judul</th><th>Tgl Upload</th><th>Pengunggah</th><th>Dokumen</th></tr></thead><tbody>${st.items.length ? st.items.map((x, idx) => `<tr><td><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}${idx === 0 ? ' · Terbaru' : ''}</span></td><td><strong>${esc(x.judul)}</strong></td><td>${esc(x.tglUpload || '-')}</td><td>${esc(x.uploadedBy || '-')}</td><td>${x.driveUrl ? `<a class="btn btn-sm" style="text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : '<span class="muted small">-</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada dokumen formularium.</td></tr>'}</tbody></table></div>
+          <div class="p-card-list">${st.items.length ? st.items.map((x, idx) => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(x.judul)}</strong><div class="small muted">${esc(x.tglUpload || '-')} · ${esc(x.uploadedBy || '-')}</div></div><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}</span></div>${x.driveUrl ? `<a class="btn btn-sm btn-primary" style="margin-top:8px; text-decoration:none;" href="${esc(x.driveUrl)}" target="_blank" rel="noopener">Buka PDF</a>` : ''}</div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada dokumen formularium.</div>'}</div>`;
+
+        document.getElementById('frmFile').onchange = (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) { st.fileDataUrl = ''; return; }
+          const rd = new FileReader();
+          rd.onload = () => { st.fileDataUrl = rd.result; PantasUI.toast('File PDF siap diunggah.', 'ok'); };
+          rd.readAsDataURL(f);
+        };
+        document.getElementById('frmForm').onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnFrmSave'), 'Menyimpan...', async () => {
+            await PantasAPI.enqueueWrite('formularium.save', {
+              edisiTahun: document.getElementById('frmTahun').value,
+              judul: document.getElementById('frmJudul').value.trim(),
+              driveUrl: document.getElementById('frmUrl').value.trim(),
+              fileDataUrl: st.fileDataUrl
+            });
+            PantasUI.toast('Formularium berhasil disimpan.', 'ok');
+            st.fileDataUrl = '';
+            await load();
+          });
+        };
+      }
+
+      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat formularium.', 'err')).finally(() => setTimeout(shell.hideSplash, 140));
     })();
   </script>
 </body>

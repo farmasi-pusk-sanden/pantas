@@ -1,116 +1,57 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | notulen.html — Notulen Farmasi (Edit, Hapus & Cetak F4 Ber-KOP) -->
+<!-- PANTAS v4.36.0 | notulen.html — Notulen Farmasi (Beranda · Input · Cek) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Notulen Farmasi — PANTAS v4.31.3</title>
-  <link rel="manifest" href="./manifest.json?v=4.31.3">
+  <title>Notulen Farmasi — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div style="margin-bottom:10px;">
-      <button type="button" class="btn btn-sm" id="btnNtlReload">Muat Ulang</button>
-    </div>
-
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="list">Daftar Notulen</button>
-      <button type="button" class="tab-btn" data-tab="form" id="tabBtnForm">Buat Notulen</button>
-    </div>
-
-    <section class="panel" id="tabList">
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Tanggal</th><th>Judul / Agenda</th><th>Tempat</th><th>Notulis</th><th>Foto</th><th>Aksi</th></tr></thead>
-          <tbody id="ntlBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel hidden" id="tabForm">
-      <form id="ntlForm">
-        <input type="hidden" id="ntlId">
-        <div class="grid-3">
-          <div class="field"><label for="ntlTgl">Tanggal</label><input type="date" id="ntlTgl" required></div>
-          <div class="field"><label for="ntlJam">Jam</label><input type="text" id="ntlJam" placeholder="09.00 - 11.00 WIB"></div>
-          <div class="field"><label for="ntlTempat">Tempat</label><input type="text" id="ntlTempat" value="Ruang Pertemuan Puskesmas Sanden"></div>
-        </div>
-        <div class="field"><label for="ntlJudul">Judul / Agenda Kegiatan</label><input type="text" id="ntlJudul" required></div>
-        <div class="field"><label for="ntlSusunan">Susunan Acara</label><textarea id="ntlSusunan" rows="3" placeholder="1. Pembukaan&#10;2. Materi / Pembahasan&#10;3. Tanya Jawab &amp; Penutup"></textarea></div>
-        <div class="field"><label for="ntlRangkuman">Rangkuman / Hasil Pembahasan</label><textarea id="ntlRangkuman" rows="4" required></textarea></div>
-        <div class="grid-3">
-          <div class="field"><label for="ntlNotulis">Nama Notulis</label><input type="text" id="ntlNotulis"></div>
-          <div class="field"><label for="ntlNip">NIP Notulis</label><input type="text" id="ntlNip" placeholder="Opsional"></div>
-          <div class="field"><label for="ntlFoto">Foto Dokumentasi (opsional)</label><input type="file" id="ntlFoto" accept="image/*"></div>
-        </div>
-        <div class="btn-pair" style="margin-bottom:0;">
-          <button type="submit" class="btn btn-primary" id="btnNtlSave">Simpan Notulen</button>
-          <button type="button" class="btn hidden" id="btnNtlCancel">Batal Edit</button>
-        </div>
-      </form>
-    </section>
-  </main>
-  <footer class="page-footer">PANTAS v4.31.3 · Notulen Farmasi · UPTD Puskesmas Sanden</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
-      PantasUI.renderTopbar('Notulen Farmasi', session);
       const esc = PantasUI.esc;
       const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
-      if (!canWrite) document.getElementById('tabBtnForm').classList.add('hidden');
-      document.getElementById('ntlTgl').value = PantasUI.todayStr();
-      document.getElementById('ntlNotulis').value = session.user.nama || session.user.username || '';
 
-      let items = [];
-      let fotoDataUrl = '';
-
-      function switchTab(t) {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-        document.getElementById('tabList').classList.toggle('hidden', t !== 'list');
-        document.getElementById('tabForm').classList.toggle('hidden', t !== 'form');
-      }
-      document.querySelectorAll('.tab-btn').forEach(btn => { btn.onclick = () => switchTab(btn.dataset.tab); });
-
-      function resetForm() {
-        document.getElementById('ntlId').value = '';
-        document.getElementById('ntlTgl').value = PantasUI.todayStr();
-        document.getElementById('ntlJam').value = '';
-        document.getElementById('ntlTempat').value = 'Ruang Pertemuan Puskesmas Sanden';
-        document.getElementById('ntlJudul').value = '';
-        document.getElementById('ntlSusunan').value = '';
-        document.getElementById('ntlRangkuman').value = '';
-        document.getElementById('ntlNotulis').value = session.user.nama || session.user.username || '';
-        document.getElementById('ntlNip').value = '';
-        document.getElementById('ntlFoto').value = '';
-        fotoDataUrl = '';
-        document.getElementById('btnNtlSave').textContent = 'Simpan Notulen';
-        document.getElementById('btnNtlCancel').classList.add('hidden');
-        document.getElementById('tabBtnForm').textContent = 'Buat Notulen';
-      }
-      document.getElementById('btnNtlCancel').onclick = () => { resetForm(); switchTab('list'); };
-
-      document.getElementById('ntlFoto').onchange = async (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) { fotoDataUrl = ''; return; }
-        try {
-          fotoDataUrl = await PantasUI.compressImage(f, 1000, 0.78, 'image/jpeg');
-        } catch (err) {
-          PantasUI.toast(err.message || 'Gagal kompres foto.', 'err');
-        }
+      const ICONS = {
+        home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+        doc:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
       };
 
+      const st = { tab: 'beranda', items: [], editing: null, fotoDataUrl: '' };
+
+      const NAV_ITEMS = [
+        { id: 'beranda', label: 'Beranda', icon: ICONS.home },
+        { id: 'input',   label: 'Input',   icon: ICONS.plus },
+        { id: 'cek',     label: 'Cek',     icon: ICONS.list }
+      ].filter(n => canWrite || n.id !== 'input');
+
+      const shell = PantasUI.mountAppShell({
+        title: 'Notulen Farmasi',
+        subtitle: 'Edit, Hapus & Cetak F4',
+        splashTitle: 'Memuat Notulen',
+        splashSub: 'Menyiapkan arsip notulen kegiatan farmasi...',
+        iconSvg: ICONS.doc,
+        session,
+        navItems: NAV_ITEMS,
+        initialTab: 'beranda',
+        onTab: (id) => { st.tab = id; draw(); }
+      });
+      const body = shell.bodyEl;
+
       async function printOne(id) {
-        const r = items.find(x => String(x.id) === String(id));
+        const r = st.items.find(x => String(x.id) === String(id));
         if (!r) { PantasUI.toast('Data notulen tidak ditemukan.', 'err'); return; }
         const kop = await PantasUI.ensureKop();
         const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
@@ -131,67 +72,131 @@
             <div style="white-space:pre-line; border:1px solid #333; padding:8px; min-height:110px;">${esc(r.rangkuman || '-')}</div>
             ${fotoLinks ? `<div style="margin-top:10px; font-size:8.5pt;"><strong>Dokumentasi:</strong>${fotoLinks}</div>` : ''}
             <div style="display:flex; justify-content:space-between; margin-top:26px; font-size:9.5pt;">
-              <div>
-                <div>Mengetahui,</div>
-                <div>Apoteker Penanggung Jawab</div>
-                <div style="height:56px;"></div>
-                <div style="font-weight:700; text-decoration:underline;">${esc(apt.nama)}</div>
-                <div>NIP. ${esc(apt.nip)}</div>
-              </div>
-              <div>
-                <div>Sanden, ${esc(r.tanggal)}</div>
-                <div>Notulis</div>
-                <div style="height:56px;"></div>
-                <div style="font-weight:700; text-decoration:underline;">${esc(r.notulisNama || '-')}</div>
-                <div>${r.notulisNip ? 'NIP. ' + esc(r.notulisNip) : ''}</div>
-              </div>
+              <div><div>Mengetahui,</div><div>Apoteker Penanggung Jawab</div><div style="height:56px;"></div><div style="font-weight:700; text-decoration:underline;">${esc(apt.nama)}</div><div>NIP. ${esc(apt.nip)}</div></div>
+              <div><div>Sanden, ${esc(r.tanggal)}</div><div>Notulis</div><div style="height:56px;"></div><div style="font-weight:700; text-decoration:underline;">${esc(r.notulisNama || '-')}</div><div>${r.notulisNip ? 'NIP. ' + esc(r.notulisNip) : ''}</div></div>
             </div>
           </div>`, 'F4 portrait');
       }
 
       async function load() {
         const res = await PantasAPI.request('notulen.list', {});
-        items = (res.data && res.data.items) || [];
-        document.getElementById('ntlBody').innerHTML = items.length
-          ? items.map(r => `<tr>
-              <td class="nowrap">${esc(r.tanggal)}</td>
-              <td><strong>${esc(r.judul)}</strong></td>
-              <td>${esc(r.tempat || '-')}</td>
-              <td>${esc(r.notulisNama || '-')}</td>
-              <td>${(r.fotos && r.fotos.length) ? `<a href="${esc(r.fotos[0].url)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td>
-              <td><div style="display:flex; gap:6px; flex-wrap:nowrap;">
-                <button type="button" class="btn btn-sm" data-print="${esc(r.id)}">Cetak F4</button>
-                ${canWrite ? `<button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button>
-                <button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button>` : ''}
-              </div></td>
-            </tr>`).join('')
-          : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada notulen tercatat.</td></tr>';
+        st.items = (res.data && res.data.items) || [];
+        draw();
+      }
 
-        document.querySelectorAll('[data-print]').forEach(btn => {
+      function draw() {
+        if (st.tab === 'beranda') return drawBeranda();
+        if (st.tab === 'input') return drawInput();
+        return drawCek();
+      }
+
+      function drawBeranda() {
+        const latest = st.items[0];
+        const withFoto = st.items.filter(x => x.fotos && x.fotos.length).length;
+        body.innerHTML = `
+          <div class="app-hero">
+            <div>
+              <div style="font-size:0.78rem; opacity:0.88;">Arsip Notulen Farmasi</div>
+              <div style="font-size:1.18rem; font-weight:800; margin-top:2px;">${st.items.length} notulen tercatat</div>
+              <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">${latest ? `Terbaru: ${esc(latest.judul)} (${esc(latest.tanggal)})` : 'Belum ada kegiatan tercatat'}</div>
+            </div>
+          </div>
+          <div class="kpi-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div class="kpi-card"><div class="kpi-label">Total Notulen</div><div class="kpi-value">${st.items.length}</div></div>
+            <div class="kpi-card ok"><div class="kpi-label">Dengan Foto</div><div class="kpi-value">${withFoto}</div></div>
+          </div>
+          <div class="panel" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="small muted">Segarkan daftar arsip notulen.</span>
+            <button type="button" class="btn btn-sm" id="btnNtlReload">Muat Ulang</button>
+          </div>`;
+        document.getElementById('btnNtlReload').onclick = () => PantasUI.withLoader(document.getElementById('btnNtlReload'), 'Memuat...', load);
+      }
+
+      function drawInput() {
+        const r = st.editing || {
+          id: '', tanggal: PantasUI.todayStr(), jam: '', tempat: 'Ruang Pertemuan Puskesmas Sanden',
+          judul: '', susunanAcara: '', rangkuman: '', notulisNama: session.user.nama || session.user.username || '', notulisNip: ''
+        };
+        body.innerHTML = `
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+              <h3 style="margin:0; font-size:1rem;">${st.editing ? 'Edit Notulen' : 'Buat Notulen Baru'}</h3>
+              ${st.editing ? '<button type="button" class="btn btn-sm" id="btnNtlCancel">Batal Edit</button>' : ''}
+            </div>
+            <form id="ntlForm">
+              <div class="grid-3">
+                <div class="field"><label for="ntlTgl">Tanggal</label><input type="date" id="ntlTgl" value="${esc(r.tanggal || PantasUI.todayStr())}" required></div>
+                <div class="field"><label for="ntlJam">Jam</label><input type="text" id="ntlJam" value="${esc(r.jam || '')}" placeholder="09.00 - 11.00 WIB"></div>
+                <div class="field"><label for="ntlTempat">Tempat</label><input type="text" id="ntlTempat" value="${esc(r.tempat || '')}"></div>
+              </div>
+              <div class="field"><label for="ntlJudul">Judul / Agenda Kegiatan</label><input type="text" id="ntlJudul" value="${esc(r.judul || '')}" required></div>
+              <div class="field"><label for="ntlSusunan">Susunan Acara</label><textarea id="ntlSusunan" rows="3" placeholder="1. Pembukaan&#10;2. Materi / Pembahasan&#10;3. Tanya Jawab &amp; Penutup">${esc(r.susunanAcara || '')}</textarea></div>
+              <div class="field"><label for="ntlRangkuman">Rangkuman / Hasil Pembahasan</label><textarea id="ntlRangkuman" rows="4" required>${esc(r.rangkuman || '')}</textarea></div>
+              <div class="grid-3">
+                <div class="field"><label for="ntlNotulis">Nama Notulis</label><input type="text" id="ntlNotulis" value="${esc(r.notulisNama || '')}"></div>
+                <div class="field"><label for="ntlNip">NIP Notulis</label><input type="text" id="ntlNip" value="${esc(r.notulisNip || '')}" placeholder="Opsional"></div>
+                <div class="field"><label for="ntlFoto">Foto Dokumentasi (opsional)</label><input type="file" id="ntlFoto" accept="image/*"></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="btnNtlSave">${st.editing ? 'Perbarui Notulen' : 'Simpan Notulen'}</button>
+            </form>
+          </div>`;
+
+        const cnl = document.getElementById('btnNtlCancel');
+        if (cnl) cnl.onclick = () => { st.editing = null; st.fotoDataUrl = ''; drawInput(); };
+
+        document.getElementById('ntlFoto').onchange = async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) { st.fotoDataUrl = ''; return; }
+          try {
+            st.fotoDataUrl = await PantasUI.compressImage(f, 1000, 0.78, 'image/jpeg');
+            PantasUI.toast('Foto dokumentasi siap diunggah.', 'ok');
+          } catch (err) { PantasUI.toast(err.message || 'Gagal kompres foto.', 'err'); }
+        };
+
+        document.getElementById('ntlForm').onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnNtlSave'), 'Menyimpan...', async () => {
+            await PantasAPI.enqueueWrite('notulen.save', {
+              id: st.editing ? st.editing.id : undefined,
+              tanggal: document.getElementById('ntlTgl').value,
+              jam: document.getElementById('ntlJam').value.trim(),
+              tempat: document.getElementById('ntlTempat').value.trim(),
+              judul: document.getElementById('ntlJudul').value.trim(),
+              susunanAcara: document.getElementById('ntlSusunan').value.trim(),
+              rangkuman: document.getElementById('ntlRangkuman').value.trim(),
+              notulisNama: document.getElementById('ntlNotulis').value.trim(),
+              notulisNip: document.getElementById('ntlNip').value.trim(),
+              fotoDataUrl: st.fotoDataUrl
+            });
+            PantasUI.toast(st.editing ? 'Notulen diperbarui.' : 'Notulen berhasil disimpan.', 'ok');
+            st.editing = null; st.fotoDataUrl = '';
+            await load();
+            shell.setTab('cek');
+          });
+        };
+      }
+
+      function drawCek() {
+        const tbl = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Tanggal</th><th>Judul / Agenda</th><th>Tempat</th><th>Notulis</th><th>Foto</th><th>Aksi</th></tr></thead><tbody>${st.items.length ? st.items.map(r => `<tr><td class="nowrap">${esc(r.tanggal)}</td><td><strong>${esc(r.judul)}</strong></td><td>${esc(r.tempat || '-')}</td><td>${esc(r.notulisNama || '-')}</td><td>${(r.fotos && r.fotos.length) ? `<a href="${esc(r.fotos[0].url)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td><td><div style="display:flex; gap:6px;"><button type="button" class="btn btn-sm" data-print="${esc(r.id)}">Cetak F4</button>${canWrite ? `<button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button>` : ''}</div></td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada notulen tercatat.</td></tr>'}</tbody></table></div>`;
+
+        const cards = `<div class="p-card-list">${st.items.length ? st.items.map(r => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(r.judul)}</strong><div class="small muted">${esc(r.tanggal)} &middot; ${esc(r.tempat || '-')}</div></div></div><div class="small muted" style="margin:4px 0 8px;">Notulis: ${esc(r.notulisNama || '-')}</div><div style="display:flex; flex-wrap:wrap; gap:6px;"><button type="button" class="btn btn-sm" data-print="${esc(r.id)}">Cetak F4</button>${(r.fotos && r.fotos.length) ? `<a class="btn btn-sm" href="${esc(r.fotos[0].url)}" target="_blank" rel="noopener">Foto</a>` : ''}${canWrite ? `<button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button>` : ''}</div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada notulen tercatat.</div>'}</div>`;
+
+        body.innerHTML = tbl + cards;
+
+        body.querySelectorAll('[data-print]').forEach(btn => {
           btn.onclick = () => PantasUI.withLoader(btn, 'Menyiapkan...', () => printOne(btn.dataset.print));
         });
-        document.querySelectorAll('[data-edit]').forEach(btn => {
+        body.querySelectorAll('[data-edit]').forEach(btn => {
           btn.onclick = () => {
-            const r = items.find(x => String(x.id) === String(btn.dataset.edit));
-            if (!r) return;
-            document.getElementById('ntlId').value = r.id;
-            document.getElementById('ntlTgl').value = r.tanggal || PantasUI.todayStr();
-            document.getElementById('ntlJam').value = r.jam || '';
-            document.getElementById('ntlTempat').value = r.tempat || '';
-            document.getElementById('ntlJudul').value = r.judul || '';
-            document.getElementById('ntlSusunan').value = r.susunanAcara || '';
-            document.getElementById('ntlRangkuman').value = r.rangkuman || '';
-            document.getElementById('ntlNotulis').value = r.notulisNama || '';
-            document.getElementById('ntlNip').value = r.notulisNip || '';
-            document.getElementById('btnNtlSave').textContent = 'Perbarui Notulen';
-            document.getElementById('btnNtlCancel').classList.remove('hidden');
-            document.getElementById('tabBtnForm').textContent = 'Edit Notulen';
-            switchTab('form');
+            const hit = st.items.find(x => String(x.id) === String(btn.dataset.edit));
+            if (!hit) return;
+            st.editing = hit; st.fotoDataUrl = '';
+            shell.setTab('input');
           };
         });
-        document.querySelectorAll('[data-del]').forEach(btn => {
+        body.querySelectorAll('[data-del]').forEach(btn => {
           btn.onclick = () => {
-            const r = items.find(x => String(x.id) === String(btn.dataset.del));
+            const r = st.items.find(x => String(x.id) === String(btn.dataset.del));
             if (!r) return;
             PantasUI.showModal('Hapus Notulen?', `<p class="muted small">Yakin hapus notulen <strong>${esc(r.judul)}</strong> (${esc(r.tanggal)})?</p>`, async () => {
               await PantasAPI.enqueueWrite('notulen.delete', { id: r.id });
@@ -202,32 +207,7 @@
         });
       }
 
-      document.getElementById('ntlForm').onsubmit = (e) => {
-        e.preventDefault();
-        if (!canWrite) return;
-        const editId = document.getElementById('ntlId').value.trim();
-        PantasUI.withLoader(document.getElementById('btnNtlSave'), 'Menyimpan...', async () => {
-          await PantasAPI.enqueueWrite('notulen.save', {
-            id: editId || undefined,
-            tanggal: document.getElementById('ntlTgl').value,
-            jam: document.getElementById('ntlJam').value.trim(),
-            tempat: document.getElementById('ntlTempat').value.trim(),
-            judul: document.getElementById('ntlJudul').value.trim(),
-            susunanAcara: document.getElementById('ntlSusunan').value.trim(),
-            rangkuman: document.getElementById('ntlRangkuman').value.trim(),
-            notulisNama: document.getElementById('ntlNotulis').value.trim(),
-            notulisNip: document.getElementById('ntlNip').value.trim(),
-            fotoDataUrl
-          });
-          PantasUI.toast(editId ? 'Notulen diperbarui.' : 'Notulen berhasil disimpan.', 'ok');
-          resetForm();
-          switchTab('list');
-          await load();
-        });
-      };
-
-      document.getElementById('btnNtlReload').onclick = () => PantasUI.withLoader(document.getElementById('btnNtlReload'), 'Memuat...', load);
-      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat notulen.', 'err'));
+      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat notulen.', 'err')).finally(() => setTimeout(shell.hideSplash, 140));
     })();
   </script>
 </body>

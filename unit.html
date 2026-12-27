@@ -1,123 +1,190 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.31.3 | unit.html — Farmasi Unit & Kotak Emergency Bulanan (F4 Portrait) -->
+<!-- PANTAS v4.36.0 | unit.html — Farmasi Unit & Kotak Emergency (Beranda · Input · Cek · Unduh) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Unit — PANTAS v4.31.3</title>
-  <link rel="stylesheet" href="./styles.css?v=4.31.3">
+  <title>Farmasi Unit — PANTAS v4.36.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.36.0">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=4.36.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="btn-pair">
-      <button type="button" class="btn btn-primary btn-sm" id="btnAddStok">+ Tambah Stok</button>
-      <button type="button" class="btn btn-sm" id="btnPrintEmg">Cetak Emergency</button>
-    </div>
-    <div style="margin-bottom:12px;">
-      <button type="button" class="btn btn-sm" id="btnUnitCsv" style="width:100%;">Unduh CSV Stok Unit (Excel)</button>
-    </div>
-
-    <div class="panel">
-      <div class="grid-3" style="align-items:end;">
-        <div class="field" style="margin:0;"><label>Unit Layanan</label><select id="uFilter"><option value="">Semua Unit</option></select></div>
-        <div class="field" style="margin:0;"><label>Tipe Stok</label><select id="uTipe"><option value="">Reguler &amp; Emergency</option><option value="REGULER">Reguler</option><option value="EMERGENCY">Kotak Emergency</option></select></div>
-        <div class="field" style="margin:0;"><label>Bulan Mutasi</label><input type="month" id="uBulan"></div>
-      </div>
-    </div>
-
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-t="stok">Stok Unit</button>
-      <button type="button" class="tab-btn" data-t="mutasi">Mutasi &amp; Refill</button>
-    </div>
-    <div id="unitBody"><div class="panel muted">Memuat data farmasi unit...</div></div>
-  </main>
-  <footer class="page-footer">PANTAS v4.31.3 · Farmasi Unit &amp; Kotak Emergency</footer>
-
-  <script src="./config.js?v=4.31.3"></script>
-  <script src="./api.js?v=4.31.3"></script>
-  <script src="./ui.js?v=4.31.3"></script>
+  <script src="./config.js?v=4.36.0"></script>
+  <script src="./api.js?v=4.36.0"></script>
+  <script src="./ui.js?v=4.36.0"></script>
   <script>
     (() => {
-      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
+      const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
       if (!session) return;
-      PantasUI.renderTopbar('Farmasi Unit', session);
       const esc = PantasUI.esc;
+      const role = String(session.user.role || '').toUpperCase();
+      const canWrite = ['ADMIN', 'PETUGAS', 'KOORDINATOR'].includes(role);
 
-      let state = { tab: 'stok', units: [], stok: [], mutasi: [] };
-      document.getElementById('uBulan').value = PantasUI.thisMonth();
+      const ICONS = {
+        home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+        dl:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>',
+        unit: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M12 8v6M10 21v-4h4v4"/></svg>'
+      };
 
-      function setTab(t) {
-        state.tab = t;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.t === t));
-        draw();
-      }
-      document.querySelectorAll('.tab-btn').forEach(b => { b.onclick = () => setTab(b.dataset.t); });
+      const NAV_ITEMS = [
+        { id: 'beranda', label: 'Beranda', icon: ICONS.home },
+        { id: 'input',   label: 'Input',   icon: ICONS.plus },
+        { id: 'cek',     label: 'Cek',     icon: ICONS.list },
+        { id: 'unduh',   label: 'Unduh',   icon: ICONS.dl }
+      ].filter(n => canWrite || n.id !== 'input');
+
+      const st = {
+        tab: 'beranda',
+        inputSub: 'stok',
+        cekSub: 'stok',
+        unitFilter: '',
+        tipeFilter: '',
+        bulan: PantasUI.thisMonth(),
+        units: [],
+        stok: [],
+        mutasi: []
+      };
+
+      const shell = PantasUI.mountAppShell({
+        title: 'Farmasi Unit',
+        subtitle: 'Mutasi & Kotak Emergency',
+        splashTitle: 'Memuat Farmasi Unit',
+        splashSub: 'Menyiapkan data stok unit & mutasi...',
+        iconSvg: ICONS.unit,
+        session,
+        navItems: NAV_ITEMS,
+        initialTab: 'beranda',
+        onTab: (id) => { st.tab = id; draw(); }
+      });
+
+      const body = shell.bodyEl;
 
       async function load() {
         const res = await PantasAPI.request('unit.overview', {
-          unitId: document.getElementById('uFilter').value,
-          tipe: document.getElementById('uTipe').value,
-          bulan: document.getElementById('uBulan').value
+          unitId: st.unitFilter,
+          tipe: st.tipeFilter,
+          bulan: st.bulan
         });
-        state.units = res.data.units || [];
-        state.stok = res.data.stok || [];
-        state.mutasi = res.data.mutasi || [];
-
-        const sel = document.getElementById('uFilter');
-        const old = sel.value;
-        sel.innerHTML = `<option value="">Semua Unit</option>` + state.units.map(u => `<option value="${esc(u)}" ${u === old ? 'selected' : ''}>${esc(u)}</option>`).join('');
+        st.units = res.data.units || [];
+        st.stok = res.data.stok || [];
+        st.mutasi = res.data.mutasi || [];
         draw();
       }
 
-      function draw() {
-        const body = document.getElementById('unitBody');
-        if (state.tab === 'stok') {
-          body.innerHTML = `<div class="panel table-wrap">
-            <table>
-              <thead><tr><th>Unit</th><th>Tipe</th><th>Obat / BMHP</th><th>Batch / ED</th><th>Qty / Min</th><th>Status</th><th>Aksi</th></tr></thead>
-              <tbody>${state.stok.length ? state.stok.map(s => `
-                <tr>
-                  <td>${esc(s.unitId)}</td>
-                  <td><span class="chip ${s.tipe === 'EMERGENCY' ? 'chip-danger' : 'chip-info'}">${esc(s.tipe)}</span></td>
-                  <td><strong>${esc(s.namaObat)}</strong></td>
-                  <td class="small">${esc(s.batch || '-')}<div class="muted">ED: ${esc(s.tglEd || '-')}</div></td>
-                  <td>${s.qty} / ${s.stokMin}</td>
-                  <td><span class="chip dot-${s.statusColor.toLowerCase()}">${esc(s.statusLabel)}</span></td>
-                  <td><button type="button" class="btn btn-sm" data-mut="${esc(s.id)}">Mutasi</button></td>
-                </tr>`).join('') : `<tr><td colspan="7" class="muted">Belum ada stok unit. Klik <strong>+ Tambah Stok Unit</strong>.</td></tr>`}</tbody>
-            </table>
-          </div>`;
-          body.querySelectorAll('[data-mut]').forEach(b => {
-            b.onclick = () => openMutasiModal(state.stok.find(x => x.id === b.dataset.mut));
-          });
-        } else {
-          body.innerHTML = `<div class="panel table-wrap">
-            <table>
-              <thead><tr><th>Tanggal</th><th>Unit</th><th>Tipe</th><th>Arah</th><th>Obat / BMHP</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead>
-              <tbody>${state.mutasi.length ? state.mutasi.map(m => `
-                <tr><td>${esc(m.tanggal)}</td><td>${esc(m.unitId)}</td><td>${esc(m.tipe)}</td><td><span class="chip ${m.arah === 'ED' ? 'chip-danger' : (m.arah === 'PAKAI' ? 'chip-warn' : 'chip-ok')}">${esc(m.arah)}</span></td><td>${esc(m.namaObat)}</td><td>${m.qty}</td><td>${esc(m.tindakLanjut || '-')}</td></tr>`).join('')
-                : `<tr><td colspan="7" class="muted">Belum ada transaksi mutasi bulan ini.</td></tr>`}</tbody>
-            </table>
-          </div>`;
-        }
+      function statusChipCls(color) {
+        const c = String(color || '').toUpperCase();
+        if (c === 'MERAH') return 'chip-danger';
+        if (c === 'KUNING') return 'chip-warn';
+        return 'chip-ok';
       }
 
-      function openStokModal() {
-        PantasUI.showModal('Tambah / Update Stok Unit',
-          `<div class="grid-2">
-            <div class="field"><label>Unit</label><select id="usUnit">${state.units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}</select></div>
-            <div class="field"><label>Tipe</label><select id="usTipe"><option value="REGULER">Reguler</option><option value="EMERGENCY">Emergency</option></select></div>
+      function draw() {
+        if (st.tab === 'beranda') return drawBeranda();
+        if (st.tab === 'input') return drawInput();
+        if (st.tab === 'cek') return drawCek();
+        return drawUnduh();
+      }
+
+      function drawBeranda() {
+        const emgCount = st.stok.filter(s => s.tipe === 'EMERGENCY').length;
+        const alertCount = st.stok.filter(s => String(s.statusColor || '').toUpperCase() === 'MERAH' || String(s.statusColor || '').toUpperCase() === 'KUNING').length;
+        const unitGroups = st.units.map(u => {
+          const rows = st.stok.filter(x => x.unitId === u);
+          const warn = rows.filter(x => ['MERAH','KUNING'].includes(String(x.statusColor || '').toUpperCase())).length;
+          return { u, total: rows.length, emg: rows.filter(x => x.tipe === 'EMERGENCY').length, warn };
+        });
+
+        body.innerHTML = `
+          <div class="app-hero">
+            <div>
+              <div style="font-size:0.78rem; opacity:0.88;">Status Hari Ini &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
+              <div style="font-size:1.18rem; font-weight:800; margin-top:2px;">${alertCount ? `${alertCount} item perlu cek stok / ED` : 'Stok farmasi unit terpantau aman'}</div>
+              <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">Periode mutasi: ${esc(PantasUI.formatBulanId(st.bulan))}</div>
+            </div>
           </div>
-          <div class="field"><label>Nama Obat / BMHP</label><input id="usNama"></div>
-          <div class="grid-2">
-            <div class="field"><label>Batch</label><input id="usBatch"></div>
-            <div class="field"><label>Tgl ED</label><input type="date" id="usEd"></div>
-            <div class="field"><label>Qty Saat Ini</label><input type="number" id="usQty" value="1"></div>
-            <div class="field"><label>Stok Minimum</label><input type="number" id="usMin" value="1"></div>
-          </div>`,
-          async () => {
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Item Stok</div><div class="kpi-value">${st.stok.length}</div></div>
+            <div class="kpi-card ${emgCount ? 'warn' : ''}"><div class="kpi-label">Emergency Kit</div><div class="kpi-value">${emgCount}</div></div>
+            <div class="kpi-card ${alertCount ? 'warn' : 'ok'}"><div class="kpi-label">ED / Stok Kurang</div><div class="kpi-value">${alertCount}</div></div>
+            <div class="kpi-card"><div class="kpi-label">Mutasi Bulan Ini</div><div class="kpi-value">${st.mutasi.length}</div></div>
+          </div>
+          <div style="font-weight:700; font-size:0.94rem; margin:6px 0 10px; color:#0f172a;">Ringkasan per Unit</div>
+          <div class="app-item-grid">
+            ${unitGroups.length ? unitGroups.map(g => `
+              <button type="button" class="app-item-card ${g.warn ? 'is-due' : 'is-complete'}" data-pick-unit="${esc(g.u)}">
+                <div class="app-item-title">${esc(g.u)}</div>
+                <div class="app-item-meta">${g.total} item &middot; ${g.emg} emg</div>
+                <div class="app-item-badges">
+                  <span class="chip ${g.warn ? 'chip-danger' : 'chip-ok'}">${g.warn ? `Perlu Cek: ${g.warn}` : 'Aman'}</span>
+                </div>
+              </button>`).join('') : '<div class="panel muted">Belum ada data unit.</div>'}
+          </div>`;
+
+        body.querySelectorAll('[data-pick-unit]').forEach(btn => {
+          btn.onclick = () => {
+            st.unitFilter = btn.dataset.pickUnit;
+            st.tab = 'cek';
+            shell.renderNav('cek');
+            load();
+          };
+        });
+      }
+
+      function drawInput() {
+        const unitOpts = st.units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+        body.innerHTML = `
+          <div class="app-subpills">
+            <button type="button" class="${st.inputSub === 'stok' ? 'active' : ''}" data-isub="stok">Stok Unit</button>
+            <button type="button" class="${st.inputSub === 'mutasi' ? 'active' : ''}" data-isub="mutasi">Catat Mutasi</button>
+          </div>
+          ${st.inputSub === 'stok' ? `
+            <div class="panel">
+              <h3 style="margin:0 0 12px; font-size:1rem;">Tambah / Update Stok Unit</h3>
+              <form id="uFormStok">
+                <div class="grid-2">
+                  <div class="field"><label>Unit Layanan</label><select id="usUnit">${unitOpts || '<option value="UGD">UGD</option>'}</select></div>
+                  <div class="field"><label>Tipe Stok</label><select id="usTipe"><option value="REGULER">Reguler</option><option value="EMERGENCY">Emergency Kit</option></select></div>
+                </div>
+                <div class="field"><label>Nama Obat / BMHP *</label><input id="usNama" required placeholder="Ketik nama obat atau BMHP"></div>
+                <div class="grid-2">
+                  <div class="field"><label>No. Batch</label><input id="usBatch" placeholder="Opsional"></div>
+                  <div class="field"><label>Tgl ED</label><input type="date" id="usEd"></div>
+                  <div class="field"><label>Qty Saat Ini</label><input type="number" id="usQty" value="1" min="0"></div>
+                  <div class="field"><label>Stok Minimum</label><input type="number" id="usMin" value="1" min="0"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnUsSave">Simpan Stok Unit</button>
+              </form>
+            </div>` : `
+            <div class="panel">
+              <h3 style="margin:0 0 12px; font-size:1rem;">Catat Mutasi / Refill Unit</h3>
+              <form id="uFormMut">
+                <div class="grid-2">
+                  <div class="field"><label>Unit Layanan</label><select id="umUnit">${unitOpts || '<option value="UGD">UGD</option>'}</select></div>
+                  <div class="field"><label>Tipe Stok</label><select id="umTipe"><option value="REGULER">Reguler</option><option value="EMERGENCY">Emergency Kit</option></select></div>
+                </div>
+                <div class="field"><label>Nama Obat / BMHP *</label><input id="umNama" required placeholder="Sesuaikan dengan nama stok"></div>
+                <div class="grid-2">
+                  <div class="field"><label>Jenis Transaksi</label><select id="umArah"><option value="PAKAI">Pemakaian Pasien (-)</option><option value="ED">Kedaluwarsa / Ditarik (-)</option><option value="PENGGANTIAN">Penggantian / Refill (+)</option><option value="MASUK">Distribusi Gudang (+)</option></select></div>
+                  <div class="field"><label>Jumlah</label><input type="number" id="umQty" value="1" min="1" required></div>
+                </div>
+                <div class="field"><label>Tindak Lanjut / Catatan</label><input id="umTl" placeholder="Mis. diganti dari gudang tanggal ..."></div>
+                <button type="submit" class="btn btn-primary btn-block" id="btnUmSave">Simpan Mutasi</button>
+              </form>
+            </div>`}`;
+
+        body.querySelectorAll('[data-isub]').forEach(b => {
+          b.onclick = () => { st.inputSub = b.dataset.isub; drawInput(); };
+        });
+
+        const fs = document.getElementById('uFormStok');
+        if (fs) fs.onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnUsSave'), 'Menyimpan...', async () => {
             await PantasAPI.enqueueWrite('unit.stokUpsert', {
               unitId: document.getElementById('usUnit').value,
               tipe: document.getElementById('usTipe').value,
@@ -128,83 +195,188 @@
               stokMin: document.getElementById('usMin').value
             });
             PantasUI.toast('Stok unit disimpan.', 'ok');
+            document.getElementById('usNama').value = '';
             await load();
-          }, 'Simpan Stok');
-      }
+          });
+        };
 
-      function openMutasiModal(stokRow) {
-        PantasUI.showModal(`Mutasi — ${stokRow.namaObat}`,
-          `<div class="field"><label>Jenis Transaksi</label><select id="umArah"><option value="PAKAI">Pemakaian Pasien (-)</option><option value="ED">Kedaluwarsa / Ditarik (-)</option><option value="PENGGANTIAN">Penggantian / Refill (+)</option><option value="MASUK">Distribusi Gudang (+)</option></select></div>
-           <div class="field"><label>Jumlah</label><input type="number" id="umQty" value="1" min="1"></div>
-           <div class="field"><label>Tindak Lanjut / Catatan</label><input id="umTl" placeholder="Mis. diganti dari gudang tanggal ..."></div>`,
-          async () => {
+        const fm = document.getElementById('uFormMut');
+        if (fm) fm.onsubmit = (e) => {
+          e.preventDefault();
+          PantasUI.withLoader(document.getElementById('btnUmSave'), 'Menyimpan...', async () => {
             await PantasAPI.enqueueWrite('unit.mutasiSave', {
-              unitId: stokRow.unitId, tipe: stokRow.tipe, namaObat: stokRow.namaObat,
+              unitId: document.getElementById('umUnit').value,
+              tipe: document.getElementById('umTipe').value,
+              namaObat: document.getElementById('umNama').value.trim(),
               arah: document.getElementById('umArah').value,
               qty: document.getElementById('umQty').value,
               tindakLanjut: document.getElementById('umTl').value.trim()
+            });
+            PantasUI.toast('Mutasi tercatat & saldo unit diperbarui.', 'ok');
+            document.getElementById('umNama').value = '';
+            document.getElementById('umTl').value = '';
+            await load();
+          });
+        };
+      }
+
+      function drawCek() {
+        const unitOpts = `<option value="">Semua Unit</option>` + st.units.map(u => `<option value="${esc(u)}" ${u === st.unitFilter ? 'selected' : ''}>${esc(u)}</option>`).join('');
+        body.innerHTML = `
+          <div class="app-subpills">
+            <button type="button" class="${st.cekSub === 'stok' ? 'active' : ''}" data-csub="stok">Stok Unit (${st.stok.length})</button>
+            <button type="button" class="${st.cekSub === 'mutasi' ? 'active' : ''}" data-csub="mutasi">Mutasi (${st.mutasi.length})</button>
+          </div>
+          <div class="panel">
+            <div class="grid-3" style="align-items:end;">
+              <div class="field" style="margin:0;"><label>Unit Layanan</label><select id="uFilter">${unitOpts}</select></div>
+              <div class="field" style="margin:0;"><label>Tipe Stok</label><select id="uTipe"><option value="">Reguler &amp; Emergency</option><option value="REGULER" ${st.tipeFilter==='REGULER'?'selected':''}>Reguler</option><option value="EMERGENCY" ${st.tipeFilter==='EMERGENCY'?'selected':''}>Kotak Emergency</option></select></div>
+              <div class="field" style="margin:0;"><label>Bulan Mutasi</label><input type="month" id="uBulan" value="${esc(st.bulan)}"></div>
+            </div>
+          </div>
+          ${st.cekSub === 'stok' ? `
+            <div class="p-card-list">
+              ${st.stok.length ? st.stok.map(s => `
+                <div class="panel" style="margin-bottom:8px;">
+                  <div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">
+                    <div style="min-width:0;">
+                      <div style="font-weight:800; color:#0f172a;">${esc(s.namaObat)}</div>
+                      <div class="small muted">${esc(s.unitId)} &middot; Batch: ${esc(s.batch || '-')} &middot; ED: ${esc(s.tglEd || '-')}</div>
+                    </div>
+                    <span class="chip ${statusChipCls(s.statusColor)}">${esc(s.statusLabel)}</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                    <span class="small">Stok: <strong>${s.qty}</strong> / min ${s.stokMin} <span class="chip ${s.tipe === 'EMERGENCY' ? 'chip-danger' : 'chip-info'}" style="margin-left:4px;">${esc(s.tipe)}</span></span>
+                    ${canWrite ? `<button type="button" class="btn btn-sm" data-mut="${esc(s.id)}">Mutasi</button>` : ''}
+                  </div>
+                </div>`).join('') : '<div class="panel muted">Belum ada stok unit.</div>'}
+            </div>
+            <div class="panel table-wrap desktop-only-tbl">
+              <table>
+                <thead><tr><th>Unit</th><th>Tipe</th><th>Obat / BMHP</th><th>Batch / ED</th><th>Qty / Min</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody>${st.stok.length ? st.stok.map(s => `
+                  <tr>
+                    <td>${esc(s.unitId)}</td>
+                    <td><span class="chip ${s.tipe === 'EMERGENCY' ? 'chip-danger' : 'chip-info'}">${esc(s.tipe)}</span></td>
+                    <td><strong>${esc(s.namaObat)}</strong></td>
+                    <td class="small">${esc(s.batch || '-')}<div class="muted">ED: ${esc(s.tglEd || '-')}</div></td>
+                    <td>${s.qty} / ${s.stokMin}</td>
+                    <td><span class="chip ${statusChipCls(s.statusColor)}">${esc(s.statusLabel)}</span></td>
+                    <td>${canWrite ? `<button type="button" class="btn btn-sm" data-mut="${esc(s.id)}">Mutasi</button>` : '-'}</td>
+                  </tr>`).join('') : '<tr><td colspan="7" class="muted">Belum ada stok unit.</td></tr>'}</tbody>
+              </table>
+            </div>` : `
+            <div class="p-card-list">
+              ${st.mutasi.length ? st.mutasi.map(m => `
+                <div class="panel" style="margin-bottom:8px;">
+                  <div style="display:flex; justify-content:space-between; gap:8px;">
+                    <strong>${esc(m.namaObat)}</strong>
+                    <span class="chip ${m.arah === 'ED' ? 'chip-danger' : (m.arah === 'PAKAI' ? 'chip-warn' : 'chip-ok')}">${esc(m.arah)} (${m.qty})</span>
+                  </div>
+                  <div class="small muted" style="margin-top:3px;">${esc(PantasUI.formatTglPendek(m.tanggal))} &middot; ${esc(m.unitId)} &middot; ${esc(m.tipe)}</div>
+                  ${m.tindakLanjut ? `<div class="small" style="margin-top:4px;">${esc(m.tindakLanjut)}</div>` : ''}
+                </div>`).join('') : '<div class="panel muted">Belum ada mutasi bulan ini.</div>'}
+            </div>
+            <div class="panel table-wrap desktop-only-tbl">
+              <table>
+                <thead><tr><th>Tanggal</th><th>Unit</th><th>Tipe</th><th>Arah</th><th>Obat / BMHP</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead>
+                <tbody>${st.mutasi.length ? st.mutasi.map(m => `
+                  <tr><td>${esc(m.tanggal)}</td><td>${esc(m.unitId)}</td><td>${esc(m.tipe)}</td><td><span class="chip ${m.arah === 'ED' ? 'chip-danger' : (m.arah === 'PAKAI' ? 'chip-warn' : 'chip-ok')}">${esc(m.arah)}</span></td><td>${esc(m.namaObat)}</td><td>${m.qty}</td><td>${esc(m.tindakLanjut || '-')}</td></tr>`).join('')
+                  : '<tr><td colspan="7" class="muted">Belum ada transaksi mutasi bulan ini.</td></tr>'}</tbody>
+              </table>
+            </div>`}`;
+
+        body.querySelectorAll('[data-csub]').forEach(b => { b.onclick = () => { st.cekSub = b.dataset.csub; drawCek(); }; });
+        document.getElementById('uFilter').onchange = (e) => { st.unitFilter = e.target.value; load(); };
+        document.getElementById('uTipe').onchange = (e) => { st.tipeFilter = e.target.value; load(); };
+        document.getElementById('uBulan').onchange = (e) => { st.bulan = e.target.value || PantasUI.thisMonth(); load(); };
+        body.querySelectorAll('[data-mut]').forEach(b => {
+          b.onclick = () => openMutasiModal(st.stok.find(x => x.id === b.dataset.mut));
+        });
+      }
+
+      function openMutasiModal(stokRow) {
+        if (!stokRow) return;
+        PantasUI.showModal(`Mutasi — ${stokRow.namaObat}`,
+          `<div class="field"><label>Jenis Transaksi</label><select id="umArahM"><option value="PAKAI">Pemakaian Pasien (-)</option><option value="ED">Kedaluwarsa / Ditarik (-)</option><option value="PENGGANTIAN">Penggantian / Refill (+)</option><option value="MASUK">Distribusi Gudang (+)</option></select></div>
+           <div class="field"><label>Jumlah</label><input type="number" id="umQtyM" value="1" min="1"></div>
+           <div class="field"><label>Tindak Lanjut / Catatan</label><input id="umTlM" placeholder="Mis. diganti dari gudang tanggal ..."></div>`,
+          async () => {
+            await PantasAPI.enqueueWrite('unit.mutasiSave', {
+              unitId: stokRow.unitId, tipe: stokRow.tipe, namaObat: stokRow.namaObat,
+              arah: document.getElementById('umArahM').value,
+              qty: document.getElementById('umQtyM').value,
+              tindakLanjut: document.getElementById('umTlM').value.trim()
             });
             PantasUI.toast('Mutasi tercatat & saldo unit diperbarui.', 'ok');
             await load();
           }, 'Simpan Mutasi');
       }
 
-      document.getElementById('btnAddStok').onclick = openStokModal;
-      document.getElementById('uFilter').onchange = load;
-      document.getElementById('uTipe').onchange = load;
-      document.getElementById('uBulan').onchange = load;
-
-      document.getElementById('btnPrintEmg').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintEmg'), 'Menyiapkan...', async () => {
-        const kop = await PantasUI.ensureKop();
-        const emgMut = state.mutasi.filter(m => m.tipe === 'EMERGENCY');
-        const pakaiRows = emgMut.filter(m => m.arah === 'PAKAI');
-        const edRows = emgMut.filter(m => m.arah === 'ED');
-        const mutu = (kop.officials && kop.officials.TIM_MUTU) || { nama: 'dr. Primadita Widha W', nip: '198911132019022001' };
-        const ttk = (kop.officials && kop.officials.TTK) || { nama: 'Annisa Fauzia, A.Md.Farm', nip: '199510092019022001' };
-        PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">
-          ${PantasUI.buildKopHeaderHtml(kop)}
-          <div class="f4-title">LAPORAN MONITORING EMERGENCY KIT BULANAN — ${esc(document.getElementById('uBulan').value)}</div>
-          <strong>1. Pemakaian &amp; Tindak Lanjut</strong>
-          <table><thead><tr><th>No</th><th>Tanggal</th><th>Unit</th><th>Item</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead>
-          <tbody>${pakaiRows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.tanggal)}</td><td>${esc(r.unitId)}</td><td>${esc(r.namaObat)}</td><td>${r.qty}</td><td>${esc(r.tindakLanjut || '-')}</td></tr>`).join('') || '<tr><td colspan="6">Nihil</td></tr>'}</tbody></table>
-          <div style="margin-top:12px;"><strong>2. Obat/BMHP Kedaluwarsa &amp; Tindak Lanjut</strong></div>
-          <table><thead><tr><th>No</th><th>Tanggal</th><th>Unit</th><th>Item</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead>
-          <tbody>${edRows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.tanggal)}</td><td>${esc(r.unitId)}</td><td>${esc(r.namaObat)}</td><td>${r.qty}</td><td>${esc(r.tindakLanjut || '-')}</td></tr>`).join('') || '<tr><td colspan="6">Nihil</td></tr>'}</tbody></table>
-          <p style="margin-top:12px;"><strong>Kesimpulan:</strong> Pemakaian emergency kit sebanyak ${pakaiRows.length} transaksi dan penarikan obat/BMHP ED sebanyak ${edRows.length} transaksi telah ditindaklanjuti sesuai prosedur.</p>
-          <div style="display:flex; justify-content:space-between; margin-top:26px; text-align:center;">
-            <div>Tim Mutu Puskesmas,<br><br><br><strong>${esc(mutu.nama)}</strong><br>NIP. ${esc(mutu.nip)}</div>
-            <div>Sanden, ${esc(PantasUI.todayStr())}<br>Pengelola Obat Puskesmas,<br><br><br><strong>${esc(ttk.nama)}</strong><br>NIP. ${esc(ttk.nip)}</div>
+      function drawUnduh() {
+        body.innerHTML = `
+          <div class="panel">
+            <div class="field" style="margin:0;"><label>Bulan Laporan</label><input type="month" id="uLapBulan" value="${esc(st.bulan)}"></div>
           </div>
-        </div>`, 'F4 portrait');
-      });
+          <div class="rep-action-card">
+            <div style="font-weight:800; color:#0f172a;">Laporan Monitoring Emergency Kit</div>
+            <div class="small muted">Format resmi F4 Portrait lengkap tanda tangan Tim Mutu &amp; Pengelola Obat.</div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn btn-primary" id="btnPrintEmg">Cetak PDF F4</button>
+            </div>
+          </div>
+          <div class="rep-action-card">
+            <div style="font-weight:800; color:#0f172a;">Ekspor Data Stok Farmasi Unit</div>
+            <div class="small muted">File CSV kompatibel Microsoft Excel sesuai filter unit &amp; tipe aktif.</div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn" id="btnUnitCsv">Unduh CSV Stok Unit</button>
+            </div>
+          </div>`;
 
-      load().catch(err => { document.getElementById('unitBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
-    })();
-  </script>
-
-  <script>
-    (() => {
-      const btn = document.getElementById('btnUnitCsv');
-      if (!btn) return;
-      btn.onclick = () => PantasUI.withLoader(btn, 'Mengunduh...', async () => {
-        const uf = document.getElementById('uFilter').value;
-        const tf = document.getElementById('uTipe').value;
-        const bln = document.getElementById('uBulan').value || PantasUI.thisMonth();
-        const res = await PantasAPI.request('unit.overview', { unitId: uf, tipe: tf, bulan: bln });
-        const rows = (res.data && res.data.stok) || [];
-        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const lines = [['No','Unit','Tipe','Nama Obat','Stok','Stok Min','No Batch','Tgl ED','Status'].map(q).join(',')];
-        rows.forEach((r, i) => {
-          lines.push([i+1, r.unitId || '', r.tipe || '', r.namaObat || '', r.qty || 0, r.stokMin || 0, r.batch || '', r.tglEd || '', r.statusLabel || ''].map(q).join(','));
+        document.getElementById('uLapBulan').onchange = (e) => { st.bulan = e.target.value || PantasUI.thisMonth(); load(); };
+        document.getElementById('btnPrintEmg').onclick = () => PantasUI.withLoader(document.getElementById('btnPrintEmg'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          const emgMut = st.mutasi.filter(m => m.tipe === 'EMERGENCY');
+          const pakaiRows = emgMut.filter(m => m.arah === 'PAKAI');
+          const edRows = emgMut.filter(m => m.arah === 'ED');
+          const mutu = (kop.officials && kop.officials.TIM_MUTU) || { nama: 'dr. Primadita Widha W', nip: '198911132019022001' };
+          const ttk = (kop.officials && kop.officials.TTK) || { nama: 'Annisa Fauzia, A.Md.Farm', nip: '199510092019022001' };
+          PantasUI.printHtml(`<div class="f4-doc" style="padding:12mm;">
+            ${PantasUI.buildKopHeaderHtml(kop)}
+            <div class="f4-title">LAPORAN MONITORING EMERGENCY KIT BULANAN — ${esc(PantasUI.formatBulanId(st.bulan).toUpperCase())}</div>
+            <strong>1. Pemakaian &amp; Tindak Lanjut</strong>
+            <table class="rep-table"><thead><tr><th>No</th><th>Tanggal</th><th>Unit</th><th>Item</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead>
+            <tbody>${pakaiRows.map((r, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(PantasUI.formatTglPendek(r.tanggal))}</td><td>${esc(r.unitId)}</td><td>${esc(r.namaObat)}</td><td style="text-align:center;">${r.qty}</td><td>${esc(r.tindakLanjut || '-')}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;">Nihil</td></tr>'}</tbody></table>
+            <div style="margin-top:12px;"><strong>2. Obat/BMHP Kedaluwarsa &amp; Tindak Lanjut</strong></div>
+            <table class="rep-table"><thead><tr><th>No</th><th>Tanggal</th><th>Unit</th><th>Item</th><th>Qty</th><th>Tindak Lanjut</th></tr></thead>
+            <tbody>${edRows.map((r, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(PantasUI.formatTglPendek(r.tanggal))}</td><td>${esc(r.unitId)}</td><td>${esc(r.namaObat)}</td><td style="text-align:center;">${r.qty}</td><td>${esc(r.tindakLanjut || '-')}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;">Nihil</td></tr>'}</tbody></table>
+            <p style="margin-top:12px;"><strong>Kesimpulan:</strong> Pemakaian emergency kit sebanyak ${pakaiRows.length} transaksi dan penarikan obat/BMHP ED sebanyak ${edRows.length} transaksi telah ditindaklanjuti sesuai prosedur.</p>
+            <div style="display:flex; justify-content:space-between; margin-top:26px; text-align:center;">
+              <div>Tim Mutu Puskesmas,<br><br><br><strong>${esc(mutu.nama)}</strong><br>NIP. ${esc(mutu.nip)}</div>
+              <div>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}<br>Pengelola Obat Puskesmas,<br><br><br><strong>${esc(ttk.nama)}</strong><br>NIP. ${esc(ttk.nip)}</div>
+            </div>
+          </div>`, 'F4 portrait');
         });
-        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `Stok_Farmasi_Unit_${PantasUI.todayStr()}.csv`;
-        document.body.appendChild(a); a.click();
-        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
-        PantasUI.toast('CSV stok farmasi unit berhasil diunduh.', 'ok');
-      });
+
+        document.getElementById('btnUnitCsv').onclick = () => PantasUI.withLoader(document.getElementById('btnUnitCsv'), 'Mengunduh...', async () => {
+          const res = await PantasAPI.request('unit.overview', { unitId: st.unitFilter, tipe: st.tipeFilter, bulan: st.bulan });
+          const rows = (res.data && res.data.stok) || [];
+          const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+          const lines = [['No','Unit','Tipe','Nama Obat','Stok','Stok Min','No Batch','Tgl ED','Status'].map(q).join(',')];
+          rows.forEach((r, i) => {
+            lines.push([i+1, r.unitId || '', r.tipe || '', r.namaObat || '', r.qty || 0, r.stokMin || 0, r.batch || '', r.tglEd || '', r.statusLabel || ''].map(q).join(','));
+          });
+          const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `Stok_Farmasi_Unit_${PantasUI.todayStr()}.csv`;
+          document.body.appendChild(a); a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+          PantasUI.toast('CSV stok farmasi unit berhasil diunduh.', 'ok');
+        });
+      }
+
+      load().catch(err => PantasUI.toast(err.message || 'Gagal memuat farmasi unit.', 'err')).finally(() => setTimeout(shell.hideSplash, 140));
     })();
   </script>
 </body>
