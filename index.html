@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.25.0 | index.html — Gerbang SSO & Portal Modern (Beranda · Menu · Pengaturan) -->
+<!-- PANTAS v4.30.0 | index.html — Portal Utama Modern (Pencarian Cepat · Sidebar Akses Cepat · Bottom Nav 3 Menu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v4.25.0 — Portal Farmasi Puskesmas Sanden</title>
-  <link rel="manifest" href="./manifest.json?v=4.25.0">
+  <title>PANTAS v4.30.0 — Portal Farmasi Puskesmas Sanden</title>
+  <link rel="manifest" href="./manifest.json?v=4.30.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.25.0">
+  <link rel="stylesheet" href="./styles.css?v=4.30.0">
 </head>
 <body class="has-bottom-nav">
   <!-- LOGIN SSO SATU PINTU -->
@@ -21,7 +21,7 @@
           <rect x="4" y="4" width="16" height="16" rx="5"/>
         </svg>
       </div>
-      <h1>PANTAS <span class="ver-badge">v4.25.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v4.30.0</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <div id="pwaBannerAuth"></div>
       <form id="loginForm">
@@ -38,27 +38,75 @@
       <div class="auth-footer">
         <span class="muted small" id="authStatusNotice"></span>
         <div style="display:flex; gap:6px;">
-          <a href="./cek.html" class="btn btn-ghost btn-sm" style="text-decoration:none;">Cek Obat →</a>
-          <a href="./tv.html" class="btn btn-ghost btn-sm" style="text-decoration:none;">TV Antrian →</a>
+          <a href="./cek.html" class="btn btn-ghost btn-sm" style="text-decoration:none;">Cek Obat &rarr;</a>
+          <a href="./tv.html" class="btn btn-ghost btn-sm" style="text-decoration:none;">TV Antrian &rarr;</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- DASHBOARD UTAMA -->
-  <div id="viewDash" class="hidden">
-    <header class="idx-topbar">
-      <div class="idx-brand">
+  <!-- DASHBOARD UTAMA (Desktop: Sidebar Kiri + Akses Cepat · Mobile: Bottom Nav 3 Menu) -->
+  <div id="viewDash" class="hidden app-shell">
+    <aside class="app-sidebar no-print" aria-label="Navigasi desktop PANTAS">
+      <div class="idx-side-brand">
         <div class="idx-brand-mark">P</div>
-        <div style="min-width:0; display:flex; align-items:center; gap:7px;">
-          <span style="font-weight:800; font-size:0.98rem; color:#0f172a; white-space:nowrap;">PANTAS Farmasi</span>
-          <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.25.0</span>
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:0.94rem; color:#0f172a; line-height:1.15;">PANTAS Farmasi</div>
+          <span class="ver-badge" id="sideVer" style="margin-left:0; margin-top:2px; display:inline-block;">v4.30.0</span>
         </div>
       </div>
-      <span class="chip chip-info" id="hdrRoleChip" style="font-size:0.72rem;">-</span>
-    </header>
-    <div class="container" style="padding-bottom:0; padding-top:8px;"><div id="pwaBannerDash"></div></div>
-    <main class="container" id="dashContent" style="padding-top:10px; padding-bottom:24px;"></main>
+
+      <nav class="app-nav-list" style="display:flex; flex-direction:column; gap:4px;">
+        <button type="button" class="app-nav-btn active" data-idx-tab="beranda">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
+          <span>Beranda</span>
+        </button>
+        <button type="button" class="app-nav-btn" data-idx-tab="menu">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Semua Menu</span>
+        </button>
+        <button type="button" class="app-nav-btn" data-idx-tab="pengaturan">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+
+      <div id="sideQuickSection" class="idx-side-quick">
+        <div class="idx-side-label">Akses Cepat</div>
+        <div id="sideQuickLinks" class="idx-side-links"></div>
+      </div>
+
+      <div class="idx-side-links" style="margin-top:auto; padding-top:12px; border-top:1px solid #eef2f6;">
+        <div class="idx-side-label" style="margin-top:0;">Layanan Publik</div>
+        <a href="./cek.html" class="idx-side-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Cek Obat Publik</span>
+        </a>
+        <a href="./tv.html" class="idx-side-link" id="sideTvLink">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>TV Antrian</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="idx-mobile-brand">
+          <div class="idx-brand-mark">P</div>
+          <div style="min-width:0; display:flex; align-items:center; gap:7px;">
+            <span style="font-weight:800; font-size:0.98rem; color:#0f172a; white-space:nowrap;">PANTAS Farmasi</span>
+            <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.30.0</span>
+          </div>
+        </div>
+        <div class="idx-desktop-title" style="min-width:0;">
+          <div id="idxTopTitle" style="font-weight:800; font-size:1.05rem; color:#0f172a; line-height:1.2;">Beranda</div>
+          <div id="idxTopSub" class="small muted" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">-</div>
+        </div>
+        <span class="chip chip-info" id="hdrRoleChip" style="font-size:0.72rem;">-</span>
+      </header>
+      <div class="container" style="padding-bottom:0; padding-top:8px;"><div id="pwaBannerDash"></div></div>
+      <main class="container" id="dashContent" style="padding-top:10px; padding-bottom:24px;"></main>
+    </div>
 
     <!-- STICKY MOBILE BOTTOM NAVIGATION: Beranda · Menu · Pengaturan -->
     <nav class="mb-bottom-nav mb-bottom-nav-3 no-print" id="mbBottomNav" aria-label="Navigasi utama">
@@ -77,9 +125,9 @@
     </nav>
   </div>
 
-  <script src="./config.js?v=4.25.0"></script>
-  <script src="./api.js?v=4.25.0"></script>
-  <script src="./ui.js?v=4.25.0"></script>
+  <script src="./config.js?v=4.30.0"></script>
+  <script src="./api.js?v=4.30.0"></script>
+  <script src="./ui.js?v=4.30.0"></script>
   <script>
     (() => {
       const PAGE_MAP = {
@@ -96,6 +144,24 @@
         vaksin: 'Vaksin & BIAS', suhu: 'Suhu Ruang', supervisi: 'Supervisi',
         notulen: 'Notulen', formularium: 'Formularium', sop: 'SOP Farmasi',
         lms: 'LMS PKL', klaim: 'Klaim BPJS', kop: 'Setting KOP', users: 'Kelola Akun'
+      };
+      const KEYWORDS = {
+        antrian: 'antrian resep etiket klinis pio konseling obat',
+        psychokey: 'psychokey kunci psikotropika narkotika lemari',
+        ranap: 'ranap rawat inap cppt pto meso',
+        medbag: 'medbag tas medis posyandu p3k ed',
+        unit: 'unit pustu mutasi stok',
+        lplpo: 'lplpo opname karantina terima stok ed',
+        vaksin: 'vaksin bias cold chain imunisasi',
+        suhu: 'suhu ruang kulkas kelembaban grafik',
+        supervisi: 'supervisi checklist mutu audit',
+        notulen: 'notulen rapat berita acara',
+        formularium: 'formularium fornas obat daftar',
+        sop: 'sop panduan prosedur dokumen',
+        lms: 'lms pkl mahasiswa magang nilai materi',
+        klaim: 'klaim bpjs prb tagihan',
+        kop: 'kop surat logo kepala puskesmas',
+        users: 'akun user sso peran password koordinator'
       };
       const ICON_MAP = {
         antrian:     { cls: 'ic-teal',    svg: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>' },
@@ -118,11 +184,16 @@
 
       const esc = PantasUI.esc;
       let activeTab = 'beranda';
+      let searchQuery = '';
       let currentSession = null;
       let summary = PantasAPI.getLocalCache('dashboard_summary') || {
         antrianMenunggu: '–', psikoBelumKembali: '–', tasDipinjam: '–',
         suhuAlertHariIni: '–', ranapAktif: '–', totalMasterObat: '–'
       };
+
+      const num = (v) => (v === '–' || v === '' || v == null) ? 0 : Number(v) || 0;
+      const roleOf = () => String((currentSession && currentSession.user.role) || '').toUpperCase();
+      const roleLabelOf = (r) => r === 'KOORDINATOR' ? 'KOOR' : (r === 'PETUGAS' ? 'FARMASI' : r);
 
       function greetText() {
         const h = new Date().getHours();
@@ -136,6 +207,120 @@
         return String(name || 'P').replace(/^(apt\.|dr\.|drg\.)\s*/i, '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'P';
       }
 
+      function getAllModules(session) {
+        const list = Array.isArray(session.modules) ? [...session.modules] : [];
+        if (String(session.user.role || '').toUpperCase() === 'ADMIN' && !list.some(m => m.id === 'users')) {
+          list.push({ id: 'users', group: 'Administrasi', title: 'Kelola Akun', desc: 'Manajemen user SSO & peran' });
+        }
+        return list;
+      }
+
+      function getQuickIds(role) {
+        if (role === 'PKL') return ['lms', 'sop', 'formularium'];
+        if (role === 'KOORDINATOR') return ['suhu', 'sop'];
+        if (role === 'VIEWER') return ['suhu', 'medbag', 'notulen', 'sop', 'lplpo', 'formularium'];
+        return ['antrian', 'suhu', 'psychokey', 'medbag', 'ranap', 'lplpo'];
+      }
+
+      function renderTile(id, titleOverride) {
+        const ic = ICON_MAP[id] || ICON_MAP.notulen;
+        const lbl = SHORT_LABEL[id] || titleOverride || id;
+        return `<a class="mb-item" href="${PAGE_MAP[id] || '#'}" title="${esc(titleOverride || lbl)}">
+          <div class="mb-icon-box ${ic.cls}"><svg class="ic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">${ic.svg}</svg></div>
+          <span class="mb-label">${esc(lbl)}</span>
+        </a>`;
+      }
+
+      function renderSearchBox(placeholder) {
+        return `<div class="idx-search-wrap">
+          <svg class="idx-search-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="idxSearchInput" class="idx-search-input" value="${esc(searchQuery)}" placeholder="${esc(placeholder || 'Cari modul atau layanan... (mis. suhu, lplpo, vaksin)')}" autocomplete="off">
+          ${searchQuery ? '<button type="button" id="idxSearchClear" class="idx-search-clear" aria-label="Hapus pencarian">&times;</button>' : ''}
+        </div>`;
+      }
+
+      function filterModules(modules, q) {
+        const k = String(q || '').trim().toLowerCase();
+        if (!k) return modules;
+        return modules.filter(m => {
+          const hay = `${m.id} ${m.title || ''} ${SHORT_LABEL[m.id] || ''} ${m.group || ''} ${KEYWORDS[m.id] || ''}`.toLowerCase();
+          return hay.includes(k);
+        });
+      }
+
+      function renderGroupedModules(modules) {
+        if (!modules.length) {
+          return `<div class="panel muted" style="text-align:center; padding:24px;">Tidak ada layanan yang cocok dengan "<strong>${esc(searchQuery)}</strong>".</div>`;
+        }
+        const grouped = {};
+        modules.forEach(m => {
+          const g = m.group || 'Layanan';
+          if (!grouped[g]) grouped[g] = [];
+          grouped[g].push(m);
+        });
+        return Object.keys(grouped).map(gName => `
+          <section class="mb-group-card">
+            <div class="mb-group-head"><h2 class="mb-group-title">${esc(gName)}</h2></div>
+            <div class="mb-icon-grid">${grouped[gName].map(m => renderTile(m.id, m.title)).join('')}</div>
+          </section>`).join('');
+      }
+
+      function bindSearch(modules) {
+        const inp = document.getElementById('idxSearchInput');
+        const clr = document.getElementById('idxSearchClear');
+        const resEl = document.getElementById('idxSearchResults');
+        const defaultEl = document.getElementById('idxDefaultContent');
+        if (!inp) return;
+
+        const apply = () => {
+          searchQuery = inp.value;
+          const q = searchQuery.trim();
+          if (clr) clr.style.display = q ? '' : 'none';
+          if (activeTab === 'beranda' && resEl && defaultEl) {
+            if (q) {
+              const hits = filterModules(modules, q);
+              resEl.innerHTML = `<section class="mb-group-card"><div class="mb-group-head"><h2 class="mb-group-title">Hasil Pencarian (${hits.length})</h2></div>${hits.length ? `<div class="mb-icon-grid idx-quick-grid-6">${hits.map(m => renderTile(m.id, m.title)).join('')}</div>` : `<div class="muted small" style="padding:8px 4px;">Tidak ditemukan modul untuk "<strong>${esc(q)}</strong>".</div>`}</section>`;
+              resEl.classList.remove('hidden');
+              defaultEl.classList.add('hidden');
+            } else {
+              resEl.classList.add('hidden');
+              defaultEl.classList.remove('hidden');
+            }
+          } else if (activeTab === 'menu' && resEl) {
+            resEl.innerHTML = renderGroupedModules(filterModules(modules, q));
+          }
+        };
+
+        inp.addEventListener('input', apply);
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') { inp.value = ''; apply(); inp.blur(); }
+          if (e.key === 'Enter') {
+            const hits = filterModules(modules, inp.value);
+            if (hits.length && PAGE_MAP[hits[0].id]) {
+              location.href = PAGE_MAP[hits[0].id];
+            }
+          }
+        });
+        if (clr) clr.onclick = () => { inp.value = ''; apply(); inp.focus(); };
+      }
+
+      function renderSidebarQuick(role, modules) {
+        const sec = document.getElementById('sideQuickSection');
+        const box = document.getElementById('sideQuickLinks');
+        if (!sec || !box) return;
+        const allowed = new Set(modules.map(m => m.id));
+        const ids = getQuickIds(role).slice(0, 5).filter(id => allowed.has(id) || role === 'ADMIN');
+        if (!ids.length) { sec.style.display = 'none'; return; }
+        sec.style.display = '';
+        box.innerHTML = ids.map(id => {
+          const ic = ICON_MAP[id] || ICON_MAP.notulen;
+          return `<a href="${PAGE_MAP[id] || '#'}" class="idx-side-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic.svg}</svg>
+            <span>${esc(SHORT_LABEL[id] || id)}</span>
+          </a>`;
+        }).join('');
+      }
+
       function showAuth() {
         document.getElementById('viewAuth').classList.remove('hidden');
         document.getElementById('viewDash').classList.add('hidden');
@@ -144,52 +329,40 @@
           : 'Isi GAS_API_URL di config.js';
       }
 
-      function buildGroupedMenuHtml(session) {
-        const grouped = {};
-        (session.modules || []).forEach(m => {
-          if (!grouped[m.group]) grouped[m.group] = [];
-          grouped[m.group].push(m);
-        });
-        if (session.user.role === 'ADMIN') {
-          if (!grouped['Administrasi']) grouped['Administrasi'] = [];
-          if (!grouped['Administrasi'].some(m => m.id === 'users')) {
-            grouped['Administrasi'].push({ id: 'users', group: 'Administrasi', title: 'Kelola Akun', desc: 'Manajemen user SSO & peran' });
-          }
-        }
-        return Object.keys(grouped).map(gName => `
-          <section class="mb-group-card">
-            <div class="mb-group-head"><h2 class="mb-group-title">${esc(gName)}</h2></div>
-            <div class="mb-icon-grid">
-              ${grouped[gName].map(m => {
-                const ic = ICON_MAP[m.id] || ICON_MAP.notulen;
-                return `<a class="mb-item" href="${PAGE_MAP[m.id] || '#'}" title="${esc(m.title)}">
-                  <div class="mb-icon-box ${ic.cls}"><svg class="ic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">${ic.svg}</svg></div>
-                  <span class="mb-label">${esc(SHORT_LABEL[m.id] || m.title)}</span>
-                </a>`;
-              }).join('')}
-            </div>
-          </section>`).join('');
-      }
-
       function renderActiveTab() {
         if (!currentSession) return;
-        const role = String(currentSession.user.role || '').toUpperCase();
-        const roleLabel = role === 'KOORDINATOR' ? 'KOOR' : (role === 'PETUGAS' ? 'FARMASI' : role);
+        const role = roleOf();
+        const roleLabel = roleLabelOf(role);
         const ver = PantasUI.version();
+        const modules = getAllModules(currentSession);
+
         document.getElementById('hdrVer').textContent = ver;
+        const sideVer = document.getElementById('sideVer');
+        if (sideVer) sideVer.textContent = ver;
         document.getElementById('hdrRoleChip').textContent = roleLabel;
+        const titleMap = { beranda: 'Beranda', menu: 'Semua Menu Layanan', pengaturan: 'Pengaturan & Akun' };
+        const topTitle = document.getElementById('idxTopTitle');
+        if (topTitle) topTitle.textContent = titleMap[activeTab] || 'Beranda';
+        const topSub = document.getElementById('idxTopSub');
+        if (topSub) topSub.textContent = currentSession.user.nama || currentSession.user.username;
+        const sideTv = document.getElementById('sideTvLink');
+        if (sideTv) sideTv.style.display = (role === 'PKL') ? 'none' : '';
+        renderSidebarQuick(role, modules);
 
         document.querySelectorAll('[data-idx-tab]').forEach(b => b.classList.toggle('active', b.dataset.idxTab === activeTab));
 
         const el = document.getElementById('dashContent');
+
         if (activeTab === 'menu') {
-          el.innerHTML = `<div style="font-weight:800; font-size:1.05rem; color:#0f172a; margin:4px 0 12px;">Semua Menu Layanan</div>${buildGroupedMenuHtml(currentSession)}`;
+          el.innerHTML = `
+            ${renderSearchBox('Cari di semua menu layanan...')}
+            <div id="idxSearchResults">${renderGroupedModules(filterModules(modules, searchQuery))}</div>`;
+          bindSearch(modules);
           return;
         }
 
         if (activeTab === 'pengaturan') {
           el.innerHTML = `
-            <div style="font-weight:800; font-size:1.05rem; color:#0f172a; margin:4px 0 12px;">Pengaturan &amp; Akun</div>
             <div class="panel" style="display:flex; align-items:center; gap:14px;">
               <div class="idx-avatar">${esc(initials(currentSession.user.nama || currentSession.user.username))}</div>
               <div style="min-width:0; flex:1;">
@@ -198,14 +371,12 @@
                 <span class="chip chip-info" style="margin-top:6px;">${esc(roleLabel)}</span>
               </div>
             </div>
-
             ${role === 'ADMIN' ? `
               <div class="panel" style="display:flex; flex-direction:column; gap:8px;">
                 <div style="font-weight:700; font-size:0.9rem; color:#0f172a; margin-bottom:2px;">Pengaturan Admin</div>
                 <a href="./kop.html" class="btn" style="justify-content:space-between; text-decoration:none;"><span>Setting KOP Surat Resmi</span><span>&rsaquo;</span></a>
                 <a href="./users.html" class="btn" style="justify-content:space-between; text-decoration:none;"><span>Kelola Akun SSO &amp; Peran</span><span>&rsaquo;</span></a>
               </div>` : ''}
-
             <div class="panel" style="text-align:center;">
               <div style="font-weight:700; font-size:0.9rem; color:#0f2926;">PANTAS Multi-Page PWA</div>
               <div class="small muted" style="margin-top:2px;">UPTD Puskesmas Sanden &middot; Kab. Bantul, DIY</div>
@@ -220,82 +391,76 @@
           return;
         }
 
-        // TAB: BERANDA (clean dashboard, zero duplicate icons/version)
-        const QUICK_IDS = (role === 'VIEWER')
-          ? ['suhu', 'medbag', 'notulen', 'sop']
-          : ['antrian', 'suhu', 'psychokey', 'medbag'];
-        const allowedIds = new Set((currentSession.modules || []).map(m => m.id));
-        const quickItems = QUICK_IDS.filter(id => allowedIds.has(id) || role === 'ADMIN');
-        const quickHtml = (role !== 'PKL' && role !== 'KOORDINATOR' && quickItems.length) ? `
-          <section class="mb-group-card" style="margin-top:12px;">
-            <div class="mb-group-head"><h2 class="mb-group-title">Sering Dipakai</h2></div>
-            <div class="mb-icon-grid idx-quick-grid">
-              ${quickItems.map(id => {
-                const ic = ICON_MAP[id] || ICON_MAP.notulen;
-                return `<a class="mb-item" href="${PAGE_MAP[id] || '#'}" title="${esc(SHORT_LABEL[id] || id)}">
-                  <div class="mb-icon-box ${ic.cls}"><svg class="ic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">${ic.svg}</svg></div>
-                  <span class="mb-label">${esc(SHORT_LABEL[id] || id)}</span>
-                </a>`;
-              }).join('')}
-            </div>
-          </section>` : '';
-
+        // TAB: BERANDA (fast-access launcher)
         const s = summary;
-        const num = (v) => (v === '–' || v === '' || v == null) ? 0 : Number(v) || 0;
         const alerts = [];
         if (num(s.suhuAlertHariIni) > 0) alerts.push({ href: './suhu.html', danger: true, text: `${s.suhuAlertHariIni} peringatan suhu hari ini` });
         if (num(s.psikoBelumKembali) > 0) alerts.push({ href: './psychokey.html', danger: false, text: `Kunci psikotropika masih dipakai (${s.psikoBelumKembali})` });
         if (num(s.tasDipinjam) > 0) alerts.push({ href: './medbag.html', danger: false, text: `${s.tasDipinjam} tas medis sedang dipinjam` });
         if (num(s.antrianMenunggu) > 0 && role !== 'PKL' && role !== 'KOORDINATOR') alerts.push({ href: './antrian.html', danger: false, text: `${s.antrianMenunggu} antrian resep menunggu` });
 
-        const statusLine = alerts.length
-          ? `${alerts.length} hal perlu perhatian hari ini`
-          : 'Semua layanan farmasi terkendali';
+        const allowedIds = new Set(modules.map(m => m.id));
+        const quickIds = getQuickIds(role).filter(id => allowedIds.has(id) || role === 'ADMIN');
 
         el.innerHTML = `
-          <section class="mb-hero" style="margin-bottom:12px;">
-            <div style="font-size:0.8rem; opacity:0.88;">${greetText()} &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
-            <div style="font-weight:800; font-size:1.22rem; line-height:1.25; margin-top:3px;">${esc(currentSession.user.nama || currentSession.user.username)}</div>
-            <div style="font-size:0.83rem; opacity:0.92; margin-top:5px;">${esc(statusLine)}</div>
-          </section>
-
-          ${alerts.length ? `
-            <div class="panel" style="margin-bottom:12px;">
-              <div style="font-weight:700; font-size:0.9rem; color:#0f172a; margin-bottom:8px;">Perlu Perhatian</div>
-              <div class="idx-att-list">
-                ${alerts.map(a => `<a href="${a.href}" class="idx-att-item ${a.danger ? 'is-danger' : ''}"><span>${esc(a.text)}</span><span>&rsaquo;</span></a>`).join('')}
+          ${renderSearchBox('Cari layanan... (mis. antrian, suhu, lplpo)')}
+          <div id="idxSearchResults" class="hidden"></div>
+          <div id="idxDefaultContent">
+            <section class="idx-hero-compact">
+              <div style="min-width:0;">
+                <div class="idx-hero-date">${greetText()} &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
+                <div class="idx-hero-name">${esc(currentSession.user.nama || currentSession.user.username)}</div>
               </div>
-            </div>` : ''}
+              <span class="idx-hero-status ${alerts.length ? 'is-warn' : ''}">${alerts.length ? `${alerts.length} Perlu Cek` : 'Terkendali'}</span>
+            </section>
 
-          ${role !== 'PKL' && role !== 'KOORDINATOR' ? `
-            <div class="kpi-grid">
-              <a class="idx-kpi-link kpi-card ${num(s.antrianMenunggu) ? 'warn' : ''}" href="./antrian.html"><div class="kpi-label">Antrian</div><div class="kpi-value">${esc(s.antrianMenunggu)}</div></a>
-              <a class="idx-kpi-link kpi-card ${num(s.psikoBelumKembali) ? 'warn' : 'ok'}" href="./psychokey.html"><div class="kpi-label">Kunci Psiko</div><div class="kpi-value">${esc(s.psikoBelumKembali)}</div></a>
-              <a class="idx-kpi-link kpi-card ${num(s.tasDipinjam) ? 'warn' : 'ok'}" href="./medbag.html"><div class="kpi-label">MedBag</div><div class="kpi-value">${esc(s.tasDipinjam)}</div></a>
-              <a class="idx-kpi-link kpi-card ${num(s.suhuAlertHariIni) ? 'warn' : 'ok'}" href="./suhu.html"><div class="kpi-label">Alert Suhu</div><div class="kpi-value">${esc(s.suhuAlertHariIni)}</div></a>
-              <a class="idx-kpi-link kpi-card" href="./ranap.html"><div class="kpi-label">Ranap Aktif</div><div class="kpi-value">${esc(s.ranapAktif)}</div></a>
-              <a class="idx-kpi-link kpi-card" href="./antrian.html"><div class="kpi-label">Master Obat</div><div class="kpi-value">${esc(s.totalMasterObat)}</div></a>
-            </div>` : `
-            <div class="panel">
-              <div style="font-weight:700; font-size:0.92rem; color:#0f172a; margin-bottom:6px;">Akses Cepat Anda</div>
-              <div style="display:grid; gap:8px;">
-                ${role === 'KOORDINATOR' ? `<a href="./suhu.html" class="btn btn-primary" style="justify-content:center; text-decoration:none;">Monitoring Suhu Ruangan</a>` : ''}
-                ${role === 'PKL' ? `<a href="./lms.html" class="btn btn-primary" style="justify-content:center; text-decoration:none;">Buka LMS &amp; Materi PKL</a><a href="./sop.html" class="btn" style="justify-content:center; text-decoration:none;">Perpustakaan SOP Farmasi</a>` : ''}
+            ${alerts.length ? `
+              <div class="panel" style="margin-bottom:12px;">
+                <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:8px;">Perlu Perhatian</div>
+                <div class="idx-att-list">
+                  ${alerts.map(a => `<a href="${a.href}" class="idx-att-item ${a.danger ? 'is-danger' : ''}"><span>${esc(a.text)}</span><span>&rsaquo;</span></a>`).join('')}
+                </div>
+              </div>` : ''}
+
+            ${role !== 'PKL' && role !== 'KOORDINATOR' ? `
+              <div class="idx-kpi-strip">
+                <a class="idx-kpi-pill ${num(s.antrianMenunggu) ? 'warn' : ''}" href="./antrian.html"><span class="idx-kpi-lbl">Antrian</span><strong class="idx-kpi-val">${esc(s.antrianMenunggu)}</strong></a>
+                <a class="idx-kpi-pill ${num(s.psikoBelumKembali) ? 'warn' : 'ok'}" href="./psychokey.html"><span class="idx-kpi-lbl">Psiko</span><strong class="idx-kpi-val">${esc(s.psikoBelumKembali)}</strong></a>
+                <a class="idx-kpi-pill ${num(s.tasDipinjam) ? 'warn' : 'ok'}" href="./medbag.html"><span class="idx-kpi-lbl">MedBag</span><strong class="idx-kpi-val">${esc(s.tasDipinjam)}</strong></a>
+                <a class="idx-kpi-pill ${num(s.suhuAlertHariIni) ? 'warn' : 'ok'}" href="./suhu.html"><span class="idx-kpi-lbl">Suhu</span><strong class="idx-kpi-val">${esc(s.suhuAlertHariIni)}</strong></a>
+                <a class="idx-kpi-pill" href="./ranap.html"><span class="idx-kpi-lbl">Ranap</span><strong class="idx-kpi-val">${esc(s.ranapAktif)}</strong></a>
+                <a class="idx-kpi-pill" href="./antrian.html"><span class="idx-kpi-lbl">Obat</span><strong class="idx-kpi-val">${esc(s.totalMasterObat)}</strong></a>
+              </div>` : ''}
+
+            <section class="mb-group-card">
+              <div class="mb-group-head">
+                <h2 class="mb-group-title">Sering Dipakai</h2>
+                <button type="button" class="idx-see-all" data-go-menu>Semua Menu &rsaquo;</button>
               </div>
-            </div>`}
+              <div class="mb-icon-grid idx-quick-grid-6">
+                ${quickIds.map(id => renderTile(id)).join('')}
+              </div>
+            </section>
 
-          ${quickHtml}
-
-          <div class="idx-pub-row" ${role === 'PKL' ? 'style="grid-template-columns:1fr;"' : ''}>
-            <a href="./cek.html" class="idx-pub-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <span>Cek Obat Publik</span>
-            </a>
-            ${role !== 'PKL' ? `<a href="./tv.html" class="idx-pub-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
-              <span>TV Antrian</span>
-            </a>` : ''}
+            <div class="idx-pub-row" ${role === 'PKL' ? 'style="grid-template-columns:1fr;"' : ''}>
+              <a href="./cek.html" class="idx-pub-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <span>Cek Obat Publik</span>
+              </a>
+              ${role !== 'PKL' ? `<a href="./tv.html" class="idx-pub-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                <span>TV Antrian</span>
+              </a>` : ''}
+            </div>
           </div>`;
+
+        const seeAll = el.querySelector('[data-go-menu]');
+        if (seeAll) seeAll.onclick = () => { activeTab = 'menu'; renderActiveTab(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+        bindSearch(modules);
+        if (searchQuery.trim()) {
+          const inp = document.getElementById('idxSearchInput');
+          if (inp) inp.dispatchEvent(new Event('input'));
+        }
       }
 
       function renderDash(session) {
@@ -309,7 +474,7 @@
             if (res && res.data) {
               summary = res.data;
               PantasAPI.setLocalCache('dashboard_summary', res.data);
-              if (activeTab === 'beranda') renderActiveTab();
+              if (activeTab === 'beranda' && !searchQuery.trim()) renderActiveTab();
             }
           }).catch(() => {});
         }
@@ -342,6 +507,7 @@
           PantasAPI.setSession(res.data.token, res.data.user, res.data.modules);
           PantasUI.toast(`Selamat datang, ${res.data.user.nama}`, 'ok');
           activeTab = 'beranda';
+          searchQuery = '';
           renderDash({ user: res.data.user, modules: res.data.modules });
         });
       };

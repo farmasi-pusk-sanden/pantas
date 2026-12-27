@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.25.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
+<!-- PANTAS v4.30.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <title>MedBag Control — UPTD Puskesmas Sanden</title>
-  <link rel="stylesheet" href="./styles.css?v=4.25.0">
+  <link rel="stylesheet" href="./styles.css?v=4.30.0">
 </head>
 <body class="suhu-app-body">
   <!-- Full-page SSO Loading Splash -->
@@ -74,9 +74,9 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="suhu-bottom-nav" id="mbBottomNav" aria-label="Menu bawah"></nav>
 
-  <script src="./config.js?v=4.25.0"></script>
-  <script src="./api.js?v=4.25.0"></script>
-  <script src="./ui.js?v=4.25.0"></script>
+  <script src="./config.js?v=4.30.0"></script>
+  <script src="./api.js?v=4.30.0"></script>
+  <script src="./ui.js?v=4.30.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -222,10 +222,10 @@
           </div>
 
           <div style="font-weight:700; font-size:0.96rem; color:#0f172a; margin:16px 0 10px;">Status Tas Medis</div>
-          <div class="suhu-room-grid">
+          <div class="app-action-grid">
             ${st.tasStatus.map(t => {
               const out = t.status === 'DIPINJAM';
-              return `<div class="suhu-room-card ${out ? 'is-pending' : 'is-done'}" style="cursor:default; text-align:left;">
+              return `<div class="app-item-card ${out ? 'is-due' : 'is-complete'}" style="cursor:default; text-align:left;">
                 <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; width:100%;">
                   <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                     <div class="suhu-room-icon">${ICONS.bag}</div>

@@ -1,5 +1,5 @@
 /**
- * PANTAS v4.25.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
+ * PANTAS v4.30.0 — Utilitas UI Bersama untuk Semua Halaman Multi-Page
  * Berisi: Auth Guard SSO, Topbar, Toast, Modal, Button Loader (anti dobel klik),
  *         Kompresi Gambar, Cetak F4 & Etiket 60x40mm. Zero native dialogs!
  */
@@ -15,7 +15,7 @@ window.PantasUI = (() => {
   const thisMonth = () => todayStr().slice(0, 7);
   const fmtTime = (iso) => (iso ? String(iso).slice(11, 16) : '-');
   const fmtDateTime = (iso) => (iso ? String(iso).slice(0, 16).replace('T', ' ') : '-');
-  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.25.0';
+  const version = () => (window.PANTAS_CONFIG && window.PANTAS_CONFIG.VERSION) || 'v4.30.0';
 
   let _kopCache = null;
 
@@ -39,7 +39,7 @@ window.PantasUI = (() => {
       document.body.appendChild(d);
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4.25.0', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=4.30.0', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
@@ -146,33 +146,107 @@ window.PantasUI = (() => {
   function renderTopbar(pageTitle, session) {
     const header = document.getElementById('pantasTopbar');
     if (!header || !session) return;
-    const p = location.pathname.toLowerCase();
-    const isHome = p.endsWith('/') || p.endsWith('/index.html') || p === '';
-    header.className = 'topbar topbar-clean no-print';
+    const role = String((session.user && session.user.role) || '').toUpperCase();
+    const roleLabel = role === 'KOORDINATOR' ? 'KOOR' : (role === 'PETUGAS' ? 'FARMASI' : (role || '-'));
+    const userLabel = (session.user && (session.user.nama || session.user.username)) || 'UPTD Puskesmas Sanden';
+    const title = pageTitle || 'PANTAS Farmasi';
+    const mainEl = document.querySelector('main.container') || document.querySelector('main');
+    const footerEl = document.querySelector('footer.app-footer');
+
+    // Wrap page into unified neutral .app-shell once (preserving all DOM IDs, JS events, prints & CSV downloads)
+    if (!document.querySelector('.app-shell')) {
+      document.body.classList.add('app-body', 'app-legacy-shell');
+      const shell = document.createElement('div');
+      shell.className = 'app-shell';
+
+      const aside = document.createElement('aside');
+      aside.className = 'app-sidebar no-print';
+      aside.setAttribute('aria-label', 'Navigasi ' + title);
+      aside.innerHTML = `
+        <div class="app-brand">
+          <div class="app-brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+          </div>
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:0.94rem; color:#0f172a; line-height:1.15;">${esc(title)}</div>
+            <div class="small muted" style="font-size:0.74rem;">Puskesmas Sanden</div>
+          </div>
+        </div>
+        <nav class="app-nav-list" id="appLegacySidebarNav" style="display:flex; flex-direction:column; gap:4px;"></nav>
+        <div style="border-top:1px solid #f1f5f9; padding-top:12px; margin-top:auto;">
+          <a href="./index.html" class="app-back-link" style="width:100%; justify-content:center; box-sizing:border-box;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Kembali ke PANTAS</span>
+          </a>
+        </div>`;
+
+      const mainWrap = document.createElement('div');
+      mainWrap.className = 'app-main';
+      header.parentNode.insertBefore(shell, header);
+      mainWrap.appendChild(header);
+      if (mainEl) {
+        mainEl.classList.add('app-content');
+        mainWrap.appendChild(mainEl);
+      }
+      if (footerEl) {
+        footerEl.classList.add('no-print');
+        mainWrap.appendChild(footerEl);
+      }
+      shell.appendChild(aside);
+      shell.appendChild(mainWrap);
+    }
+
+    // Populate clean single-row .app-topbar (zero Keluar button, zero duplicate version badge)
+    header.className = 'app-topbar no-print';
     header.innerHTML = `
-      <div class="topbar-left">
-        ${isHome
-          ? `<a href="./index.html" class="topbar-logo" style="text-decoration:none;" aria-label="PANTAS">P</a>`
-          : `<a href="./index.html" class="topbar-back" aria-label="Kembali ke menu utama" title="Kembali ke menu">
-               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-             </a>`}
-        <div class="topbar-title-wrap">
-          <div class="topbar-title">${esc(pageTitle || 'PANTAS Farmasi')} <span class="ver-badge">${esc(version())}</span></div>
+      <div class="app-topbar-left">
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:1rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(title)}</div>
+          <div class="small muted" style="font-size:0.74rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(userLabel)}</div>
         </div>
       </div>
-      <div class="topbar-right">
-        <button type="button" class="topbar-logout-btn" id="btnGlobalLogout" title="Keluar dari akun" aria-label="Keluar">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span class="topbar-logout-txt">Keluar</span>
-        </button>
+      <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+        <span class="chip chip-info" style="font-size:0.72rem;">${esc(roleLabel)}</span>
+        <a href="./index.html" class="app-back-link" title="Kembali ke Portal PANTAS">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <span>PANTAS</span>
+        </a>
       </div>`;
-    document.getElementById('btnGlobalLogout').onclick = () => {
-      showModal('Keluar dari PANTAS?', '<p class="muted small">Sesi Anda di perangkat ini akan diakhiri.</p>', async () => {
-        try { if (PantasAPI.isConfigured()) await PantasAPI.enqueueWrite('auth.logout', {}); } catch (_) {}
-        PantasAPI.clearSession();
-        location.replace('./index.html');
-      }, 'Keluar');
-    };
+
+    // Mirror existing page .tabs .tab-btn[data-tab] into the desktop sidebar automatically
+    const sideNav = document.getElementById('appLegacySidebarNav');
+    const tabBtns = mainEl ? Array.from(mainEl.querySelectorAll('.tabs .tab-btn[data-tab]')) : [];
+    if (sideNav) {
+      if (tabBtns.length) {
+        document.body.classList.add('has-legacy-tabs');
+        const dotSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>';
+        sideNav.innerHTML = tabBtns.map(tb => {
+          const id = tb.dataset.tab;
+          const lbl = tb.textContent.trim();
+          const act = tb.classList.contains('active') ? 'active' : '';
+          return `<button type="button" class="app-nav-btn ${act}" data-side-tab="${esc(id)}">${dotSvg}<span>${esc(lbl)}</span></button>`;
+        }).join('');
+        const syncSide = () => {
+          tabBtns.forEach(tb => {
+            const sb = sideNav.querySelector(`[data-side-tab="${tb.dataset.tab}"]`);
+            if (sb) sb.classList.toggle('active', tb.classList.contains('active'));
+          });
+        };
+        sideNav.querySelectorAll('[data-side-tab]').forEach(sb => {
+          sb.onclick = () => {
+            const target = tabBtns.find(tb => tb.dataset.tab === sb.dataset.sideTab);
+            if (target) {
+              target.click();
+              syncSide();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          };
+        });
+        tabBtns.forEach(tb => tb.addEventListener('click', () => setTimeout(syncSide, 0)));
+      } else {
+        sideNav.innerHTML = `<button type="button" class="app-nav-btn active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg><span>${esc(title)}</span></button>`;
+      }
+    }
   }
 
   /* ---- Helper KOP & Cetak F4 / Etiket 60x40mm ---- */
@@ -296,7 +370,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- PWA Install Manager (v4.25.0) ---- */
+  /* ---- PWA Install Manager (v4.30.0) ---- */
   let _deferredPrompt = null;
   let _pwaDismissed = false;
   try { _pwaDismissed = sessionStorage.getItem('pantas_pwa_dismissed') === '1'; } catch (_) {}
@@ -383,7 +457,7 @@ window.PantasUI = (() => {
 
 
 
-  /* ---- Custom-Themed Dropdown Enhancer (v4.25.0) ---- */
+  /* ---- Custom-Themed Dropdown Enhancer (v4.30.0) ---- */
   let _openSelMenu = null;
   let _openSelWrap = null;
 
@@ -534,7 +608,7 @@ window.PantasUI = (() => {
     });
   }
 
-  /* ---- Shared Indonesian Date Formatters & Neutral App Shell (v4.25.0) ---- */
+  /* ---- Shared Indonesian Date Formatters & Neutral App Shell (v4.30.0) ---- */
   const _BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   const _BULAN_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
@@ -566,8 +640,15 @@ window.PantasUI = (() => {
     return m ? `${tgl}, ${m[1]}` : tgl;
   }
 
+  function isDesktop() {
+    return typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(min-width: 768px)').matches
+      : true;
+  }
+
   function mountAppShell(opts) {
     const cfg = opts || {};
+    const mode = cfg.mode === 'hub' ? 'hub' : 'tabs';
     const title = cfg.title || 'PANTAS';
     const subtitle = cfg.subtitle || 'Puskesmas Sanden';
     const splashTitle = cfg.splashTitle || `Memuat ${title}`;
@@ -581,6 +662,7 @@ window.PantasUI = (() => {
     let currentTab = cfg.initialTab || (navItems[0] ? navItems[0].id : 'beranda');
 
     document.body.classList.add('app-body');
+    if (mode === 'hub') document.body.classList.add('app-mode-hub');
     const mountHtml = `
       <div id="appSplash" class="app-splash" role="status" aria-live="polite">
         <div class="app-splash-icon">${iconSvg}</div>
@@ -608,6 +690,7 @@ window.PantasUI = (() => {
         <div class="app-main">
           <header class="app-topbar">
             <div class="app-topbar-left">
+              ${mode === 'hub' ? '<button type="button" class="app-mobile-menu-btn hidden" id="appMobileMenuBtn" aria-label="Kembali ke menu">&lsaquo; Menu</button>' : ''}
               <div style="min-width:0;">
                 <div id="appPageTitle" style="font-weight:800; font-size:1rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(title)}</div>
                 <div class="small muted" style="font-size:0.74rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(userLabel)}</div>
@@ -660,6 +743,8 @@ window.PantasUI = (() => {
     renderNav(currentTab);
     return {
       bodyEl: document.getElementById('appBody'),
+      menuBtnEl: document.getElementById('appMobileMenuBtn'),
+      mode,
       renderNav,
       setTab: (id) => { renderNav(id); if (typeof cfg.onTab === 'function') cfg.onTab(id); },
       hideSplash
@@ -667,7 +752,7 @@ window.PantasUI = (() => {
   }
 
   return {
-    esc, todayStr, thisMonth, fmtTime, fmtDateTime, formatBulanId, formatTanggalId, formatTglPendek, formatWaktuId, mountAppShell, version,
+    esc, todayStr, thisMonth, fmtTime, fmtDateTime, formatBulanId, formatTanggalId, formatTglPendek, formatWaktuId, isDesktop, mountAppShell, version,
     ensureShellContainers, toast, showModal, closeModal, withLoader,
     requireLogin, renderTopbar, ensureKop, clearKopCache, renderPager, setKopCache: (k) => { _kopCache = k; },
     buildKopHeaderHtml, getKopLandscapeLocal, setKopLandscapeLocal, printHtml, compressImage, isStandalone, triggerInstall, renderInstallBanner, initCustomSelects

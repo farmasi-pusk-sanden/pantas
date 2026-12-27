@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.25.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
+<!-- PANTAS v4.30.0 | antrian.html — Antrian Farmasi, Etiket 60x40, Klinis Dinamis & 9 Laporan F4 -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Antrian Farmasi — PANTAS v4.25.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.25.0">
+  <title>Antrian Farmasi — PANTAS v4.30.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.30.0">
 </head>
-<body class="app-body ant-app">
+<body class="app-body app-mode-hub ant-app">
   <!-- Full-page SSO Loading Splash -->
   <div id="antSplash" class="app-splash" role="status" aria-live="polite">
     <div class="app-splash-icon">
@@ -52,7 +52,7 @@
     <div class="app-main">
       <header class="app-topbar">
         <div class="app-topbar-left" style="gap:8px;">
-          <button type="button" class="ant-mobile-menu-btn hidden" id="btnAntMobileMenu">&lsaquo; Menu</button>
+          <button type="button" class="app-mobile-menu-btn hidden" id="btnAntMobileMenu">&lsaquo; Menu</button>
           <div style="min-width:0;">
             <div id="antPageTitle" style="font-weight:800; font-size:1rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Antrian Farmasi</div>
             <div id="antUserSub" class="small muted" style="font-size:0.74rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">UPTD Puskesmas Sanden</div>
@@ -70,9 +70,9 @@
     </div>
   </div>
 
-  <script src="./config.js?v=4.25.0"></script>
-  <script src="./api.js?v=4.25.0"></script>
-  <script src="./ui.js?v=4.25.0"></script>
+  <script src="./config.js?v=4.30.0"></script>
+  <script src="./api.js?v=4.30.0"></script>
+  <script src="./ui.js?v=4.30.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -81,7 +81,7 @@
       const role = String(session.user.role || '').toUpperCase();
       document.getElementById('antUserSub').textContent = session.user.nama || session.user.username || 'UPTD Puskesmas Sanden';
       document.getElementById('antRoleChip').textContent = role === 'PETUGAS' ? 'FARMASI' : role;
-      const isMobileInit = window.innerWidth < 768;
+      const isMobileInit = !PantasUI.isDesktop();
       const st = { tab: isMobileInit ? 'hub' : 'queue', rows: [], masterObat: [], selected: null, klinis: [], laporan: null, bulan: PantasUI.thisMonth(), klFilter: 'ALL', obatQuery: '', obatPage: 1 };
 
       const ANT_MENUS = [
@@ -127,13 +127,13 @@
             <div style="font-size:0.82rem; opacity:0.9; margin-top:4px;">Total: ${total} &middot; PRB: ${prb} &middot; Selesai: ${selesai}</div>
           </div>
           <div style="font-weight:700; font-size:0.92rem; color:#0f172a; margin-bottom:2px;">Pilih Menu Pelayanan</div>
-          <div class="ant-hub-grid">
+          <div class="app-hub-grid">
             ${ANT_MENUS.map(m => `
-              <button type="button" class="ant-hub-card" data-hub-go="${m.id}">
-                <div class="ant-hub-icon">${m.icon}</div>
+              <button type="button" class="app-hub-card" data-hub-go="${m.id}">
+                <div class="app-hub-icon">${m.icon}</div>
                 <div>
-                  <div class="ant-hub-title">${esc(m.label)}</div>
-                  <div class="ant-hub-sub">${esc(m.sub)}</div>
+                  <div class="app-hub-title">${esc(m.label)}</div>
+                  <div class="app-hub-sub">${esc(m.sub)}</div>
                 </div>
               </button>`).join('')}
           </div>
@@ -204,7 +204,7 @@
             <div class="kpi-card" style="background:#fffbeb; border-color:#fcd34d;"><div class="kpi-label" style="color:#92400e;">Pasien PRB</div><div class="kpi-value" style="color:#b45309;">${prb}</div></div>
             <div class="kpi-card ok"><div class="kpi-label">Selesai</div><div class="kpi-value">${selesai}</div></div>
           </div>
-          <div class="ant-split">
+          <div class="app-split">
           <div class="panel">
             <h3 style="margin:0 0 12px; font-size:1rem;">Tambah Pasien &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</h3>
             <form id="antAddForm">
@@ -934,11 +934,11 @@
       ]).then(([qRes, oRes]) => {
         st.rows = qRes.data || [];
         st.masterObat = oRes.data || [];
-        setTab(window.innerWidth < 768 ? 'hub' : 'queue');
+        setTab(!PantasUI.isDesktop() ? 'hub' : 'queue');
         setTimeout(hideAntSplash, 140);
       }).catch(err => {
         PantasUI.toast(err.message, 'err');
-        setTab(window.innerWidth < 768 ? 'hub' : 'queue');
+        setTab(!PantasUI.isDesktop() ? 'hub' : 'queue');
         hideAntSplash();
       });
     })();
