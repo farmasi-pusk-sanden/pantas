@@ -1,112 +1,208 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.21.0 | psychokey.html — PsychoKey (Kendali Kunci Psikotropika/Narkotika) -->
+<!-- PANTAS v4.22.0 | psychokey.html — PsychoKey (Kendali Kunci Psikotropika & Narkotika) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PsychoKey — PANTAS v4.21.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.21.0">
+  <title>PsychoKey — UPTD Puskesmas Sanden</title>
+  <link rel="manifest" href="./manifest.json?v=4.22.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.21.0">
+  <link rel="stylesheet" href="./styles.css?v=4.22.0">
 </head>
 <body>
-  <header id="pantasTopbar"></header>
-  <main class="container">
-    <div class="section-head">
-      <div class="row-actions" style="align-items:center;">
-        <input type="month" id="psiBulan" style="width:auto;">
-        <button type="button" class="btn btn-sm" id="btnCsvPsiko">Unduh CSV</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btnPrintPsiko">Cetak F4</button>
-      </div>
-    </div>
-    <div id="psiBody"><div class="panel muted">Memuat status kunci lemari...</div></div>
-  </main>
-  <footer class="page-footer">PANTAS Multi-Page PWA v4.21.0 · PsychoKey · UPTD Puskesmas Sanden</footer>
+  <div id="appRoot"></div>
 
-  <script src="./config.js?v=4.21.0"></script>
-  <script src="./api.js?v=4.21.0"></script>
-  <script src="./ui.js?v=4.21.0"></script>
+  <script src="./config.js?v=4.22.0"></script>
+  <script src="./api.js?v=4.22.0"></script>
+  <script src="./ui.js?v=4.22.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
       if (!session) return;
-      PantasUI.renderTopbar('PsychoKey', session);
-      const esc = PantasUI.esc;
-      const bulanEl = document.getElementById('psiBulan');
-      bulanEl.value = PantasUI.thisMonth();
 
-      let lastData = { items: [], activeLoan: null, alertOverdue1400: false };
+      const esc = PantasUI.esc;
+      const role = String(session.user.role || '').toUpperCase();
+      const isViewer = role === 'VIEWER';
+      const isStaff = role === 'ADMIN' || role === 'PETUGAS';
+      const APOTEKER_DEFAULT = { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
+
+      const ICONS = {
+        key: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>',
+        beranda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+        input: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+        riwayat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>',
+        unduh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+      };
+
+      const NAV_ITEMS = [{ id: 'beranda', label: 'Beranda', icon: ICONS.beranda }];
+      if (!isViewer) NAV_ITEMS.push({ id: 'input', label: 'Input', icon: ICONS.input });
+      NAV_ITEMS.push({ id: 'riwayat', label: 'Riwayat', icon: ICONS.riwayat });
+      NAV_ITEMS.push({ id: 'unduh', label: 'Unduh', icon: ICONS.unduh });
+
+      const st = {
+        tab: 'beranda',
+        bulan: PantasUI.thisMonth(),
+        data: { items: [], activeLoan: null, alertOverdue1400: false }
+      };
+
+      const shell = PantasUI.mountAppShell({
+        title: 'PsychoKey',
+        subtitle: 'Kendali Kunci Lemari',
+        splashTitle: 'Memuat PsychoKey',
+        splashSub: 'Memverifikasi sesi SSO & status kunci lemari...',
+        iconSvg: ICONS.key,
+        session,
+        navItems: NAV_ITEMS,
+        initialTab: 'beranda',
+        onTab: (id) => { st.tab = id; render(); }
+      });
 
       function getFilteredItems() {
-        const bln = bulanEl.value || '';
-        const items = Array.isArray(lastData.items) ? lastData.items : [];
-        return bln ? items.filter(it => String(it.waktuAmbil || '').slice(0, 7) === bln) : items;
+        const items = Array.isArray(st.data.items) ? st.data.items : [];
+        return st.bulan ? items.filter(it => String(it.waktuAmbil || '').slice(0, 7) === st.bulan) : items;
       }
 
-      function render() {
-        const d = lastData;
-        const rows = getFilteredItems();
-        const body = document.getElementById('psiBody');
-        body.innerHTML = `
-          ${d.activeLoan ? `<div class="alert-banner ${d.alertOverdue1400 ? 'danger' : 'warn'}">
-            <span>${d.alertOverdue1400 ? 'LEWAT PUKUL 14.00! ' : ''}Kunci sedang dipakai oleh <strong>${esc(d.activeLoan.namaPetugas)}</strong> (${esc(d.activeLoan.keperluan)}) sejak ${esc(PantasUI.fmtDateTime(d.activeLoan.waktuAmbil))}.</span>
-            <button type="button" class="btn btn-primary btn-sm" id="btnPsiReturn">Kembalikan Kunci ke Apoteker</button>
-          </div>` : `<div class="alert-banner ok"><span>Kunci lemari psikotropika/narkotika berada di Apoteker (AMAN).</span></div>`}
+      function isItemOverdue(it) {
+        if (!it || it.status === 'DIKEMBALIKAN') return false;
+        const m = String(it.waktuAmbil || '').match(/[T\s](\d{2}):(\d{2})/);
+        const takeDate = String(it.waktuAmbil || '').slice(0, 10);
+        const today = PantasUI.todayStr();
+        if (takeDate && takeDate < today) return true;
+        if (takeDate === today && st.data.alertOverdue1400) return true;
+        return false;
+      }
 
-          <div class="panel">
-            <h3 style="margin:0 0 10px; font-size:1rem;">Transaksi Ambil Kunci Lemari</h3>
-            <form id="psiTakeForm">
-              <div class="grid-3">
-                <div class="field"><label for="psiPetugas">Nama Petugas</label>
-                  <select id="psiPetugas">
-                    <option value="apt. Putri Nurul Hidayah, S.Farm">apt. Putri Nurul Hidayah, S.Farm</option>
-                    <option value="Annisa Fauzia, A.Md.Farm">Annisa Fauzia, A.Md.Farm</option>
-                  </select>
-                </div>
-                <div class="field"><label for="psiPerlu">Keperluan</label>
-                  <select id="psiPerlu">
-                    <option value="Pelayanan Resep">Pelayanan Resep</option>
-                    <option value="Stock Opname / Pengecekan">Stock Opname / Pengecekan</option>
-                    <option value="Penerimaan Barang Baru">Penerimaan Barang Baru</option>
-                  </select>
-                </div>
-                <div class="field"><label for="psiCatatan">Catatan</label><input id="psiCatatan" placeholder="Opsional"></div>
-              </div>
-              <div class="row-actions">
-                <button type="submit" class="btn btn-primary" id="btnPsiTake" ${d.activeLoan ? 'disabled' : ''}>Catat Ambil Kunci</button>
-                <button type="button" class="btn btn-sm" id="btnPsiNotif">Aktifkan Notif Browser</button>
-              </div>
-            </form>
-          </div>
-          <div class="panel table-wrap">
-            <table>
-              <thead><tr><th>Waktu Ambil</th><th>Petugas</th><th>Keperluan</th><th>Waktu Kembali</th><th>Catatan</th><th>Status</th></tr></thead>
-              <tbody>
-                ${rows.length ? rows.map(it => `
-                  <tr><td>${esc(PantasUI.fmtDateTime(it.waktuAmbil))}</td><td>${esc(it.namaPetugas)}</td><td>${esc(it.keperluan)}</td><td>${esc(it.waktuKembali ? PantasUI.fmtDateTime(it.waktuKembali) : '-')}</td><td>${esc(it.catatan || '-')}</td><td><span class="chip ${it.status === 'DIKEMBALIKAN' ? 'chip-ok' : 'chip-warn'}">${esc(it.status)}</span></td></tr>`).join('')
-                  : `<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada transaksi kunci pada bulan ${esc(bulanEl.value)}.</td></tr>`}
-              </tbody>
-            </table>
-          </div>`;
+      function renderNotifBtn() {
+        if (typeof Notification === 'undefined' || Notification.permission === 'granted') return '';
+        return `<div style="margin-bottom:12px;"><button type="button" class="btn btn-sm" id="btnPsiNotif" style="width:100%; justify-content:center;">Aktifkan Pengingat Browser (Lewat Pukul 14.00 WIB)</button></div>`;
+      }
 
-        const retBtn = document.getElementById('btnPsiReturn');
-        if (retBtn) {
-          retBtn.onclick = () => PantasUI.withLoader(retBtn, 'Mengembalikan...', async () => {
-            await PantasAPI.enqueueWrite('psiko.return', { id: d.activeLoan.id });
-            PantasUI.toast('Kunci dicatat telah dikembalikan ke Apoteker.', 'ok');
-            await load();
+      function bindNotifBtn() {
+        const nb = document.getElementById('btnPsiNotif');
+        if (nb && typeof Notification !== 'undefined') {
+          nb.onclick = () => Notification.requestPermission().then(p => {
+            PantasUI.toast(p === 'granted' ? 'Pengingat PsychoKey aktif.' : 'Izin notifikasi ditolak.', p === 'granted' ? 'ok' : 'warn');
+            render();
           });
         }
-        document.getElementById('btnPsiNotif').onclick = () => {
-          if ('Notification' in window) {
-            Notification.requestPermission().then(p => PantasUI.toast(p === 'granted' ? 'Notifikasi browser aktif.' : 'Izin notifikasi ditolak.', p === 'granted' ? 'ok' : 'warn'));
-          }
-        };
+      }
+
+      function bindReturnBtn(btnId) {
+        const b = document.getElementById(btnId);
+        if (!b || !st.data.activeLoan) return;
+        b.onclick = () => PantasUI.withLoader(b, 'Mengembalikan...', async () => {
+          await PantasAPI.enqueueWrite('psiko.return', { id: st.data.activeLoan.id });
+          PantasUI.toast('Kunci dicatat telah dikembalikan ke Apoteker.', 'ok');
+          await load();
+        });
+      }
+
+      /* ========== TAB 1: BERANDA ========== */
+      function renderBeranda() {
+        const d = st.data;
+        const rows = getFilteredItems();
+        const kembaliCount = rows.filter(x => x.status === 'DIKEMBALIKAN').length;
+        const activeCount = d.activeLoan ? 1 : 0;
+        const overdueCount = d.alertOverdue1400 ? 1 : 0;
+        const latest = rows[0] || (Array.isArray(d.items) ? d.items[0] : null);
+
+        const heroTitle = d.activeLoan
+          ? (d.alertOverdue1400 ? 'Lewat pukul 14.00! Kunci belum kembali' : 'Kunci lemari sedang dipakai')
+          : 'Kunci lemari aman di Apoteker';
+        const heroSub = d.activeLoan
+          ? `${d.activeLoan.namaPetugas} · ${d.activeLoan.keperluan}`
+          : 'Lemari psikotropika & narkotika terkunci';
+
+        shell.bodyEl.innerHTML = `
+          <div class="app-hero" ${d.alertOverdue1400 ? 'style="background:linear-gradient(135deg,#b91c1c 0%,#dc2626 100%);"' : (d.activeLoan ? 'style="background:linear-gradient(135deg,#b45309 0%,#d97706 100%);"' : '')}>
+            <div style="font-size:0.8rem; opacity:0.88;">Status Hari Ini &middot; ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div>
+            <div style="font-size:1.18rem; font-weight:800; margin-top:4px; line-height:1.25;">${esc(heroTitle)}</div>
+            <div style="font-size:0.82rem; opacity:0.9; margin-top:4px;">${esc(heroSub)}</div>
+            ${d.activeLoan && isStaff ? `<div style="margin-top:12px;"><button type="button" class="btn app-hero-cta" id="btnPsiRetHero" style="color:${d.alertOverdue1400 ? '#b91c1c' : '#b45309'};">Kembalikan Kunci ke Apoteker</button></div>` : ''}
+          </div>
+          ${renderNotifBtn()}
+          <div class="kpi-grid">
+            <div class="kpi-card ${d.activeLoan ? 'warn' : 'ok'}"><div class="kpi-label">Status Kunci</div><div class="kpi-value app-kpi-status">${d.activeLoan ? 'Dipakai' : 'Di Apoteker'}</div></div>
+            <div class="kpi-card"><div class="kpi-label">Akses Bulan Ini</div><div class="kpi-value">${rows.length}</div></div>
+            <div class="kpi-card ok"><div class="kpi-label">Sudah Kembali</div><div class="kpi-value">${kembaliCount}</div></div>
+            <div class="kpi-card ${overdueCount ? 'warn' : 'ok'}"><div class="kpi-label">Lewat 14.00</div><div class="kpi-value">${overdueCount}</div></div>
+          </div>
+
+          <div class="panel" style="margin-top:14px;">
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px; color:#0f172a;">Akses Terakhir</div>
+            ${latest ? `
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <div style="font-weight:700; font-size:0.92rem; color:#0f172a;">${esc(latest.namaPetugas || '-')}</div>
+                  <div class="small muted">${esc(latest.keperluan || '-')}</div>
+                </div>
+                <span class="chip ${latest.status === 'DIKEMBALIKAN' ? 'chip-ok' : 'chip-warn'}">${esc(latest.status)}</span>
+              </div>
+              <div class="small" style="margin-top:8px; color:#334155; line-height:1.45;">
+                Ambil: ${esc(PantasUI.formatWaktuId(latest.waktuAmbil))}<br>
+                Kembali: ${esc(latest.waktuKembali ? PantasUI.formatWaktuId(latest.waktuKembali) : 'Belum kembali')}${latest.catatan ? `<br>Catatan: ${esc(latest.catatan)}` : ''}
+              </div>
+            ` : `<div class="small muted">Belum ada riwayat akses kunci lemari.</div>`}
+          </div>`;
+
+        bindNotifBtn();
+        bindReturnBtn('btnPsiRetHero');
+      }
+
+      /* ========== TAB 2: INPUT ========== */
+      function renderInput() {
+        const d = st.data;
+        if (d.activeLoan) {
+          shell.bodyEl.innerHTML = `
+            <div class="panel">
+              <div style="font-weight:800; font-size:1rem; color:#0f172a; margin-bottom:10px;">Pengembalian Kunci Lemari</div>
+              <div style="background:${d.alertOverdue1400 ? '#fef2f2' : '#fffbeb'}; border:1px solid ${d.alertOverdue1400 ? '#fecaca' : '#fde68a'}; border-radius:12px; padding:12px; margin-bottom:14px;">
+                <div style="font-weight:700; color:${d.alertOverdue1400 ? '#991b1b' : '#92400e'}; margin-bottom:4px;">${d.alertOverdue1400 ? 'Peringatan: Lewat Pukul 14.00 WIB' : 'Kunci sedang digunakan'}</div>
+                <div class="small" style="color:${d.alertOverdue1400 ? '#7f1d1d' : '#78350f'}; line-height:1.5;">
+                  Petugas: <strong>${esc(d.activeLoan.namaPetugas)}</strong><br>
+                  Keperluan: ${esc(d.activeLoan.keperluan)}<br>
+                  Waktu Ambil: ${esc(PantasUI.formatWaktuId(d.activeLoan.waktuAmbil))}${d.activeLoan.catatan ? `<br>Catatan: ${esc(d.activeLoan.catatan)}` : ''}
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-block" id="btnPsiRetInput">Konfirmasi Pengembalian Kunci</button>
+            </div>`;
+          bindReturnBtn('btnPsiRetInput');
+          return;
+        }
+
+        shell.bodyEl.innerHTML = `
+          <div class="panel">
+            <div style="font-weight:800; font-size:1rem; color:#0f172a; margin-bottom:10px;">Catat Ambil Kunci Lemari</div>
+            <form id="psiTakeForm">
+              <div class="field">
+                <label for="psiPetugas">Nama Petugas</label>
+                <select id="psiPetugas">
+                  <option value="apt. Putri Nurul Hidayah, S.Farm">apt. Putri Nurul Hidayah, S.Farm</option>
+                  <option value="Annisa Fauzia, A.Md.Farm">Annisa Fauzia, A.Md.Farm</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="psiPerlu">Keperluan</label>
+                <select id="psiPerlu">
+                  <option value="Pelayanan Resep">Pelayanan Resep</option>
+                  <option value="Stock Opname / Pengecekan">Stock Opname / Pengecekan</option>
+                  <option value="Penerimaan Barang Baru">Penerimaan Barang Baru</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="psiCatatan">Catatan (opsional)</label>
+                <input id="psiCatatan" placeholder="Mis. nomor resep / keterangan tambahan">
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="btnPsiTake">Simpan Ambil Kunci</button>
+            </form>
+          </div>`;
+
         document.getElementById('psiTakeForm').onsubmit = (e) => {
           e.preventDefault();
-          PantasUI.withLoader(document.getElementById('btnPsiTake'), 'Menyimpan...', async () => {
+          const btn = document.getElementById('btnPsiTake');
+          PantasUI.withLoader(btn, 'Menyimpan...', async () => {
             await PantasAPI.enqueueWrite('psiko.take', {
               namaPetugas: document.getElementById('psiPetugas').value,
               keperluan: document.getElementById('psiPerlu').value,
@@ -114,81 +210,198 @@
             });
             PantasUI.toast('Transaksi ambil kunci tercatat.', 'ok');
             await load();
+            st.tab = 'beranda';
+            shell.setTab('beranda');
           });
         };
       }
 
+      /* ========== TAB 3: RIWAYAT ========== */
+      function renderRiwayat() {
+        const rows = getFilteredItems();
+        const bulanLabel = PantasUI.formatBulanId(st.bulan);
+
+        shell.bodyEl.innerHTML = `
+          <div class="panel">
+            <div class="field" style="margin-bottom:10px;">
+              <label for="rwBulan">Bulan</label>
+              <input type="month" id="rwBulan" value="${esc(st.bulan)}">
+            </div>
+            <button type="button" class="btn btn-sm" id="btnRwReload" style="width:100%; min-height:40px; justify-content:center;">Muat Ulang Data (${esc(bulanLabel)})</button>
+          </div>
+
+          <div class="panel">
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px;">Riwayat Akses Kunci <span class="nowrap">(${esc(bulanLabel)})</span></div>
+            <div class="p-table-desktop table-wrap" style="padding:0; border:none; box-shadow:none; margin:0;">
+              <table>
+                <thead><tr><th>Waktu Ambil</th><th>Petugas</th><th>Keperluan</th><th>Waktu Kembali</th><th>Catatan</th><th style="text-align:center;">Status</th></tr></thead>
+                <tbody>${rows.length ? rows.map(it => `
+                  <tr>
+                    <td class="nowrap">${esc(PantasUI.formatWaktuId(it.waktuAmbil))}</td>
+                    <td><strong>${esc(it.namaPetugas || '-')}</strong></td>
+                    <td>${esc(it.keperluan || '-')}</td>
+                    <td class="nowrap">${esc(it.waktuKembali ? PantasUI.formatWaktuId(it.waktuKembali) : '-')}</td>
+                    <td>${esc(it.catatan || '-')}</td>
+                    <td style="text-align:center;"><span class="chip ${it.status === 'DIKEMBALIKAN' ? 'chip-ok' : 'chip-warn'}">${esc(it.status)}</span></td>
+                  </tr>`).join('') : `<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada transaksi kunci pada bulan ${esc(bulanLabel)}.</td></tr>`}</tbody>
+              </table>
+            </div>
+            <div class="p-card-list">
+              ${rows.length ? rows.map(it => `
+                <div class="p-data-card ${isItemOverdue(it) ? 'is-alert' : ''}">
+                  <div class="p-data-head">
+                    <div>
+                      <div class="p-data-title">${esc(it.namaPetugas || '-')}</div>
+                      <div class="p-data-sub">${esc(it.keperluan || '-')}</div>
+                    </div>
+                    <span class="chip ${it.status === 'DIKEMBALIKAN' ? 'chip-ok' : 'chip-warn'}">${esc(it.status)}</span>
+                  </div>
+                  <div class="small" style="color:#334155; line-height:1.45;">
+                    Ambil: ${esc(PantasUI.formatWaktuId(it.waktuAmbil))}<br>
+                    Kembali: ${esc(it.waktuKembali ? PantasUI.formatWaktuId(it.waktuKembali) : 'Belum kembali')}${it.catatan ? `<br>Catatan: ${esc(it.catatan)}` : ''}
+                  </div>
+                </div>`).join('') : `<div class="small muted" style="text-align:center; padding:12px;">Belum ada transaksi kunci pada bulan ${esc(bulanLabel)}.</div>`}
+            </div>
+          </div>`;
+
+        document.getElementById('rwBulan').onchange = (e) => { st.bulan = e.target.value || PantasUI.thisMonth(); render(); };
+        document.getElementById('btnRwReload').onclick = () => PantasUI.withLoader(document.getElementById('btnRwReload'), 'Memuat...', async () => {
+          st.bulan = document.getElementById('rwBulan').value || PantasUI.thisMonth();
+          await load();
+        });
+      }
+
+      /* ========== TAB 4: UNDUH ========== */
+      function renderUnduh() {
+        const rows = getFilteredItems();
+        const bulanLabel = PantasUI.formatBulanId(st.bulan);
+
+        shell.bodyEl.innerHTML = `
+          <div class="panel">
+            <div class="field" style="margin-bottom:10px;">
+              <label for="unBulan">Bulan Laporan</label>
+              <input type="month" id="unBulan" value="${esc(st.bulan)}">
+            </div>
+            <button type="button" class="btn btn-sm" id="btnUnRefresh" style="width:100%; min-height:40px; justify-content:center;">Terapkan Periode (${esc(bulanLabel)})</button>
+          </div>
+
+          <div class="panel rep-action-card">
+            <div>
+              <div style="font-weight:800; font-size:0.98rem; color:#0f172a;">Log Akses Kunci Psikotropika &amp; Narkotika</div>
+              <div class="small muted" style="margin-top:2px;">Periode: <strong>${esc(bulanLabel)}</strong> &middot; ${rows.length} transaksi. Tanda tangan Apoteker Penanggung Jawab.</div>
+            </div>
+            <div class="rep-btn-row">
+              <button type="button" class="btn btn-primary" id="btnPrintPsiko" style="justify-content:center;">Cetak Laporan F4</button>
+              <button type="button" class="btn" id="btnCsvPsiko" style="justify-content:center;">Unduh CSV</button>
+            </div>
+          </div>`;
+
+        document.getElementById('unBulan').onchange = (e) => { st.bulan = e.target.value || PantasUI.thisMonth(); render(); };
+        document.getElementById('btnUnRefresh').onclick = () => PantasUI.withLoader(document.getElementById('btnUnRefresh'), 'Memuat...', async () => {
+          st.bulan = document.getElementById('unBulan').value || PantasUI.thisMonth();
+          await load();
+        });
+
+        document.getElementById('btnCsvPsiko').onclick = () => {
+          if (!rows.length) { PantasUI.toast(`Tidak ada transaksi pada ${bulanLabel}.`, 'warn'); return; }
+          const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+          const lines = [
+            ['No', 'Waktu Ambil', 'Nama Petugas', 'Keperluan', 'Waktu Kembali', 'Catatan', 'Status'],
+            ...rows.map((it, i) => [
+              i + 1,
+              PantasUI.formatWaktuId(it.waktuAmbil),
+              it.namaPetugas || '',
+              it.keperluan || '',
+              it.waktuKembali ? PantasUI.formatWaktuId(it.waktuKembali) : '-',
+              it.catatan || '',
+              it.status || ''
+            ])
+          ].map(r => r.map(q).join(',')).join('\r\n');
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines], { type: 'text/csv;charset=utf-8;' }));
+          a.download = `PsychoKey_Log_${st.bulan}.csv`;
+          document.body.appendChild(a); a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+          PantasUI.toast(`CSV PsychoKey ${bulanLabel} diunduh.`, 'ok');
+        };
+
+        document.getElementById('btnPrintPsiko').onclick = () => {
+          PantasUI.showModal('Cetak Log Akses Kunci',
+            `<div class="field"><label>Nama Apoteker Penanggung Jawab</label><input id="prApNama" value="${esc(APOTEKER_DEFAULT.nama)}"></div>
+             <div class="field"><label>NIP Apoteker</label><input id="prApNip" value="${esc(APOTEKER_DEFAULT.nip)}"></div>
+             <div class="field"><label>Tanggal Tanda Tangan</label><input type="date" id="prTgl" value="${esc(PantasUI.todayStr())}"></div>`,
+            async () => {
+              const apNama = document.getElementById('prApNama').value.trim() || APOTEKER_DEFAULT.nama;
+              const apNip = document.getElementById('prApNip').value.trim() || APOTEKER_DEFAULT.nip;
+              const tglId = PantasUI.formatTanggalId(document.getElementById('prTgl').value || PantasUI.todayStr());
+              const kop = await PantasUI.ensureKop();
+              const kembaliN = rows.filter(x => x.status === 'DIKEMBALIKAN').length;
+              const dipakaiN = rows.length - kembaliN;
+              const lewatN = rows.filter(isItemOverdue).length;
+
+              const trs = rows.length ? rows.map((it, i) => `
+                <tr style="page-break-inside:avoid; break-inside:avoid;">
+                  <td style="text-align:center;">${i + 1}</td>
+                  <td class="nowrap" style="text-align:center;">${esc(PantasUI.formatWaktuId(it.waktuAmbil))}</td>
+                  <td>${esc(it.namaPetugas || '-')}</td>
+                  <td>${esc(it.keperluan || '-')}</td>
+                  <td class="nowrap" style="text-align:center;">${esc(it.waktuKembali ? PantasUI.formatWaktuId(it.waktuKembali) : '-')}</td>
+                  <td>${esc(it.catatan || '-')}</td>
+                  <td style="text-align:center;"><span class="${it.status === 'DIKEMBALIKAN' ? 'rep-badge-ok' : 'rep-badge-warn'}">${esc(it.status)}</span></td>
+                </tr>`).join('') : `<tr><td colspan="7" style="text-align:center; color:#64748b;">Belum ada transaksi kunci pada periode ${esc(bulanLabel)}.</td></tr>`;
+
+              await PantasUI.printHtml(`<div class="f4-doc">
+                ${PantasUI.buildKopHeaderHtml(kop, 'portrait')}
+                <div class="rep-title-block">
+                  <div class="rep-title-main">LOG AKSES KUNCI LEMARI PSIKOTROPIKA &amp; NARKOTIKA</div>
+                  <div class="rep-title-sub">Periode ${esc(bulanLabel)}</div>
+                </div>
+                <div class="rep-kpi-strip cols-4">
+                  <div class="rep-kpi-item"><div class="rep-kpi-lbl">Total Akses</div><div class="rep-kpi-val">${rows.length}</div></div>
+                  <div class="rep-kpi-item"><div class="rep-kpi-lbl">Dikembalikan</div><div class="rep-kpi-val" style="color:#166534;">${kembaliN}</div></div>
+                  <div class="rep-kpi-item"><div class="rep-kpi-lbl">Masih Dipakai</div><div class="rep-kpi-val" style="color:#b45309;">${dipakaiN}</div></div>
+                  <div class="rep-kpi-item"><div class="rep-kpi-lbl">Lewat 14.00</div><div class="rep-kpi-val" style="color:${lewatN ? '#dc2626' : '#166534'};">${lewatN}</div></div>
+                </div>
+                <table class="rep-table" style="width:100%; border-collapse:collapse;">
+                  <thead style="display:table-header-group;"><tr><th>No</th><th>Waktu Ambil</th><th>Petugas</th><th>Keperluan</th><th>Waktu Kembali</th><th>Catatan</th><th>Status</th></tr></thead>
+                  <tbody>${trs}</tbody>
+                </table>
+                <div class="rep-sign-single">
+                  <div>
+                    <div>Sanden, ${esc(tglId)}</div>
+                    <div>Apoteker Penanggung Jawab</div>
+                    <div style="height:52px;"></div>
+                    <strong style="display:inline-block; border-bottom:1px solid #000; padding:0 10px 2px;">${esc(apNama)}</strong><br>
+                    <span>NIP. ${esc(apNip)}</span>
+                  </div>
+                </div>
+              </div>`, 'F4 portrait');
+            }, 'Cetak F4');
+        };
+      }
+
+      function render() {
+        if (st.tab === 'input' && !isViewer) renderInput();
+        else if (st.tab === 'riwayat') renderRiwayat();
+        else if (st.tab === 'unduh') renderUnduh();
+        else renderBeranda();
+      }
+
       async function load() {
         const res = await PantasAPI.request('psiko.list', {});
-        lastData = res.data || { items: [], activeLoan: null, alertOverdue1400: false };
-        if (lastData.alertOverdue1400 && 'Notification' in window && Notification.permission === 'granted') {
-          new Notification('Pengingat PsychoKey 14.00', { body: `Kunci lemari masih dipegang oleh ${lastData.activeLoan.namaPetugas}.` });
+        st.data = res.data || { items: [], activeLoan: null, alertOverdue1400: false };
+        if (st.data.alertOverdue1400 && 'Notification' in window && Notification.permission === 'granted') {
+          new Notification('Pengingat PsychoKey 14.00', { body: `Kunci lemari masih dipegang oleh ${st.data.activeLoan.namaPetugas}.` });
         }
         render();
       }
 
-      bulanEl.onchange = render;
-
-      document.getElementById('btnCsvPsiko').onclick = () => {
-        const rows = getFilteredItems();
-        if (!rows.length) {
-          PantasUI.toast(`Tidak ada transaksi kunci pada bulan ${bulanEl.value}.`, 'warn');
-          return;
-        }
-        const csv = [
-          ['Waktu Ambil', 'Nama Petugas', 'Keperluan', 'Waktu Kembali', 'Catatan', 'Status'],
-          ...rows.map(it => [
-            PantasUI.fmtDateTime(it.waktuAmbil),
-            it.namaPetugas || '',
-            it.keperluan || '',
-            it.waktuKembali ? PantasUI.fmtDateTime(it.waktuKembali) : '',
-            it.catatan || '',
-            it.status || ''
-          ])
-        ].map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-        a.download = `PsychoKey_Log_${bulanEl.value || PantasUI.todayStr()}.csv`;
-        a.click();
-        PantasUI.toast(`CSV PsychoKey ${bulanEl.value} berhasil diunduh.`, 'ok');
-      };
-
-      document.getElementById('btnPrintPsiko').onclick = () => {
-        PantasUI.withLoader(document.getElementById('btnPrintPsiko'), 'Menyiapkan...', async () => {
-          const kop = await PantasUI.ensureKop();
-          const rows = getFilteredItems();
-          const trs = rows.map((it, i) => `
-            <tr>
-              <td style="text-align:center;">${i + 1}</td>
-              <td>${esc(PantasUI.fmtDateTime(it.waktuAmbil))}</td>
-              <td>${esc(it.namaPetugas || '-')}</td>
-              <td>${esc(it.keperluan || '-')}</td>
-              <td>${esc(it.waktuKembali ? PantasUI.fmtDateTime(it.waktuKembali) : '-')}</td>
-              <td>${esc(it.catatan || '-')}</td>
-              <td style="text-align:center;">${esc(it.status || '-')}</td>
-            </tr>`).join('');
-          PantasUI.printHtml(`
-            <div class="f4-doc">
-              ${PantasUI.buildKopHeaderHtml(kop, 'portrait')}
-              <div class="f4-title">Log Akses Kunci Lemari Psikotropika &amp; Narkotika<br><span style="font-size:9pt; font-weight:400;">Periode: ${esc(bulanEl.value)}</span></div>
-              <table>
-                <thead><tr><th>No</th><th>Waktu Ambil</th><th>Petugas</th><th>Keperluan</th><th>Waktu Kembali</th><th>Catatan</th><th>Status</th></tr></thead>
-                <tbody>${trs || '<tr><td colspan="7" style="text-align:center;">Belum ada transaksi kunci pada periode ini.</td></tr>'}</tbody>
-              </table>
-              <div class="f4-sign">
-                <div>
-                  <div>Sanden, ${PantasUI.todayStr()}</div>
-                  <div>Apoteker Penanggung Jawab</div>
-                  <div style="height:52px;"></div>
-                  <div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div>
-                  <div>NIP. 199210252022032012</div>
-                </div>
-              </div>
-            </div>`, 'F4 portrait');
+      load()
+        .then(() => setTimeout(shell.hideSplash, 140))
+        .catch(err => {
+          shell.hideSplash();
+          shell.bodyEl.innerHTML = `<div class="panel muted">Gagal memuat PsychoKey: ${esc(err.message)}</div>`;
         });
-      };
-
-      load().catch(err => { document.getElementById('psiBody').innerHTML = `<div class="panel muted">${esc(err.message)}</div>`; });
     })();
   </script>
 </body>
