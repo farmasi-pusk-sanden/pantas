@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.20.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
+<!-- PANTAS v4.21.0 | medbag.html — MedBag Control (Tas Emergensi & Posyandu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
   <title>MedBag Control — UPTD Puskesmas Sanden</title>
-  <link rel="stylesheet" href="./styles.css?v=4.20.0">
+  <link rel="stylesheet" href="./styles.css?v=4.21.0">
 </head>
 <body class="suhu-app-body">
   <!-- Full-page SSO Loading Splash -->
@@ -74,9 +74,9 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="suhu-bottom-nav" id="mbBottomNav" aria-label="Menu bawah"></nav>
 
-  <script src="./config.js?v=4.20.0"></script>
-  <script src="./api.js?v=4.20.0"></script>
-  <script src="./ui.js?v=4.20.0"></script>
+  <script src="./config.js?v=4.21.0"></script>
+  <script src="./api.js?v=4.21.0"></script>
+  <script src="./ui.js?v=4.21.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -217,8 +217,8 @@
           <div class="kpi-grid">
             <div class="kpi-card"><div class="kpi-label">Total Tas</div><div class="kpi-value">${totalTas}</div></div>
             <div class="kpi-card ${dipinjamCount ? 'warn' : 'ok'}"><div class="kpi-label">Dipinjam</div><div class="kpi-value">${dipinjamCount}/${totalTas}</div></div>
-            <div class="kpi-card ${kuningTotal ? 'warn' : ''}"><div class="kpi-label">Kuning (&lt;3 Bln)</div><div class="kpi-value">${kuningTotal}</div></div>
-            <div class="kpi-card ${merahTotal ? 'warn' : 'ok'}"><div class="kpi-label">Merah (ED/Kurang)</div><div class="kpi-value">${merahTotal}</div></div>
+            <div class="kpi-card ${kuningTotal ? 'warn' : ''}"><div class="kpi-label">Hampir ED (&lt;3 Bln)</div><div class="kpi-value">${kuningTotal}</div></div>
+            <div class="kpi-card ${merahTotal ? 'warn' : 'ok'}"><div class="kpi-label">ED / Stok Kurang</div><div class="kpi-value">${merahTotal}</div></div>
           </div>
 
           <div style="font-weight:700; font-size:0.96rem; color:#0f172a; margin:16px 0 10px;">Status Tas Medis</div>
@@ -237,8 +237,8 @@
                   <span class="chip ${out ? 'chip-warn' : 'chip-ok'}">${esc(t.status)}</span>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-                  <span class="chip ${t.merahCount ? 'chip-danger' : 'chip-info'}">Merah: ${t.merahCount}</span>
-                  <span class="chip ${t.kuningCount ? 'chip-warn' : 'chip-info'}">Kuning: ${t.kuningCount}</span>
+                  <span class="chip ${t.merahCount ? 'chip-danger' : 'chip-info'}">ED / Kurang: ${t.merahCount}</span>
+                  <span class="chip ${t.kuningCount ? 'chip-warn' : 'chip-info'}">Hampir ED: ${t.kuningCount}</span>
                 </div>
                 ${out ? `<div class="small muted" style="margin-top:8px; line-height:1.35;">Peminjam: <strong>${esc(t.peminjam)}</strong><br>Kegiatan: ${esc(t.kegiatan)} &middot; ${esc(formatWaktuId(t.waktuPinjam))}</div>` : ''}
                 ${isStaff ? `<div style="margin-top:10px;">
@@ -426,9 +426,9 @@
               <div class="field" style="margin:0;"><label>Filter Tas</label><select id="lhTas"><option value="">Semua Tas</option>${st.tasStatus.map(t => `<option value="${esc(t.namaTas)}" ${st.filterTas === t.namaTas ? 'selected' : ''}>${esc(t.namaTas)}</option>`).join('')}</select></div>
               ${st.lihatSub === 'item' ? `<div class="field" style="margin:0;"><label>Status ED / Stok</label><select id="lhStatus">
                 <option value="" ${st.filterStatus === '' ? 'selected' : ''}>Semua Status</option>
-                <option value="HIJAU" ${st.filterStatus === 'HIJAU' ? 'selected' : ''}>Hijau (Aman)</option>
-                <option value="KUNING" ${st.filterStatus === 'KUNING' ? 'selected' : ''}>Kuning (&lt;3 Bln ED)</option>
-                <option value="MERAH" ${st.filterStatus === 'MERAH' ? 'selected' : ''}>Merah (ED / Kurang)</option>
+                <option value="HIJAU" ${st.filterStatus === 'HIJAU' ? 'selected' : ''}>Aman</option>
+                <option value="KUNING" ${st.filterStatus === 'KUNING' ? 'selected' : ''}>Hampir ED (&lt;3 Bln)</option>
+                <option value="MERAH" ${st.filterStatus === 'MERAH' ? 'selected' : ''}>ED / Stok Kurang</option>
               </select></div>` : ''}
             </div>
             ${st.lihatSub === 'log' ? `<button type="button" class="btn btn-sm" id="btnRefreshLh" style="width:100%; min-height:38px; justify-content:center;">Muat Riwayat ${esc(formatBulanId(st.bulan))}</button>` : ''}
@@ -658,9 +658,9 @@
             </div>
             <div class="rep-kpi-strip cols-4">
               <div class="rep-kpi-item"><div class="rep-kpi-lbl">Total Item</div><div class="rep-kpi-val">${itemsRep.length}</div></div>
-              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Hijau / Aman</div><div class="rep-kpi-val" style="color:#166534;">${hijau}</div></div>
-              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Kuning (&lt;3 Bln)</div><div class="rep-kpi-val" style="color:#b45309;">${kuning}</div></div>
-              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Merah (ED/Kurang)</div><div class="rep-kpi-val" style="color:#dc2626;">${merah}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Aman</div><div class="rep-kpi-val" style="color:#166534;">${hijau}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">Hampir ED (&lt;3 Bln)</div><div class="rep-kpi-val" style="color:#b45309;">${kuning}</div></div>
+              <div class="rep-kpi-item"><div class="rep-kpi-lbl">ED / Stok Kurang</div><div class="rep-kpi-val" style="color:#dc2626;">${merah}</div></div>
             </div>
             <table class="rep-table" style="width:100%; border-collapse:collapse;">
               <thead style="display:table-header-group;"><tr><th>No</th><th>Tas Medis</th><th>Nama Obat / BMHP</th><th>Qty / Min</th><th>Tgl ED</th><th>Status</th></tr></thead>
