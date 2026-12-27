@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Impor Master Data &mdash; PANTAS v4.42.0</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=4.42.0">
+</head>
+<body>
+  <script src="./config.js?v=4.42.0"></script>
+  <script src="./api.js?v=4.42.0"></script>
+  <script src="./ui.js?v=4.42.0"></script>
+  <script>
+    (async () => {
+      const session = await PantasUI.requireLogin(['ADMIN']);
+      if (!session) return;
+
+      const esc = PantasUI.esc;
+      const LPLPO_GROUPS = [
+        'OBAT ORAL',
+        'ANTIBIOTIK',
+        'NPP, OOT, PREKURSOR',
+        'PROGRAM HIV',
+        'SEDIAAN INJEKSI / CAIRAN / SERUM',
+        'OBAT LUAR',
+        'BAHAN MEDIS HABIS PAKAI',
+        'REAGEN / RDT RUTIN',
+        'Alkes & BMHP PTM - CKG',
+        'LAIN-LAIN / Obat baru'
+      ];
+
+      const MASTER_IMPOR_DEFS = {
+        obat: {
+          label: 'Master Obat Global (LPLPO)',
+          short: 'Obat LPLPO',
+          file: 'Template_Master_Obat_LPLPO.csv',
+          headers: ['KODE_OBAT', 'NAMA_OBAT', 'SATUAN', 'KELOMPOK_LPLPO', 'STOK_MIN_GUDANG', 'GOLONGAN'],
+          hint: 'Gunakan salah satu dari 10 kategori resmi LPLPO di bawah ini agar urutan cetak F4 sesuai format Dinkes Bantul.',
+          samples: [
+            ['1', 'Acetylsistein kapsul 200 mg', 'Kapsul', 'OBAT ORAL', '100', ''],
+            ['2', 'Amoksisilin kaplet 500 mg', 'Kaplet', 'ANTIBIOTIK', '200', ''],
+            ['3', 'Diazepam tablet 2 mg', 'Tablet', 'NPP, OOT, PREKURSOR', '50', 'PSIKOTROPIKA'],
+            ['4', 'Betametason krim 0,1%', 'Tube', 'OBAT LUAR', '20', ''],
+            ['5', 'Kasa steril', 'Pcs', 'BAHAN MEDIS HABIS PAKAI', '30', '']
+          ],
+          parse: (cols) => {
+            const nama = (cols[1] || '').trim();
+            if (!nama) return null;
+            return { kode: (cols[0] || '').trim(), nama, satuan: (cols[2] || 'Tablet').trim(), kelompok: (cols[3] || 'OBAT ORAL').trim(), stokMin: Number(cols[4] || 0) || 0, golongan: (cols[5] || '').trim() };
+          },
+          summary: (r) => `${r.kode || '(Auto)'} | ${r.nama} | ${r.satuan} | ${r.kelompok}`
+        },
+        tas: {
+          label: 'Master Item Tas Medis (Posyandu & P3K)',
+          short: 'Tas Medis',
+          file: 'Template_Master_Tas_Medis.csv',
+          headers: ['NAMA_TAS', 'KODE_OBAT', 'NAMA_ITEM', 'QTY_MIN', 'QTY_AKTUAL', 'TGL_ED'],
+          hint: 'NAMA_TAS resmi: Tas Posyandu 1, Tas Posyandu 2, Tas P3K 1, Tas P3K 2. Format TGL_ED: YYYY-MM-DD.',
+          samples: [
+            ['Tas Posyandu 1', '1', 'Paracetamol tablet 500 mg', '20', '30', '2027-06-30'],
+            ['Tas P3K 1', '5', 'Kasa steril', '10', '15', '2027-12-31']
+          ],
+          parse: (cols) => {
+            const namaTas = (cols[0] || '').trim();
+            const namaItem = (cols[2] || '').trim();
+            if (!namaTas || !namaItem) return null;
+            return { namaTas, kodeObat: (cols[1] || '').trim(), namaItem, qtyMin: Number(cols[3] || 0) || 0, qtyAktual: Number(cols[4] || 0) || 0, tglEd: (cols[5] || '').trim().slice(0, 10) };
+          },
+          summary: (r) => `${r.namaTas} | ${r.namaItem} | Qty: ${r.qtyAktual} (Min: ${r.qtyMin}) | ED: ${r.tglEd || '-'}`
+        },
+        unit: {
+          label: 'Master Stok 6 Satelit Unit',
+          short: 'Satelit Unit',
+          file: 'Template_Master_Satelit_Unit.csv',
+          headers: ['UNIT_ID', 'TIPE', 'KODE_OBAT', 'NAMA_OBAT', 'BATCH', 'TGL_ED', 'QTY', 'STOK_MIN'],
+          hint: 'UNIT_ID resmi: UGD, Laboratorium, Ruang KB, Ruang Bersalin, Poli Gigi, UGD Poli Infeksius. Format TGL_ED: YYYY-MM-DD.',
+          samples: [
+            ['UGD', 'EMERGENCY', '10', 'Epinefrin injeksi 1 mg/mL', 'EP2401', '2027-08-31', '5', '2'],
+            ['Poli Gigi', 'SATELIT', '5', 'Kasa steril', 'KS2402', '2027-12-31', '20', '10']
+          ],
+          parse: (cols) => {
+            const unitId = (cols[0] || '').trim();
+            const namaObat = (cols[3] || '').trim();
+            if (!unitId || !namaObat) return null;
+            return { unitId, tipe: (cols[1] || 'SATELIT').trim(), kodeObat: (cols[2] || '').trim(), namaObat, batch: (cols[4] || '').trim(), tglEd: (cols[5] || '').trim().slice(0, 10), qty: Number(cols[6] || 0) || 0, stokMin: Number(cols[7] || 0) || 0 };
+          },
+          summary: (r) => `${r.unitId} (${r.tipe}) | ${r.namaObat} | Qty: ${r.qty} | ED: ${r.tglEd || '-'}`
+        },
+        vaksin: {
+          label: 'Master Batch Vaksin',
+          short: 'Vaksin',
+          file: 'Template_Master_Vaksin_Batch.csv',
+          headers: ['NAMA_VAKSIN', 'JENIS', 'BATCH', 'TGL_ED', 'STOK_DOSIS'],
+          hint: 'Format TGL_ED: YYYY-MM-DD. Jika nama vaksin dan nomor batch sama, data akan diperbarui.',
+          samples: [
+            ['BCG', 'Rutin', 'BCG2501', '2027-05-31', '20'],
+            ['MR', 'Rutin', 'MR2502', '2027-09-30', '40']
+          ],
+          parse: (cols) => {
+            const namaVaksin = (cols[0] || '').trim();
+            if (!namaVaksin) return null;
+            return { namaVaksin, jenis: (cols[1] || 'Rutin').trim(), batch: (cols[2] || '').trim(), tglEd: (cols[3] || '').trim().slice(0, 10), stokDosis: Number(cols[4] || 0) || 0 };
+          },
+          summary: (r) => `${r.namaVaksin} (${r.jenis}) | Batch: ${r.batch || '-'} | Dosis: ${r.stokDosis}`
+        },
+        pegawai: {
+          label: 'Master Pegawai (TTD Laporan)',
+          short: 'Pegawai',
+          file: 'Template_Master_Pegawai.csv',
+          headers: ['NIP', 'NAMA_LENGKAP', 'JABATAN', 'PERAN_TTD', 'AKTIF'],
+          hint: 'Daftar nama & NIP petugas/pejabat untuk penandatangan laporan.',
+          samples: [
+            ['198111012009032007', 'drg. Nunik Novitasari, M.H.', 'Kepala Puskesmas', 'KEPALA', 'YA'],
+            ['199210252022032012', 'apt. Putri Nurul Hidayah, S.Farm', 'Apoteker', 'APOTEKER', 'YA']
+          ],
+          parse: (cols) => {
+            const namaLengkap = (cols[1] || '').trim();
+            if (!namaLengkap) return null;
+            return { nip: (cols[0] || '').trim(), namaLengkap, jabatan: (cols[2] || '').trim(), peranTtd: (cols[3] || '').trim(), aktif: (cols[4] || 'YA').trim() };
+          },
+          summary: (r) => `${r.namaLengkap} | NIP: ${r.nip || '-'} | ${r.jabatan}`
+        },
+        supervisi: {
+          label: 'Bank Soal Supervisi (KMK 165/2023)',
+          short: 'Bank Soal',
+          file: 'Template_Bank_Soal_Supervisi.csv',
+          headers: ['UNIT_NAMA', 'NO_URUT', 'INDIKATOR', 'ACUAN_KMK', 'AKTIF'],
+          hint: 'Daftar indikator audit satelit farmasi per unit layanan.',
+          samples: [
+            ['UGD', '1', 'Obat tersusun rapi sesuai FIFO/FEFO', 'KMK 165/2023', 'YA'],
+            ['Laboratorium', '1', 'Reagen disimpan pada suhu sesuai label', 'KMK 165/2023', 'YA']
+          ],
+          parse: (cols) => {
+            const unitNama = (cols[0] || '').trim();
+            const indikator = (cols[2] || '').trim();
+            if (!unitNama || !indikator) return null;
+            return { unitNama, noUrut: Number(cols[1] || 0) || 0, indikator, acuanKmk: (cols[3] || '').trim(), aktif: (cols[4] || 'YA').trim() };
+          },
+          summary: (r) => `${r.unitNama} #${r.noUrut || '-'} | ${r.indikator}`
+        }
+      };
+
+      const ICON_UP = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+      const shell = PantasUI.mountAppShell({
+        title: 'Impor Master Data',
+        subtitle: 'Khusus Administrator',
+        splashTitle: 'Memuat Impor Master',
+        splashSub: 'Menyiapkan template CSV 6 tabel master...',
+        iconSvg: ICON_UP,
+        session,
+        navItems: [],
+        onTab: () => {}
+      });
+      const body = shell.body;
+      const st = { target: 'obat', rows: [] };
+
+      function parseDelimitedText(raw, targetKey) {
+        const def = MASTER_IMPOR_DEFS[targetKey] || MASTER_IMPOR_DEFS.obat;
+        const lines = String(raw || '').replace(/\r/g, '').split('\n').filter(l => l.trim() !== '');
+        if (!lines.length) return [];
+        const sample = lines[0];
+        const tabCnt = (sample.match(/\t/g) || []).length;
+        const semiCnt = (sample.match(/;/g) || []).length;
+        const commaCnt = (sample.match(/,/g) || []).length;
+        const delim = (tabCnt >= semiCnt && tabCnt >= commaCnt && tabCnt > 0) ? '\t' : (semiCnt >= commaCnt && semiCnt > 0 ? ';' : ',');
+        const splitLine = (line) => {
+          const out = [];
+          let cur = '', inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+              else inQ = !inQ;
+            } else if (ch === delim && !inQ) {
+              out.push(cur.trim()); cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+          out.push(cur.trim());
+          return out;
+        };
+        const first = splitLine(lines[0]).map(x => x.toUpperCase());
+        const hasHdr = def.headers.some(h => first.some(f => f === h || f.includes(h.split('_')[0])));
+        const dataLines = hasHdr ? lines.slice(1) : lines;
+        return dataLines.map(ln => def.parse(splitLine(ln))).filter(Boolean);
+      }
+
+      function downloadTemplate(targetKey) {
+        const def = MASTER_IMPOR_DEFS[targetKey] || MASTER_IMPOR_DEFS.obat;
+        const csv = '\uFEFF' + [def.headers].concat(def.samples)
+          .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = def.file;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      }
+
+      function draw() {
+        const tKey = st.target;
+        const def = MASTER_IMPOR_DEFS[tKey];
+        const rows = st.rows || [];
+        body.innerHTML = `
+          <div class="app-hero" style="margin-bottom:12px;">
+            <div>
+              <div style="font-size:0.78rem; opacity:0.88;">Panel Admin &middot; Impor Massal Lintas Modul</div>
+              <div style="font-size:1.15rem; font-weight:800; margin-top:2px;">Template &amp; Impor 6 Tabel Master</div>
+              <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">Mendukung CSV (<code>;</code> atau <code>,</code>) maupun <em>copy-paste</em> langsung dari Excel / Google Sheets.</div>
+            </div>
+          </div>
+
+          <div class="app-subpills">
+            ${Object.keys(MASTER_IMPOR_DEFS).map(k => `<button type="button" class="app-subpill ${tKey === k ? 'active' : ''}" data-imp-t="${k}">${esc(MASTER_IMPOR_DEFS[k].short)}</button>`).join('')}
+          </div>
+
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+              <div>
+                <h3 style="margin:0 0 4px; font-size:1rem;">1. Unduh Template &mdash; ${esc(def.label)}</h3>
+                <p class="small muted" style="margin:0;">Urutan kolom: <code>${esc(def.headers.join(', '))}</code></p>
+                <p class="small muted" style="margin:4px 0 0;">${esc(def.hint)}</p>
+              </div>
+              <button type="button" class="btn btn-primary" id="btnDlTpl">Unduh Template CSV</button>
+            </div>
+            ${tKey === 'obat' ? `<div class="small muted" style="margin-top:10px; padding:8px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:10px;">
+              <strong>10 Kategori / Kelompok Resmi LPLPO:</strong> ${LPLPO_GROUPS.map(g => esc(g)).join(' &middot; ')}
+            </div>` : ''}
+          </div>
+
+          <div class="panel">
+            <h3 style="margin:0 0 4px; font-size:1rem;">2. Unggah File CSV atau Tempel dari Excel</h3>
+            <p class="small muted" style="margin:0 0 10px;">Baris dengan kunci sama otomatis di-<strong>update</strong> (tidak terduplikasi). Maksimal 1.000 baris sekali impor.</p>
+            <div class="field"><label for="impFile">Pilih File CSV / TSV / TXT</label><input type="file" id="impFile" accept=".csv,.tsv,.txt"></div>
+            <div class="field"><label for="impPaste">Atau Tempel Data Langsung di Sini</label><textarea id="impPaste" rows="5" placeholder="Salin baris dari Excel (dengan atau tanpa baris judul) lalu tempel di sini..." style="width:100%; font-family:monospace; font-size:0.8rem;"></textarea></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn" id="btnImpPreview">Pratinjau Data</button>
+              ${rows.length ? `<button type="button" class="btn" id="btnImpClear">Bersihkan</button>` : ''}
+            </div>
+          </div>
+
+          ${rows.length ? `
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <div>
+                <h3 style="margin:0; font-size:1rem;">3. Pratinjau Impor (${rows.length} baris)</h3>
+                <div class="small muted">Tujuan: <strong>${esc(def.label)}</strong></div>
+              </div>
+              <button type="button" class="btn btn-primary" id="btnImpCommit">Impor Sekarang (${rows.length} baris)</button>
+            </div>
+            <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+              <table>
+                <thead><tr><th style="width:48px;">No</th><th>Ringkasan Data</th></tr></thead>
+                <tbody>
+                  ${rows.slice(0, 200).map((r, i) => `<tr><td>${i + 1}</td><td class="small">${esc(def.summary(r))}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${rows.length > 200 ? `<div class="small muted" style="margin-top:6px;">Menampilkan 200 baris pertama dari ${rows.length} baris (seluruh ${rows.length} baris tetap ikut diimpor).</div>` : ''}
+          </div>` : ''}`;
+
+        body.querySelectorAll('[data-imp-t]').forEach(b => {
+          b.onclick = () => { st.target = b.dataset.impT; st.rows = []; draw(); };
+        });
+        document.getElementById('btnDlTpl').onclick = () => {
+          downloadTemplate(tKey);
+          PantasUI.toast(`Template ${def.short} diunduh.`, 'ok');
+        };
+        document.getElementById('impFile').onchange = (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const txt = String(reader.result || '');
+            st.rows = parseDelimitedText(txt, tKey);
+            draw();
+            PantasUI.toast(`${st.rows.length} baris siap diimpor.`, st.rows.length ? 'ok' : 'warn');
+          };
+          reader.readAsText(f, 'utf-8');
+        };
+        document.getElementById('btnImpPreview').onclick = () => {
+          st.rows = parseDelimitedText(document.getElementById('impPaste').value, tKey);
+          draw();
+          if (!st.rows.length) PantasUI.toast('Tidak ada baris valid ditemukan.', 'warn');
+        };
+        const bc = document.getElementById('btnImpClear');
+        if (bc) bc.onclick = () => { st.rows = []; draw(); };
+        const bCommit = document.getElementById('btnImpCommit');
+        if (bCommit) {
+          bCommit.onclick = () => PantasUI.withLoader(bCommit, 'Mengimpor...', async () => {
+            const res = await PantasAPI.request('master.import', { target: tKey, items: st.rows });
+            const d = res.data || {};
+            st.rows = [];
+            PantasUI.toast(`Impor ${def.short} selesai: ${d.added || 0} baru, ${d.updated || 0} diperbarui.`, 'ok');
+            draw();
+          });
+        }
+      }
+
+      draw();
+      shell.hideSplash();
+    })();
+  </script>
+</body>
+</html>

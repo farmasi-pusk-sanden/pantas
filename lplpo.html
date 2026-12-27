@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.38.0 | lplpo.html — Laporan LPLPO Format Resmi Dinkes Bantul (20 Kolom) -->
+<!-- PANTAS v4.42.0 | lplpo.html — Laporan LPLPO Format Resmi Dinkes Bantul (20 Kolom) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Laporan LPLPO — PANTAS v4.38.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.38.0">
+  <title>Laporan LPLPO — PANTAS v4.42.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.42.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.38.0">
+  <link rel="stylesheet" href="./styles.css?v=4.42.0">
 </head>
 <body>
   <datalist id="lplpoObatList"></datalist>
-  <script src="./config.js?v=4.38.0"></script>
-  <script src="./api.js?v=4.38.0"></script>
-  <script src="./ui.js?v=4.38.0"></script>
+  <script src="./config.js?v=4.42.0"></script>
+  <script src="./api.js?v=4.42.0"></script>
+  <script src="./ui.js?v=4.42.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -141,6 +141,100 @@
       function findKode(nama) {
         const hit = findMaster(nama);
         return hit ? hit.kode : '';
+      }
+
+            function mandiriCatOf(sumber, catatan) {
+        const s = `${String(sumber || '')} ${String(catatan || '')}`.toUpperCase();
+        if (s.includes('[PRB]') || s.includes('MANDIRI - PRB') || /\bPRB\b/.test(s)) return 'PRB';
+        if (s.includes('[KB]') || s.includes('MANDIRI - KB') || /\bKB\b/.test(s)) return 'KB';
+        if (!isIfk(sumber) && String(sumber || '').trim()) return 'LAINNYA';
+        if (s.includes('[LAINNYA]') || s.includes('MANDIRI - LAINNYA')) return 'LAINNYA';
+        return '';
+      }
+
+      function computeMandiriRows() {
+        const cats = ['PRB', 'KB', 'LAINNYA'];
+        const trmMap = {};
+        const opMap = {};
+        const prevMap = {};
+        const itemMeta = new Map();
+
+        const keyOf = (cat, nama) => `${cat}|${String(nama || '').trim().toLowerCase()}`;
+        const reg = (cat, kode, nama, satuan) => {
+          const k = keyOf(cat, nama);
+          if (!String(nama || '').trim() || itemMeta.has(k)) return;
+          const m = st.master.find(x => String(x.nama || '').trim().toLowerCase() === String(nama || '').trim().toLowerCase());
+          itemMeta.set(k, {
+            cat,
+            kode: kode || (m ? m.kode : ''),
+            nama: String(nama).trim(),
+            satuan: satuan || (m ? m.satuan : '-')
+          });
+        };
+
+        st.terima.forEach(t => {
+          if (isIfk(t.sumber)) return;
+          const cat = mandiriCatOf(t.sumber, '');
+          if (!cat) return;
+          const k = keyOf(cat, t.namaObat);
+          trmMap[k] = (trmMap[k] || 0) + Number(t.qty || 0);
+          reg(cat, t.kodeObat, t.namaObat, '-');
+        });
+
+        st.opname.forEach(o => {
+          const cat = mandiriCatOf('', o.catatan);
+          if (!cat) return;
+          const k = keyOf(cat, o.namaObat);
+          opMap[k] = o;
+          reg(cat, o.kodeObat, o.namaObat, '-');
+        });
+
+        st.prevOpname.forEach(o => {
+          const cat = mandiriCatOf('', o.catatan);
+          if (!cat) return;
+          const k = keyOf(cat, o.namaObat);
+          prevMap[k] = o;
+          reg(cat, o.kodeObat, o.namaObat, '-');
+        });
+
+        const rows = [];
+        itemMeta.forEach((meta, k) => {
+          const op = opMap[k] || null;
+          const prev = prevMap[k] || null;
+          const lain = trmMap[k] || 0;
+          const prevEd = prev ? Number(prev.sisaEd || 0) : 0;
+          const prevAktif = prev ? Number(prev.stokFisik || 0) : 0;
+          const stokAwal = (op && op.stokAwal !== null && op.stokAwal !== undefined)
+            ? Number(op.stokAwal)
+            : (prev ? (prevAktif + prevEd) : 0);
+          const persediaan = stokAwal + lain;
+          const sisaEd = (op && op.sisaEd !== null && op.sisaEd !== undefined) ? Number(op.sisaEd) : prevEd;
+          let pemakaian = 0, sisaAktif = 0;
+          if (op) {
+            if (op.pemakaian !== null && op.pemakaian !== undefined) {
+              pemakaian = Number(op.pemakaian);
+              sisaAktif = op.stokFisik !== undefined && op.stokFisik !== null ? Number(op.stokFisik) : Math.max(0, persediaan - pemakaian - sisaEd);
+            } else {
+              sisaAktif = Number(op.stokFisik || 0);
+              pemakaian = Math.max(0, persediaan - sisaAktif - sisaEd);
+            }
+          } else {
+            sisaAktif = Math.max(0, persediaan - sisaEd);
+          }
+          const totalSisaPersediaan = sisaEd + sisaAktif;
+          const stokOptimum = pemakaian * 2;
+          const ketersediaan = stokOptimum > 0 ? (sisaAktif / stokOptimum) * 100 : 0;
+          const permintaan = (op && op.permintaan !== null && op.permintaan !== undefined) ? Number(op.permintaan) : 0;
+          const ket = (op && op.ket) ? String(op.ket) : ((op && op.catatan) ? String(op.catatan).replace(/^\[(PRB|KB|LAINNYA)\]\s*/i, '') : '');
+          rows.push({
+            cat: meta.cat, kode: meta.kode, nama: meta.nama, satuan: meta.satuan,
+            stokAwal, ifk: 0, lain, persediaan, pemakaian, sisaEd, sisaAktif,
+            totalSisaPersediaan, stokOptimum, ketersediaan, permintaan, ket
+          });
+        });
+
+        rows.sort((a, b) => cats.indexOf(a.cat) - cats.indexOf(b.cat) || a.nama.localeCompare(b.nama, 'id'));
+        return rows;
       }
 
       function isIfk(sumber) {
@@ -375,10 +469,10 @@
         const r = st.resep || {};
         body.innerHTML = `
           <div class="app-subpills" style="overflow-x:auto;">
-            <button type="button" class="${st.inSub === 'terima' ? 'active' : ''}" data-lis="terima">Penerimaan</button>
-            <button type="button" class="${st.inSub === 'opname' ? 'active' : ''}" data-lis="opname">Opname</button>
-            <button type="button" class="${st.inSub === 'karantina' ? 'active' : ''}" data-lis="karantina">Karantina ED</button>
-            <button type="button" class="${st.inSub === 'resep' ? 'active' : ''}" data-lis="resep">Kunjungan Resep</button>
+            <button type="button" class="app-subpill ${st.inSub === 'terima' ? 'active' : ''}" data-lis="terima">Penerimaan</button>
+            <button type="button" class="app-subpill ${st.inSub === 'opname' ? 'active' : ''}" data-lis="opname">Opname</button>
+            <button type="button" class="app-subpill ${st.inSub === 'karantina' ? 'active' : ''}" data-lis="karantina">Karantina ED</button>
+            <button type="button" class="app-subpill ${st.inSub === 'resep' ? 'active' : ''}" data-lis="resep">Kunjungan Resep</button>
           </div>
           <div class="panel">
             ${st.inSub === 'terima' ? `
@@ -387,8 +481,16 @@
               <form id="formTerima">
                 <div class="grid-2">
                   <div class="field"><label for="trmTgl">Tanggal Terima</label><input type="date" id="trmTgl" value="${PantasUI.todayStr()}" required></div>
-                  <div class="field"><label for="trmSumber">Sumber</label><input type="text" id="trmSumber" value="IFK Bantul" placeholder="IFK Bantul / Relokasi / Pembelian"></div>
+                  <div class="field"><label for="trmKat">Kategori / Sumber</label>
+                    <select id="trmKat">
+                      <option value="IFK Bantul">IFK Bantul (LPLPO Utama)</option>
+                      <option value="Mandiri - PRB">Mandiri &mdash; PRB</option>
+                      <option value="Mandiri - KB">Mandiri &mdash; KB</option>
+                      <option value="Mandiri - Lainnya">Mandiri &mdash; Lainnya</option>
+                    </select>
+                  </div>
                 </div>
+                <div class="field"><label for="trmSumber">Detail Asal Barang (Opsional)</label><input type="text" id="trmSumber" value="" placeholder="Misal: APBD / Pembelian Puskesmas / BKKBN / Relokasi"></div>
                 <div class="field"><label for="trmNama">Nama Obat / BMHP *</label><input type="text" id="trmNama" list="lplpoObatList" placeholder="Ketik nama obat" required></div>
                 <div class="grid-3">
                   <div class="field"><label for="trmBatch">No. Batch</label><input type="text" id="trmBatch" placeholder="Opsional"></div>
@@ -422,8 +524,16 @@
                   <div class="field"><label for="opStok">Total Fisik 4 Lokasi (Otomatis)</label><input type="number" id="opStok" min="0" step="1" readonly style="background:#f1f5f9; font-weight:700;"></div>
                   <div class="field"><label for="opMinta">Permintaan (11)</label><input type="number" id="opMinta" min="0" step="1" placeholder="0"></div>
                 </div>
-                <div class="grid-2">
-                  <div class="field"><label for="opKet">Keterangan (16)</label><input type="text" id="opKet" placeholder="Misal: POSYANDU / KECACINGAN"></div>
+                <div class="grid-3">
+                  <div class="field"><label for="opJenis">Kategori Laporan</label>
+                    <select id="opJenis">
+                      <option value="">LPLPO Utama (IFK)</option>
+                      <option value="PRB">Mandiri &mdash; PRB</option>
+                      <option value="KB">Mandiri &mdash; KB</option>
+                      <option value="LAINNYA">Mandiri &mdash; Lainnya</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="opKet">Keterangan (16)</label><input type="text" id="opKet" placeholder="Misal: POSYANDU / PRB"></div>
                   <div class="field"><label for="opCat">Catatan Internal</label><input type="text" id="opCat" placeholder="Opsional"></div>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block" id="btnOpnameSave">Simpan Opname LPLPO</button>
@@ -471,7 +581,7 @@
             const nama = document.getElementById('trmNama').value.trim();
             await PantasAPI.enqueueWrite('lplpo.terimaSave', {
               periode: st.periode, tanggal: document.getElementById('trmTgl').value, kodeObat: findKode(nama),
-              namaObat: nama, sumber: document.getElementById('trmSumber').value.trim(), batch: document.getElementById('trmBatch').value.trim(),
+              namaObat: nama, sumber: (() => { const kat = document.getElementById('trmKat').value; const det = document.getElementById('trmSumber').value.trim(); return det ? `${kat} (${det})` : kat; })(), batch: document.getElementById('trmBatch').value.trim(),
               tglEd: document.getElementById('trmEd').value, qty: Number(document.getElementById('trmQty').value || 0)
             });
             PantasUI.toast('Penerimaan obat tersimpan.', 'ok');
@@ -492,6 +602,7 @@
           const opSub4Info = document.getElementById('opSub4Info');
           const opStok = document.getElementById('opStok');
           const opMinta = document.getElementById('opMinta');
+          const opJenis = document.getElementById('opJenis');
           const opKet = document.getElementById('opKet');
           const opCat = document.getElementById('opCat');
           const opHint = document.getElementById('opHint');
@@ -558,7 +669,7 @@
               opInf.value = has4 ? (cur.stokInfeksius ?? 0) : 0;
               opMinta.value = cur.permintaan !== null ? cur.permintaan : '';
               opKet.value = cur.ket || '';
-              opCat.value = cur.catatan || '';
+              const mc = mandiriCatOf('', cur.catatan); opJenis.value = mc; opCat.value = String(cur.catatan || '').replace(/^\[(PRB|KB|LAINNYA)\]\s*/i, '');
             } else {
               opAwal.value = prev ? autoAwal : '';
               opEd.value = autoEd;
@@ -598,7 +709,7 @@
                 stokFisik: Number(opStok.value || 0),
                 permintaan: opMinta.value === '' ? '' : Number(opMinta.value),
                 ket: opKet.value.trim(),
-                catatan: opCat.value.trim()
+                catatan: opJenis.value ? `[${opJenis.value}] ${opCat.value.trim()}`.trim() : opCat.value.trim()
               });
               PantasUI.toast('Stok opname LPLPO tersimpan.', 'ok');
               await loadData();
@@ -655,7 +766,7 @@
         if (st.cekSub === 'neared') {
           content = `<div class="panel table-wrap"><table><thead><tr><th>Sumber</th><th>Nama Obat</th><th>Batch</th><th>Tgl ED</th><th>Qty</th><th>Sisa Hari</th></tr></thead><tbody>${near.length ? near.map(r => `<tr><td>${esc(r.src)}</td><td><strong>${esc(r.nm)}</strong></td><td>${esc(r.batch)}</td><td>${esc(r.ed)}</td><td>${esc(r.qty)}</td><td><span class="chip ${r.days <= 30 ? 'chip-danger' : 'chip-warn'}">${r.days < 0 ? 'ED ' + Math.abs(r.days) + ' hr lalu' : r.days + ' hari'}</span></td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Tidak ada obat Near ED (&le; 90 hari).</td></tr>'}</tbody></table></div>`;
         } else if (st.cekSub === 'terima') {
-          content = `<div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${st.terima.length ? st.terima.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)}</td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada penerimaan periode ini.</td></tr>'}</tbody></table></div>`;
+          content = `<div class="panel table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${st.terima.length ? st.terima.map(r => `<tr><td>${esc(r.tanggal)}</td><td><strong>${esc(r.namaObat)}</strong></td><td>${esc(r.sumber)} ${(() => { const c = isIfk(r.sumber) ? 'IFK' : mandiriCatOf(r.sumber, ''); return c ? `<span class="chip ${c === 'IFK' ? 'chip-ok' : 'chip-warn'}" style="margin-left:4px;">${c}</span>` : ''; })()}</td><td>${esc(r.batch || '-')}</td><td>${esc(r.tglEd || '-')}</td><td>${esc(r.qty)}</td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada penerimaan periode ini.</td></tr>'}</tbody></table></div>`;
         } else if (st.cekSub === 'opname') {
           content = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Kode</th><th>Nama Obat</th><th>Awal</th><th>Pelayanan</th><th>G. Selatan</th><th>G. Utara</th><th>Infeksius</th><th>Subtotal 4</th><th>ED (6)</th><th>Minta</th></tr></thead><tbody>${st.opname.length ? st.opname.map(r => {
             const has4 = r.stokPelayanan !== null || r.stokGudangSel !== null || r.stokGudangUtara !== null || r.stokInfeksius !== null;
@@ -687,12 +798,12 @@
 
         body.innerHTML = `
           <div class="app-subpills" style="overflow-x:auto;">
-            <button type="button" class="${st.cekSub === 'neared' ? 'active' : ''}" data-lcs="neared">Near ED (${near.length})</button>
-            <button type="button" class="${st.cekSub === 'terima' ? 'active' : ''}" data-lcs="terima">Terima (${st.terima.length})</button>
-            <button type="button" class="${st.cekSub === 'opname' ? 'active' : ''}" data-lcs="opname">Opname (${st.opname.length})</button>
-            <button type="button" class="${st.cekSub === 'karantina' ? 'active' : ''}" data-lcs="karantina">Karantina (${st.karantina.length})</button>
-            <button type="button" class="${st.cekSub === 'satelit' ? 'active' : ''}" data-lcs="satelit">Tas &amp; Unit (${st.satelitStok.length})</button>
-            <button type="button" class="${st.cekSub === 'rekap' ? 'active' : ''}" data-lcs="rekap">Rekap (${rekapRows.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'neared' ? 'active' : ''}" data-lcs="neared">Near ED (${near.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'terima' ? 'active' : ''}" data-lcs="terima">Terima (${st.terima.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'opname' ? 'active' : ''}" data-lcs="opname">Opname (${st.opname.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'karantina' ? 'active' : ''}" data-lcs="karantina">Karantina (${st.karantina.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'satelit' ? 'active' : ''}" data-lcs="satelit">Tas &amp; Unit (${st.satelitStok.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'rekap' ? 'active' : ''}" data-lcs="rekap">Rekap (${rekapRows.length})</button>
           </div>${content}`;
         body.querySelectorAll('[data-lcs]').forEach(b => { b.onclick = () => { st.cekSub = b.dataset.lcs; drawCek(); }; });
         const sf = document.getElementById('lpSatFilter');
@@ -1091,16 +1202,122 @@
 
         document.getElementById('btnLplpoMandiri').onclick = () => PantasUI.withLoader(document.getElementById('btnLplpoMandiri'), 'Menyiapkan...', async () => {
           const kop = await PantasUI.ensureKop();
-          const rows = st.terima.filter(t => !isIfk(t.sumber))
-            .map((t, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(PantasUI.formatTglPendek(t.tanggal))}</td><td>${esc(t.namaObat)}</td><td>${esc(t.sumber)}</td><td>${esc(t.batch || '-')}</td><td>${esc(t.tglEd || '-')}</td><td style="text-align:right;">${esc(t.qty)}</td></tr>`).join('');
-          PantasUI.printHtml(`<div class="f4-doc" style="padding:10mm 12mm;">
+          const mRows = computeMandiriRows();
+          const cats = [
+            { id: 'PRB', label: 'PRB (Program Rujuk Balik)' },
+            { id: 'KB', label: 'KB (Keluarga Berencana)' },
+            { id: 'LAINNYA', label: 'LAINNYA (Mandiri / Hibah / Relokasi)' }
+          ];
+          let no = 0;
+          let tbodyHtml = '';
+          cats.forEach(c => {
+            const gRows = mRows.filter(r => r.cat === c.id);
+            if (!gRows.length) return;
+            tbodyHtml += `<tr class="lp-cat">
+              <td class="lp-cat-blank"></td>
+              <td class="lp-cat-fill"></td>
+              <td class="lp-cat-fill lp-cat-name">${esc(c.label)}</td>
+              <td class="lp-cat-fill"></td><td class="lp-cat-fill"></td><td class="lp-cat-fill"></td><td class="lp-cat-fill"></td>
+              <td class="lp-cat-fill c">(1+2+3)</td><td class="lp-cat-fill"></td><td class="lp-cat-fill"></td>
+              <td class="lp-cat-fill c">(4-5-6)</td><td class="lp-cat-fill c">(6+7)</td><td class="lp-cat-fill c">(5)x2</td><td class="lp-cat-fill c">(7/9)*100%</td>
+              <td class="lp-cat-fill"></td><td class="lp-cat-fill"></td><td class="lp-cat-fill"></td><td class="lp-cat-fill"></td><td class="lp-cat-fill"></td><td class="lp-cat-fill"></td>
+            </tr>`;
+            gRows.forEach(r => {
+              no++;
+              tbodyHtml += `<tr>
+                <td class="c">${esc(r.kode)}</td>
+                <td class="c">${no}</td>
+                <td class="l">${esc(r.nama)}</td>
+                <td class="c">${esc(r.satuan)}</td>
+                <td class="c">${r.stokAwal || 0}</td>
+                <td class="c"></td>
+                <td class="c">${r.lain || ''}</td>
+                <td class="c">${r.persediaan || 0}</td>
+                <td class="c">${r.pemakaian || 0}</td>
+                <td class="c">${r.sisaEd || 0}</td>
+                <td class="c">${r.sisaAktif || 0}</td>
+                <td class="c">${r.totalSisaPersediaan || 0}</td>
+                <td class="c">${r.stokOptimum || 0}</td>
+                <td class="c">${r.stokOptimum > 0 ? Math.round(r.ketersediaan) + '%' : '0%'}</td>
+                <td class="c">${r.permintaan || ''}</td>
+                <td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td>
+                <td class="l">${esc(r.ket || '')}</td>
+              </tr>`;
+            });
+          });
+          if (!tbodyHtml) {
+            tbodyHtml = `<tr><td colspan="20" class="c" style="padding:10px;">Belum ada transaksi LPLPO Mandiri (PRB, KB, atau Lainnya) pada periode ${esc(PantasUI.formatBulanId(st.periode))}.</td></tr>`;
+          }
+          PantasUI.printHtml(`<div class="lp-sheet">
+            <style>
+              @page { size: 330mm 215mm landscape; margin: 6mm 7mm 7mm 7mm; }
+              .lp-sheet, .lp-sheet * {
+                font-family: 'Arial Narrow', 'Liberation Sans Narrow', 'Roboto Condensed', Arial, sans-serif !important;
+                color: #000 !important;
+                box-sizing: border-box;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
+              .lp-sheet { width: 100%; background: #fff; font-size: 7.5pt; line-height: 1.15; }
+              .lp-m-title { text-align: center; font-size: 11pt; font-weight: 700; margin: 6px 0 8px 0; }
+              .lp-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7pt; }
+              .lp-tbl thead { display: table-header-group; }
+              .lp-tbl tr { page-break-inside: avoid; }
+              .lp-tbl th, .lp-tbl td { border: 0.6pt solid #000; padding: 1.5px 2px; vertical-align: middle; word-wrap: break-word; overflow-wrap: anywhere; }
+              .lp-tbl thead th { background: #fff; text-align: center; font-weight: 400; font-size: 6.4pt; line-height: 1.08; padding: 2px 1px; }
+              .lp-tbl thead th.th-bold { font-weight: 700; }
+              .lp-tbl thead th.bg-ed { background: #FFC6C6 !important; font-weight: 700; }
+              .lp-tbl thead th.bg-aktif { background: #92D050 !important; font-weight: 700; }
+              .lp-tbl thead tr.lp-colnum th { background: #F4B183 !important; font-weight: 400; font-size: 6.8pt; padding: 1.5px 1px; }
+              .lp-tbl thead tr.lp-colnum th.dgs-cell { background: #fff !important; }
+              .lp-tbl tr.lp-cat td.lp-cat-blank { background: #fff !important; }
+              .lp-tbl tr.lp-cat td.lp-cat-fill { background: #F4B183 !important; font-size: 6.5pt; padding: 2px 2px; }
+              .lp-tbl tr.lp-cat td.lp-cat-name { font-weight: 700; text-align: left; padding-left: 4px; font-size: 7.2pt; }
+              .lp-tbl td.c { text-align: center; }
+              .lp-tbl td.l { text-align: left; padding-left: 3px; }
+              .lp-m-sign { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 8.5pt; page-break-inside: avoid; }
+              .lp-m-sign td { border: none !important; width: 50%; text-align: center; vertical-align: top; padding: 2px 16px; line-height: 1.3; }
+              .lp-m-sign .sp { height: 44px; }
+              .lp-note { margin-top: 8px; font-size: 7.2pt; line-height: 1.3; page-break-inside: avoid; }
+            </style>
             ${PantasUI.buildKopHeaderHtml(kop, 'landscape')}
-            <div class="f4-title">LAPORAN LPLPO MANDIRI / PENGADAAN NON-IFK — ${esc(PantasUI.formatBulanId(st.periode).toUpperCase())}</div>
-            <table class="rep-table"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Obat / BMHP</th><th>Sumber</th><th>Batch</th><th>Tgl ED</th><th>Qty</th></tr></thead><tbody>${rows || '<tr><td colspan="7" style="text-align:center;">Belum ada penerimaan mandiri periode ini.</td></tr>'}</tbody></table>
-            <div class="f4-sign" style="justify-content:space-between;">
-              <div><div>Pengelola Obat</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div><div>NIP. 199510092019022001</div></div>
-              <div><div>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}</div><div>Apoteker Penanggung Jawab</div><div style="height:52px;"></div><div style="font-weight:700; text-decoration:underline;">apt. Putri Nurul Hidayah, S.Farm</div><div>NIP. 199210252022032012</div></div>
-            </div></div>`, 'F4 landscape');
+            <div class="lp-m-title">LAPORAN LPLPO MANDIRI (PRB, KB &amp; LAINNYA) &mdash; ${esc(PantasUI.formatBulanId(st.periode).toUpperCase())}</div>
+            <table class="lp-tbl">
+              <colgroup>
+                <col style="width:3.0%;"><col style="width:2.5%;"><col style="width:20.5%;"><col style="width:4.2%;">
+                <col style="width:4.4%;"><col style="width:4.3%;"><col style="width:4.5%;"><col style="width:4.4%;">
+                <col style="width:4.3%;"><col style="width:4.0%;"><col style="width:4.2%;"><col style="width:4.9%;">
+                <col style="width:4.5%;"><col style="width:4.5%;"><col style="width:4.3%;"><col style="width:4.3%;">
+                <col style="width:4.2%;"><col style="width:4.2%;"><col style="width:3.8%;"><col style="width:5.0%;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th rowspan="2">KODE</th><th rowspan="2">NO</th><th rowspan="2" style="font-size:7.6pt;">NAMA OBAT</th>
+                  <th rowspan="2">SA-<br>TUAN</th><th rowspan="2">STOK<br><span style="font-weight:700;">AWAL</span></th>
+                  <th colspan="2">PENERIMAAN</th><th rowspan="2">PERSE-<br>DIAAN</th><th rowspan="2">PEMA-<br>KAIAN</th>
+                  <th colspan="3">SISA STOK</th><th rowspan="2">STOK<br>OPTIMUM</th><th rowspan="2">KETER-<br>SEDIAAN</th>
+                  <th rowspan="2">PERMIN-<br>TAAN</th><th rowspan="2">PEMBERIAN</th><th rowspan="2">SUMBER<br>DANA</th>
+                  <th rowspan="2">NO.<br>BATCH</th><th rowspan="2">ED</th><th rowspan="2">KET</th>
+                </tr>
+                <tr>
+                  <th class="th-bold">IFK</th><th>LAIN-LAIN</th>
+                  <th class="bg-ed">ED</th><th class="bg-aktif">AKTIF</th><th>PERSEDIAAN</th>
+                </tr>
+                <tr class="lp-colnum">
+                  <th class="dgs-cell">DGS</th><th></th><th></th><th></th>
+                  <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th>
+                </tr>
+              </thead>
+              <tbody>${tbodyHtml}</tbody>
+            </table>
+            <table class="lp-m-sign">
+              <tr>
+                <td><br>Pengelola Obat<div class="sp"></div><u><strong>Annisa Fauzia, A.Md.Farm</strong></u><br>NIP. 199510092019022001</td>
+                <td>Sanden, ${esc(PantasUI.formatTanggalId(PantasUI.todayStr()))}<br>Apoteker Penanggung Jawab<div class="sp"></div><u><strong>apt. Putri Nurul Hidayah, S.Farm</strong></u><br>NIP. 199210252022032012</td>
+              </tr>
+            </table>
+            <div class="lp-note"><strong>Keterangan :</strong> Laporan ini memuat obat/BMHP non-IFK dari 3 kategori sumber yaitu <strong>PRB</strong>, <strong>KB</strong>, dan <strong>Lainnya</strong> (pembelian mandiri, hibah, atau relokasi).</div>
+          </div>`, 'F4 landscape');
         });
 
         document.getElementById('btnCsvNearEd').onclick = () => {

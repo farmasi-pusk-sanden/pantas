@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.38.0 | index.html — Portal Utama Modern (Pencarian Cepat · Sidebar Akses Cepat · Bottom Nav 3 Menu) -->
+<!-- PANTAS v4.42.0 | index.html — Portal Utama Modern (Pencarian Cepat · Sidebar Akses Cepat · Bottom Nav 3 Menu) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>PANTAS v4.38.0 — Portal Farmasi Puskesmas Sanden</title>
-  <link rel="manifest" href="./manifest.json?v=4.38.0">
+  <title>PANTAS v4.42.0 — Portal Farmasi Puskesmas Sanden</title>
+  <link rel="manifest" href="./manifest.json?v=4.42.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.38.0">
+  <link rel="stylesheet" href="./styles.css?v=4.42.0">
 </head>
 <body class="has-bottom-nav">
   <!-- LOGIN SSO SATU PINTU -->
@@ -21,7 +21,7 @@
           <rect x="4" y="4" width="16" height="16" rx="5"/>
         </svg>
       </div>
-      <h1>PANTAS <span class="ver-badge">v4.38.0</span></h1>
+      <h1>PANTAS <span class="ver-badge">v4.42.0</span></h1>
       <p>Portal Paperless Antrian, Monitoring, dan Tata Kelola Farmasi — UPTD Puskesmas Sanden</p>
       <div id="pwaBannerAuth"></div>
       <form id="loginForm">
@@ -52,7 +52,7 @@
         <div class="idx-brand-mark">P</div>
         <div style="min-width:0;">
           <div style="font-weight:800; font-size:0.94rem; color:#0f172a; line-height:1.15;">PANTAS Farmasi</div>
-          <span class="ver-badge" id="sideVer" style="margin-left:0; margin-top:2px; display:inline-block;">v4.38.0</span>
+          <span class="ver-badge" id="sideVer" style="margin-left:0; margin-top:2px; display:inline-block;">v4.42.0</span>
         </div>
       </div>
 
@@ -95,7 +95,7 @@
           <div class="idx-brand-mark">P</div>
           <div style="min-width:0; display:flex; align-items:center; gap:7px;">
             <span style="font-weight:800; font-size:0.98rem; color:#0f172a; white-space:nowrap;">PANTAS Farmasi</span>
-            <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.38.0</span>
+            <span class="ver-badge" id="hdrVer" style="margin-left:0;">v4.42.0</span>
           </div>
         </div>
         <div class="idx-desktop-title" style="min-width:0;">
@@ -124,13 +124,13 @@
     </button>
   </nav>
 
-  <script src="./config.js?v=4.38.0"></script>
-  <script src="./api.js?v=4.38.0"></script>
-  <script src="./ui.js?v=4.38.0"></script>
+  <script src="./config.js?v=4.42.0"></script>
+  <script src="./api.js?v=4.42.0"></script>
+  <script src="./ui.js?v=4.42.0"></script>
   <script>
     (() => {
       const PAGE_MAP = {
-        kop: './kop.html', users: './users.html', antrian: './antrian.html',
+        kop: './kop.html', users: './users.html', impor: './impor.html', antrian: './antrian.html',
         psychokey: './psychokey.html', suhu: './suhu.html', ranap: './ranap.html',
         klaim: './klaim.html', medbag: './medbag.html', unit: './unit.html',
         supervisi: './supervisi.html', lplpo: './lplpo.html', vaksin: './vaksin.html',
@@ -208,8 +208,13 @@
 
       function getAllModules(session) {
         const list = Array.isArray(session.modules) ? [...session.modules] : [];
-        if (String(session.user.role || '').toUpperCase() === 'ADMIN' && !list.some(m => m.id === 'users')) {
-          list.push({ id: 'users', group: 'Administrasi', title: 'Kelola Akun', desc: 'Manajemen user SSO & peran' });
+        if (String(session.user.role || '').toUpperCase() === 'ADMIN') {
+          if (!list.some(m => m.id === 'users')) {
+            list.push({ id: 'users', group: 'Administrasi', title: 'Kelola Akun', desc: 'Manajemen user SSO & peran' });
+          }
+          if (!list.some(m => m.id === 'impor')) {
+            list.push({ id: 'impor', group: 'Administrasi', title: 'Impor Master', desc: 'Template & impor 6 tabel master CSV/Excel' });
+          }
         }
         return list;
       }
@@ -373,6 +378,7 @@
                 <div style="font-weight:700; font-size:0.9rem; color:#0f172a; margin-bottom:2px;">Pengaturan Admin</div>
                 <a href="./kop.html" class="btn" style="justify-content:space-between; text-decoration:none;"><span>Setting KOP Surat Resmi</span><span>&rsaquo;</span></a>
                 <a href="./users.html" class="btn" style="justify-content:space-between; text-decoration:none;"><span>Kelola Akun SSO &amp; Peran</span><span>&rsaquo;</span></a>
+                <a href="./impor.html" class="btn" style="justify-content:space-between; text-decoration:none;"><span>Impor Master (6 Tabel)</span><span>&rarr;</span></a>
               </div>` : ''}
             <div class="panel" style="text-align:center;">
               <div style="font-weight:700; font-size:0.9rem; color:#0f2926;">PANTAS Multi-Page PWA</div>

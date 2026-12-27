@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.38.0 | unit.html — Farmasi Unit & Kotak Emergency (Beranda · Input · Cek · Unduh) -->
+<!-- PANTAS v4.42.0 | unit.html — Farmasi Unit & Kotak Emergency (Beranda · Input · Cek · Unduh) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Farmasi Unit — PANTAS v4.38.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.38.0">
+  <title>Farmasi Unit — PANTAS v4.42.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.42.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.38.0">
+  <link rel="stylesheet" href="./styles.css?v=4.42.0">
 </head>
 <body>
-  <script src="./config.js?v=4.38.0"></script>
-  <script src="./api.js?v=4.38.0"></script>
-  <script src="./ui.js?v=4.38.0"></script>
+  <script src="./config.js?v=4.42.0"></script>
+  <script src="./api.js?v=4.42.0"></script>
+  <script src="./ui.js?v=4.42.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER', 'KOORDINATOR']);
@@ -139,8 +139,8 @@
         const unitOpts = st.units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
         body.innerHTML = `
           <div class="app-subpills">
-            <button type="button" class="${st.inputSub === 'stok' ? 'active' : ''}" data-isub="stok">Stok Unit</button>
-            <button type="button" class="${st.inputSub === 'mutasi' ? 'active' : ''}" data-isub="mutasi">Catat Mutasi</button>
+            <button type="button" class="app-subpill ${st.inputSub === 'stok' ? 'active' : ''}" data-isub="stok">Stok Unit</button>
+            <button type="button" class="app-subpill ${st.inputSub === 'mutasi' ? 'active' : ''}" data-isub="mutasi">Catat Mutasi</button>
           </div>
           ${st.inputSub === 'stok' ? `
             <div class="panel">
@@ -224,8 +224,8 @@
         const unitOpts = `<option value="">Semua Unit</option>` + st.units.map(u => `<option value="${esc(u)}" ${u === st.unitFilter ? 'selected' : ''}>${esc(u)}</option>`).join('');
         body.innerHTML = `
           <div class="app-subpills">
-            <button type="button" class="${st.cekSub === 'stok' ? 'active' : ''}" data-csub="stok">Stok Unit (${st.stok.length})</button>
-            <button type="button" class="${st.cekSub === 'mutasi' ? 'active' : ''}" data-csub="mutasi">Mutasi (${st.mutasi.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'stok' ? 'active' : ''}" data-csub="stok">Stok Unit (${st.stok.length})</button>
+            <button type="button" class="app-subpill ${st.cekSub === 'mutasi' ? 'active' : ''}" data-csub="mutasi">Mutasi (${st.mutasi.length})</button>
           </div>
           <div class="panel">
             <div class="grid-3" style="align-items:end;">
