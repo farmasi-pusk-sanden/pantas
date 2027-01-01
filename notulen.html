@@ -1,20 +1,21 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.50.0 | notulen.html — Notulen Farmasi (Beranda · Input · Cek) -->
+<!-- PANTAS v4.54.0 | notulen.html — Notulen Farmasi (Rich Text · 2 Foto · Daftar Hadir PDF · Lampiran F4) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Notulen Farmasi — PANTAS v4.50.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.50.0">
+  <title>Notulen Farmasi — PANTAS v4.54.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.54.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.50.0">
+  <link rel="stylesheet" href="./styles.css?v=4.54.0">
 </head>
 <body>
-  <script src="./config.js?v=4.50.0"></script>
-  <script src="./api.js?v=4.50.0"></script>
-  <script src="./ui.js?v=4.50.0"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="./config.js?v=4.54.0"></script>
+  <script src="./api.js?v=4.54.0"></script>
+  <script src="./ui.js?v=4.54.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -29,7 +30,16 @@
         doc:  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
       };
 
-      const st = { tab: 'beranda', items: [], editing: null, fotoDataUrl: '' };
+      const emptyFotoSlot = () => ({ existing: null, dataUrl: '', name: '', caption: '', remove: false });
+
+      const st = {
+        tab: 'beranda',
+        items: [],
+        editing: null,
+        fotoSlots: [emptyFotoSlot(), emptyFotoSlot()],
+        existingDaftarHadir: [],
+        newDaftarHadir: []
+      };
 
       const NAV_ITEMS = [
         { id: 'beranda', label: 'Beranda', icon: ICONS.home },
@@ -39,7 +49,7 @@
 
       const shell = PantasUI.mountAppShell({
         title: 'Notulen Farmasi',
-        subtitle: 'Edit, Hapus & Cetak F4',
+        subtitle: 'Rich Text · 2 Foto · Lampiran F4',
         splashTitle: 'Memuat Notulen',
         splashSub: 'Menyiapkan arsip notulen kegiatan farmasi...',
         iconSvg: ICONS.doc,
@@ -50,34 +60,248 @@
       });
       const body = shell.bodyEl;
 
+      /* ---------------- SANITASI RICH TEXT AMAN ---------------- */
+      const ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'BR', 'P', 'DIV']);
+
+      function isLikelyHtml(str) {
+        return /<\/?(b|strong|i|em|u|ul|ol|li|br|p|div)\b[^>]*>/i.test(String(str || ''));
+      }
+
+      function sanitizeRichHtml(input) {
+        const raw = String(input || '').trim();
+        if (!raw) return '';
+        if (!isLikelyHtml(raw)) {
+          return esc(raw).replace(/\r?\n/g, '<br>');
+        }
+        const tpl = document.createElement('template');
+        tpl.innerHTML = raw;
+        function cleanNode(node) {
+          const children = Array.from(node.childNodes);
+          for (const ch of children) {
+            if (ch.nodeType === Node.COMMENT_NODE) {
+              ch.remove();
+            } else if (ch.nodeType === Node.ELEMENT_NODE) {
+              const tag = ch.tagName.toUpperCase();
+              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT') {
+                ch.remove();
+              } else if (!ALLOWED_TAGS.has(tag)) {
+                cleanNode(ch);
+                while (ch.firstChild) node.insertBefore(ch.firstChild, ch);
+                ch.remove();
+              } else {
+                // Hapus semua atribut (mencegah onclick / style liar)
+                for (const attr of Array.from(ch.attributes)) ch.removeAttribute(attr.name);
+                cleanNode(ch);
+              }
+            }
+          }
+        }
+        cleanNode(tpl.content);
+        return tpl.innerHTML.trim();
+      }
+
+      function buildRteField(id, label, initialVal, isLarge) {
+        const safeHtml = sanitizeRichHtml(initialVal || '');
+        return `
+          <div class="field">
+            <label for="${id}">${esc(label)}</label>
+            <div class="rte-wrap" data-rte="${id}">
+              <div class="rte-bar" role="toolbar" aria-label="Format teks ${esc(label)}">
+                <button type="button" class="rte-btn" data-cmd="bold" title="Tebal (Bold)"><b>B</b></button>
+                <button type="button" class="rte-btn" data-cmd="italic" title="Miring (Italic)"><i>I</i></button>
+                <button type="button" class="rte-btn" data-cmd="underline" title="Garis Bawah (Underline)"><u>U</u></button>
+                <button type="button" class="rte-btn" data-cmd="insertUnorderedList" title="Poin Bullets">&bull; Bullets</button>
+                <button type="button" class="rte-btn" data-cmd="insertOrderedList" title="Daftar Bernomor">1. Angka</button>
+                <button type="button" class="rte-btn" data-cmd="removeFormat" title="Bersihkan Format">Hapus Format</button>
+              </div>
+              <div id="${id}" class="rte-area ${isLarge ? 'is-lg' : ''}" contenteditable="true" spellcheck="false">${safeHtml}</div>
+            </div>
+          </div>`;
+      }
+
+      function bindRteToolbars(root) {
+        root.querySelectorAll('.rte-wrap').forEach(wrap => {
+          const area = wrap.querySelector('.rte-area');
+          wrap.querySelectorAll('.rte-btn').forEach(btn => {
+            btn.onmousedown = (e) => { e.preventDefault(); };
+            btn.onclick = () => {
+              const cmd = btn.dataset.cmd;
+              area.focus();
+              try { document.execCommand(cmd, false, null); } catch (_) {}
+            };
+          });
+        });
+      }
+
+      /* ---------------- UTILITAS FILE BASE64 & PDF.JS ---------------- */
+      function base64ToUint8(b64) {
+        const bin = atob(b64);
+        const len = bin.length;
+        const out = new Uint8Array(len);
+        for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function fetchDriveFileDataUrl(fileId) {
+        const res = await PantasAPI.request('notulen.getFileBase64', { fileId });
+        if (!res || !res.data || !res.data.base64) return null;
+        return {
+          name: res.data.name || '',
+          mime: res.data.mime || 'application/octet-stream',
+          base64: res.data.base64,
+          dataUrl: `data:${res.data.mime || 'application/octet-stream'};base64,${res.data.base64}`
+        };
+      }
+
+      async function renderPdfBase64ToImages(base64, maxPages) {
+        const limit = maxPages || 15;
+        if (!window.pdfjsLib) return [];
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const bytes = base64ToUint8(base64);
+        const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+        const total = Math.min(pdf.numPages, limit);
+        const imgs = [];
+        for (let p = 1; p <= total; p++) {
+          const page = await pdf.getPage(p);
+          const vp = page.getViewport({ scale: 1.7 });
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(vp.width);
+          cv.height = Math.round(vp.height);
+          const ctx = cv.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          imgs.push({ page: p, total: pdf.numPages, dataUrl: cv.toDataURL('image/jpeg', 0.88) });
+        }
+        return imgs;
+      }
+
+      function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const rd = new FileReader();
+          rd.onload = () => resolve(String(rd.result || ''));
+          rd.onerror = () => reject(new Error('Gagal membaca file: ' + file.name));
+          rd.readAsDataURL(file);
+        });
+      }
+
+      function formatBadge(item) {
+        const ext = String(item.ext || (item.name || '').split('.').pop() || '').toUpperCase();
+        if (item.convertedToPdf) return `<span class="chip chip-ok">WORD &rarr; PDF</span>`;
+        if (item.isPdf || ext === 'PDF') return `<span class="chip chip-ok">PDF</span>`;
+        if (item.isImage || ['JPG', 'JPEG', 'PNG', 'WEBP'].includes(ext)) return `<span class="chip chip-info">FOTO</span>`;
+        if (item.isWord || ['DOC', 'DOCX'].includes(ext)) return `<span class="chip chip-warn">WORD</span>`;
+        return `<span class="chip chip-info">${esc(ext || 'FILE')}</span>`;
+      }
+
+      /* ---------------- CETAK F4 + LAMPIRAN NOTULEN (1 PDF) ---------------- */
       async function printOne(id) {
         const r = st.items.find(x => String(x.id) === String(id));
         if (!r) { PantasUI.toast('Data notulen tidak ditemukan.', 'err'); return; }
         const kop = await PantasUI.ensureKop();
         const apt = (kop.officials && kop.officials.APOTEKER) || { nama: 'apt. Putri Nurul Hidayah, S.Farm', nip: '199210252022032012' };
-        const fotoLinks = (r.fotos || []).map((f, i) => `<div>Foto ${i + 1}: ${esc(f.url || '')}</div>`).join('');
-        PantasUI.printHtml(`
-          <div class="f4-doc" style="padding:12mm 16mm;">
+
+        const susunanHtml = sanitizeRichHtml(r.susunanAcara || '') || '-';
+        const rangkumanHtml = sanitizeRichHtml(r.rangkuman || '') || '-';
+
+        // Ambil foto kegiatan (maks 2) via backend agar bebas blokir CORS Drive
+        const fotoItems = (r.fotos || []).slice(0, 2);
+        const fotoData = [];
+        for (let i = 0; i < fotoItems.length; i++) {
+          const f = fotoItems[i];
+          let srcUrl = '';
+          if (f.id) {
+            try {
+              const d = await fetchDriveFileDataUrl(f.id);
+              if (d && d.dataUrl) srcUrl = d.dataUrl;
+            } catch (_) {}
+          }
+          if (!srcUrl && f.url) srcUrl = f.url;
+          if (srcUrl) fotoData.push({ srcUrl, caption: f.caption || `Foto Kegiatan ${i + 1}`, url: f.url || '' });
+        }
+
+        // Ambil lampiran Daftar Hadir (gambar atau PDF / Word->PDF dirender per halaman agar tergabung jadi 1 PDF)
+        const dhItems = Array.isArray(r.daftarHadir) ? r.daftarHadir : [];
+        const dhRendered = [];
+        for (const dh of dhItems) {
+          const pdfFileId = dh.pdfId || (dh.isPdf ? dh.id : '');
+          if (pdfFileId) {
+            try {
+              const d = await fetchDriveFileDataUrl(pdfFileId);
+              if (d && d.base64) {
+                const pages = await renderPdfBase64ToImages(d.base64, 15);
+                if (pages.length) {
+                  pages.forEach(pg => dhRendered.push({ type: 'img', dataUrl: pg.dataUrl, label: `${dh.name || 'Daftar Hadir'} (Hal. ${pg.page}/${pg.total})` }));
+                  continue;
+                }
+              }
+            } catch (_) {}
+          }
+          if (dh.isImage && dh.id) {
+            try {
+              const d = await fetchDriveFileDataUrl(dh.id);
+              if (d && d.dataUrl) {
+                dhRendered.push({ type: 'img', dataUrl: d.dataUrl, label: dh.name || 'Daftar Hadir' });
+                continue;
+              }
+            } catch (_) {}
+          }
+          dhRendered.push({ type: 'link', name: dh.name || 'Daftar Hadir', url: dh.pdfUrl || dh.url || '', ext: dh.ext || '' });
+        }
+
+        const hasDh = dhRendered.length > 0;
+        const hasFoto = fotoData.length > 0;
+        const lampHeaderMeta = `<div style="font-size:8.8pt; margin-bottom:8px; color:#334155;"><strong>Agenda:</strong> ${esc(r.judul)} &nbsp;|&nbsp; <strong>Tanggal:</strong> ${esc(r.tanggal)} &nbsp;|&nbsp; <strong>Tempat:</strong> ${esc(r.tempat || '-')}</div>`;
+
+        const dhPageHtml = hasDh
+          ? `<div class="ntl-lampiran-page">
+               ${PantasUI.buildKopHeaderHtml(kop)}
+               <div class="ntl-lampiran-head">LAMPIRAN NOTULEN — DAFTAR HADIR</div>
+               ${lampHeaderMeta}
+               ${dhRendered.map(item => item.type === 'img'
+                 ? `<div class="ntl-dh-page"><img src="${item.dataUrl}" alt="${esc(item.label)}"><div class="ntl-foto-cap">${esc(item.label)}</div></div>`
+                 : `<div style="border:1px solid #222; padding:8px; margin-top:6px; font-size:9pt;"><strong>${esc(item.name)}</strong>${item.url ? ` — <span style="word-break:break-all;">${esc(item.url)}</span>` : ''}<div style="font-size:8pt; color:#475569;">(File non-PDF belum terkonversi otomatis; dapat dibuka melalui tautan Drive di atas.)</div></div>`
+               ).join('')}
+             </div>`
+          : '';
+
+        const fotoPageHtml = hasFoto
+          ? `<div class="ntl-lampiran-page">
+               ${PantasUI.buildKopHeaderHtml(kop)}
+               <div class="ntl-lampiran-head">LAMPIRAN NOTULEN — DOKUMENTASI FOTO KEGIATAN</div>
+               ${lampHeaderMeta}
+               <div class="ntl-foto-grid">${fotoData.map((f, i) => `<div class="ntl-foto-card"><img src="${f.srcUrl}" alt="${esc(f.caption)}"><div class="ntl-foto-cap"><strong>Foto ${i + 1}:</strong> ${esc(f.caption)}</div></div>`).join('')}</div>
+             </div>`
+          : '';
+
+        const tdStyle = 'border:1px solid #222; padding:5px 8px; vertical-align:top;';
+        const thStyle = 'border:1px solid #222; padding:5px 8px; width:165px; text-align:left; font-weight:700; background:#fff;';
+
+        const html = `
+          <div class="f4-doc" style="padding:10mm 14mm;">
             ${PantasUI.buildKopHeaderHtml(kop)}
             <div class="f4-title">NOTULEN KEGIATAN FARMASI</div>
-            <table style="margin-bottom:12px;">
-              <tr><th style="width:160px; text-align:left;">Judul / Agenda</th><td>${esc(r.judul)}</td></tr>
-              <tr><th style="text-align:left;">Hari / Tanggal</th><td>${esc(r.tanggal)}</td></tr>
-              <tr><th style="text-align:left;">Waktu</th><td>${esc(r.jam || '-')}</td></tr>
-              <tr><th style="text-align:left;">Tempat</th><td>${esc(r.tempat || '-')}</td></tr>
+            <table style="width:100%; border-collapse:collapse; border:1px solid #222; margin-bottom:12px; font-size:9.3pt;">
+              <tbody>
+                <tr><th style="${thStyle}">JUDUL / AGENDA</th><td style="${tdStyle}">${esc(r.judul)}</td></tr>
+                <tr><th style="${thStyle}">HARI / TANGGAL</th><td style="${tdStyle}">${esc(r.tanggal)}</td></tr>
+                <tr><th style="${thStyle}">WAKTU</th><td style="${tdStyle}">${esc(r.jam || '-')}</td></tr>
+                <tr><th style="${thStyle}">TEMPAT</th><td style="${tdStyle}">${esc(r.tempat || '-')}</td></tr>
+              </tbody>
             </table>
-            <div style="font-weight:700; margin:10px 0 4px;">Susunan Acara</div>
-            <div style="white-space:pre-line; border:1px solid #333; padding:8px; min-height:60px;">${esc(r.susunanAcara || '-')}</div>
-            <div style="font-weight:700; margin:12px 0 4px;">Rangkuman / Hasil Pembahasan</div>
-            <div style="white-space:pre-line; border:1px solid #333; padding:8px; min-height:110px;">${esc(r.rangkuman || '-')}</div>
-            ${fotoLinks ? `<div style="margin-top:10px; font-size:8.5pt;"><strong>Dokumentasi:</strong>${fotoLinks}</div>` : ''}
-            <div style="display:flex; justify-content:space-between; margin-top:26px; font-size:9.5pt;">
+            <div style="font-weight:700; margin:10px 0 4px; font-size:9.8pt;">Susunan Acara</div>
+            <div class="ntl-rich-box" style="min-height:56px;">${susunanHtml}</div>
+            <div style="font-weight:700; margin:12px 0 4px; font-size:9.8pt;">Rangkuman / Hasil Pembahasan</div>
+            <div class="ntl-rich-box" style="min-height:110px;">${rangkumanHtml}</div>
+            <div style="display:flex; justify-content:space-between; margin-top:26px; font-size:9.5pt; page-break-inside:avoid;">
               <div><div>Mengetahui,</div><div>Apoteker Penanggung Jawab</div><div style="height:56px;"></div><div style="font-weight:700; text-decoration:underline;">${esc(apt.nama)}</div><div>NIP. ${esc(apt.nip)}</div></div>
               <div><div>Sanden, ${esc(r.tanggal)}</div><div>Notulis</div><div style="height:56px;"></div><div style="font-weight:700; text-decoration:underline;">${esc(r.notulisNama || '-')}</div><div>${r.notulisNip ? 'NIP. ' + esc(r.notulisNip) : ''}</div></div>
             </div>
-          </div>`, 'F4 portrait');
+            ${dhPageHtml}
+            ${fotoPageHtml}
+          </div>`;
+        PantasUI.printHtml(html, 'F4 portrait');
       }
 
+      /* ---------------- LOAD & DRAW ---------------- */
       async function load() {
         const res = await PantasAPI.request('notulen.list', {});
         st.items = (res.data && res.data.items) || [];
@@ -90,9 +314,24 @@
         return drawCek();
       }
 
+      function resetFormState(item) {
+        st.editing = item || null;
+        st.fotoSlots = [emptyFotoSlot(), emptyFotoSlot()];
+        if (item && Array.isArray(item.fotos)) {
+          item.fotos.slice(0, 2).forEach((f, idx) => {
+            if (f && f.url) {
+              st.fotoSlots[idx] = { existing: f, dataUrl: '', name: f.name || `Foto ${idx + 1}`, caption: f.caption || '', remove: false };
+            }
+          });
+        }
+        st.existingDaftarHadir = (item && Array.isArray(item.daftarHadir)) ? item.daftarHadir.slice() : [];
+        st.newDaftarHadir = [];
+      }
+
       function drawBeranda() {
         const latest = st.items[0];
         const withFoto = st.items.filter(x => x.fotos && x.fotos.length).length;
+        const withDh = st.items.filter(x => x.daftarHadir && x.daftarHadir.length).length;
         body.innerHTML = `
           <div class="app-hero">
             <div>
@@ -101,15 +340,58 @@
               <div style="font-size:0.8rem; opacity:0.9; margin-top:3px;">${latest ? `Terbaru: ${esc(latest.judul)} (${esc(latest.tanggal)})` : 'Belum ada kegiatan tercatat'}</div>
             </div>
           </div>
-          <div class="kpi-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
             <div class="kpi-card"><div class="kpi-label">Total Notulen</div><div class="kpi-value">${st.items.length}</div></div>
             <div class="kpi-card ok"><div class="kpi-label">Dengan Foto</div><div class="kpi-value">${withFoto}</div></div>
+            <div class="kpi-card ok"><div class="kpi-label">Daftar Hadir</div><div class="kpi-value">${withDh}</div></div>
           </div>
           <div class="panel" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span class="small muted">Segarkan daftar arsip notulen.</span>
             <button type="button" class="btn btn-sm" id="btnNtlReload">Muat Ulang</button>
           </div>`;
         document.getElementById('btnNtlReload').onclick = () => PantasUI.withLoader(document.getElementById('btnNtlReload'), 'Memuat...', load);
+      }
+
+      function renderFotoSlotCard(idx) {
+        const s = st.fotoSlots[idx];
+        const hasPreview = !!s.dataUrl;
+        const hasExisting = !s.remove && !!(s.existing && s.existing.url);
+        return `
+          <div class="ntl-foto-slot" data-slot="${idx}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong class="small">Foto Kegiatan ${idx + 1}</strong>
+              ${(hasPreview || hasExisting) ? `<button type="button" class="btn btn-sm btn-danger" data-clear-foto="${idx}">Hapus</button>` : ''}
+            </div>
+            ${hasPreview ? `<img class="ntl-foto-thumb" src="${s.dataUrl}" alt="Foto ${idx + 1}">` : (hasExisting ? `<div class="small muted">Foto tersimpan di Drive: <a href="${esc(s.existing.url)}" target="_blank" rel="noopener">Lihat</a></div>` : `<div class="small muted">Belum ada foto</div>`)}
+            <input type="file" accept="image/*" data-foto-input="${idx}">
+            <input type="text" data-foto-cap="${idx}" value="${esc(s.caption || '')}" placeholder="Keterangan foto (opsional)">
+          </div>`;
+      }
+
+      function renderDhListHtml() {
+        const existingHtml = st.existingDaftarHadir.map((d, i) => `
+          <div class="ntl-dh-item">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              ${formatBadge(d)}
+              <span>${esc(d.name || 'Daftar Hadir')}</span>
+              ${d.pdfUrl || d.url ? `<a href="${esc(d.pdfUrl || d.url)}" target="_blank" rel="noopener" class="small">Lihat</a>` : ''}
+            </div>
+            <button type="button" class="btn btn-sm btn-danger" data-del-dh-old="${i}">Hapus</button>
+          </div>`).join('');
+
+        const newHtml = st.newDaftarHadir.map((d, i) => `
+          <div class="ntl-dh-item" style="border-color:#0f766e; background:#f0fdfa;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="chip chip-ok">BARU</span>
+              <span>${esc(d.name)}</span>
+              <span class="small muted">(${Math.max(1, Math.round(d.size / 1024))} KB)</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger" data-del-dh-new="${i}">Batal</button>
+          </div>`).join('');
+
+        return (existingHtml || newHtml)
+          ? `<div class="ntl-dh-list">${existingHtml}${newHtml}</div>`
+          : `<div class="small muted" style="margin-top:6px;">Belum ada file daftar hadir dilampirkan.</div>`;
       }
 
       function drawInput() {
@@ -130,46 +412,150 @@
                 <div class="field"><label for="ntlTempat">Tempat</label><input type="text" id="ntlTempat" value="${esc(r.tempat || '')}"></div>
               </div>
               <div class="field"><label for="ntlJudul">Judul / Agenda Kegiatan</label><input type="text" id="ntlJudul" value="${esc(r.judul || '')}" required></div>
-              <div class="field"><label for="ntlSusunan">Susunan Acara</label><textarea id="ntlSusunan" rows="3" placeholder="1. Pembukaan&#10;2. Materi / Pembahasan&#10;3. Tanya Jawab &amp; Penutup">${esc(r.susunanAcara || '')}</textarea></div>
-              <div class="field"><label for="ntlRangkuman">Rangkuman / Hasil Pembahasan</label><textarea id="ntlRangkuman" rows="4" required>${esc(r.rangkuman || '')}</textarea></div>
+              ${buildRteField('ntlSusunan', 'Susunan Acara', r.susunanAcara || '', false)}
+              ${buildRteField('ntlRangkuman', 'Rangkuman / Hasil Pembahasan', r.rangkuman || '', true)}
               <div class="grid-3">
                 <div class="field"><label for="ntlNotulis">Nama Notulis</label><input type="text" id="ntlNotulis" value="${esc(r.notulisNama || '')}"></div>
                 <div class="field"><label for="ntlNip">NIP Notulis</label><input type="text" id="ntlNip" value="${esc(r.notulisNip || '')}" placeholder="Opsional"></div>
-                <div class="field"><label for="ntlFoto">Foto Dokumentasi (opsional)</label><input type="file" id="ntlFoto" accept="image/*"></div>
+                <div class="field">
+                  <label for="ntlDhInput">Upload Daftar Hadir (PDF, Word, Foto, dll)</label>
+                  <input type="file" id="ntlDhInput" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                </div>
+              </div>
+              <div class="field">
+                <div class="small muted">File Word (.doc/.docx) otomatis dikonversi ke PDF bila layanan lanjutan Drive API aktif di Apps Script. File PDF &amp; foto daftar hadir akan <strong>digabung otomatis menjadi 1 dokumen PDF</strong> saat Cetak F4 (halaman <strong>Lampiran Notulen</strong>).</div>
+                <div id="ntlDhWrap">${renderDhListHtml()}</div>
+              </div>
+              <div class="field">
+                <label>Foto Kegiatan (Maksimal 2 Foto — tampil di Lampiran Notulen)</label>
+                <div class="ntl-foto-slots" id="ntlFotoSlots">
+                  ${renderFotoSlotCard(0)}
+                  ${renderFotoSlotCard(1)}
+                </div>
               </div>
               <button type="submit" class="btn btn-primary btn-block" id="btnNtlSave">${st.editing ? 'Perbarui Notulen' : 'Simpan Notulen'}</button>
             </form>
           </div>`;
 
-        const cnl = document.getElementById('btnNtlCancel');
-        if (cnl) cnl.onclick = () => { st.editing = null; st.fotoDataUrl = ''; drawInput(); };
+        bindRteToolbars(body);
 
-        document.getElementById('ntlFoto').onchange = async (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) { st.fotoDataUrl = ''; return; }
-          try {
-            st.fotoDataUrl = await PantasUI.compressImage(f, 1000, 0.78, 'image/jpeg');
-            PantasUI.toast('Foto dokumentasi siap diunggah.', 'ok');
-          } catch (err) { PantasUI.toast(err.message || 'Gagal kompres foto.', 'err'); }
+        const cnl = document.getElementById('btnNtlCancel');
+        if (cnl) cnl.onclick = () => { resetFormState(null); drawInput(); };
+
+        function bindFotoEvents() {
+          const wrap = document.getElementById('ntlFotoSlots');
+          if (!wrap) return;
+          wrap.querySelectorAll('[data-foto-input]').forEach(inp => {
+            inp.onchange = async (e) => {
+              const idx = Number(inp.dataset.fotoInput);
+              const f = e.target.files && e.target.files[0];
+              if (!f) return;
+              try {
+                const compressed = await PantasUI.compressImage(f, 1100, 0.8, 'image/jpeg');
+                st.fotoSlots[idx].dataUrl = compressed;
+                st.fotoSlots[idx].name = f.name || `Foto ${idx + 1}`;
+                st.fotoSlots[idx].remove = false;
+                wrap.innerHTML = renderFotoSlotCard(0) + renderFotoSlotCard(1);
+                bindFotoEvents();
+                PantasUI.toast(`Foto ${idx + 1} siap diunggah.`, 'ok');
+              } catch (err) { PantasUI.toast(err.message || 'Gagal memproses foto.', 'err'); }
+            };
+          });
+          wrap.querySelectorAll('[data-foto-cap]').forEach(inp => {
+            inp.oninput = () => {
+              const idx = Number(inp.dataset.fotoCap);
+              st.fotoSlots[idx].caption = inp.value;
+            };
+          });
+          wrap.querySelectorAll('[data-clear-foto]').forEach(btn => {
+            btn.onclick = () => {
+              const idx = Number(btn.dataset.clearFoto);
+              st.fotoSlots[idx] = { existing: null, dataUrl: '', name: '', caption: '', remove: true };
+              wrap.innerHTML = renderFotoSlotCard(0) + renderFotoSlotCard(1);
+              bindFotoEvents();
+            };
+          });
+        }
+        bindFotoEvents();
+
+        function bindDhEvents() {
+          const wrap = document.getElementById('ntlDhWrap');
+          if (!wrap) return;
+          wrap.querySelectorAll('[data-del-dh-old]').forEach(btn => {
+            btn.onclick = () => {
+              st.existingDaftarHadir.splice(Number(btn.dataset.delDhOld), 1);
+              wrap.innerHTML = renderDhListHtml();
+              bindDhEvents();
+            };
+          });
+          wrap.querySelectorAll('[data-del-dh-new]').forEach(btn => {
+            btn.onclick = () => {
+              st.newDaftarHadir.splice(Number(btn.dataset.delDhNew), 1);
+              wrap.innerHTML = renderDhListHtml();
+              bindDhEvents();
+            };
+          });
+        }
+        bindDhEvents();
+
+        document.getElementById('ntlDhInput').onchange = async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          for (const f of files) {
+            if (f.size > 12 * 1024 * 1024) {
+              PantasUI.toast(`${f.name} melebihi batas 12 MB.`, 'warn');
+              continue;
+            }
+            try {
+              const dataUrl = await readFileAsDataUrl(f);
+              st.newDaftarHadir.push({ name: f.name, mime: f.type || 'application/octet-stream', size: f.size, dataUrl });
+            } catch (err) {
+              PantasUI.toast(err.message || 'Gagal membaca file.', 'err');
+            }
+          }
+          e.target.value = '';
+          const wrap = document.getElementById('ntlDhWrap');
+          wrap.innerHTML = renderDhListHtml();
+          bindDhEvents();
+          PantasUI.toast('File daftar hadir ditambahkan.', 'ok');
         };
 
         document.getElementById('ntlForm').onsubmit = (e) => {
           e.preventDefault();
+          const susunanHtml = sanitizeRichHtml(document.getElementById('ntlSusunan').innerHTML);
+          const rangkumanHtml = sanitizeRichHtml(document.getElementById('ntlRangkuman').innerHTML);
+          if (!rangkumanHtml) {
+            PantasUI.toast('Rangkuman / hasil pembahasan wajib diisi.', 'warn');
+            return;
+          }
           PantasUI.withLoader(document.getElementById('btnNtlSave'), 'Menyimpan...', async () => {
-            await PantasAPI.enqueueWrite('notulen.save', {
+            const res = await PantasAPI.enqueueWrite('notulen.save', {
               id: st.editing ? st.editing.id : undefined,
               tanggal: document.getElementById('ntlTgl').value,
               jam: document.getElementById('ntlJam').value.trim(),
               tempat: document.getElementById('ntlTempat').value.trim(),
               judul: document.getElementById('ntlJudul').value.trim(),
-              susunanAcara: document.getElementById('ntlSusunan').value.trim(),
-              rangkuman: document.getElementById('ntlRangkuman').value.trim(),
+              susunanAcara: susunanHtml,
+              rangkuman: rangkumanHtml,
               notulisNama: document.getElementById('ntlNotulis').value.trim(),
               notulisNip: document.getElementById('ntlNip').value.trim(),
-              fotoDataUrl: st.fotoDataUrl
+              fotoSlots: st.fotoSlots.map(s => ({
+                existing: s.existing,
+                dataUrl: s.dataUrl || '',
+                name: s.name || '',
+                caption: s.caption || '',
+                remove: !!s.remove
+              })),
+              existingDaftarHadir: st.existingDaftarHadir,
+              daftarHadirFiles: st.newDaftarHadir
             });
-            PantasUI.toast(st.editing ? 'Notulen diperbarui.' : 'Notulen berhasil disimpan.', 'ok');
-            st.editing = null; st.fotoDataUrl = '';
+            const notes = res && res.data && Array.isArray(res.data.conversionNotes) ? res.data.conversionNotes : [];
+            if (notes.length) {
+              PantasUI.toast('Notulen tersimpan. Catatan Word→PDF: ' + notes[0], 'warn');
+            } else {
+              PantasUI.toast(st.editing ? 'Notulen diperbarui.' : 'Notulen berhasil disimpan.', 'ok');
+            }
+            resetFormState(null);
             await load();
             shell.setTab('cek');
           });
@@ -177,9 +563,17 @@
       }
 
       function drawCek() {
-        const tbl = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Tanggal</th><th>Judul / Agenda</th><th>Tempat</th><th>Notulis</th><th>Foto</th><th>Aksi</th></tr></thead><tbody>${st.items.length ? st.items.map(r => `<tr><td class="nowrap">${esc(r.tanggal)}</td><td><strong>${esc(r.judul)}</strong></td><td>${esc(r.tempat || '-')}</td><td>${esc(r.notulisNama || '-')}</td><td>${(r.fotos && r.fotos.length) ? `<a href="${esc(r.fotos[0].url)}" target="_blank" rel="noopener">Lihat</a>` : '-'}</td><td><div style="display:flex; gap:6px;"><button type="button" class="btn btn-sm" data-print="${esc(r.id)}">Cetak F4</button>${canWrite ? `<button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button>` : ''}</div></td></tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada notulen tercatat.</td></tr>'}</tbody></table></div>`;
+        const tbl = `<div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Tanggal</th><th>Judul / Agenda</th><th>Tempat</th><th>Notulis</th><th>Lampiran</th><th>Aksi</th></tr></thead><tbody>${st.items.length ? st.items.map(r => {
+          const nf = (r.fotos || []).length;
+          const nd = (r.daftarHadir || []).length;
+          return `<tr><td class="nowrap">${esc(r.tanggal)}</td><td><strong>${esc(r.judul)}</strong></td><td>${esc(r.tempat || '-')}</td><td>${esc(r.notulisNama || '-')}</td><td class="small">${nf ? `Foto: ${nf}/2` : 'Foto: 0'}${nd ? `<br>Daftar Hadir: ${nd}` : ''}</td><td><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn btn-sm" data-print="${esc(r.id)}">Cetak F4</button>${canWrite ? `<button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button>` : ''}</div></td></tr>`;
+        }).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;">Belum ada notulen tercatat.</td></tr>'}</tbody></table></div>`;
 
-        const cards = `<div class="p-card-list">${st.items.length ? st.items.map(r => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(r.judul)}</strong><div class="small muted">${esc(r.tanggal)} &middot; ${esc(r.tempat || '-')}</div></div></div><div class="small muted" style="margin:4px 0 8px;">Notulis: ${esc(r.notulisNama || '-')}</div><div style="display:flex; flex-wrap:wrap; gap:6px;"><button type="button" class="btn btn-sm" data-print="${esc(r.id)}">Cetak F4</button>${(r.fotos && r.fotos.length) ? `<a class="btn btn-sm" href="${esc(r.fotos[0].url)}" target="_blank" rel="noopener">Foto</a>` : ''}${canWrite ? `<button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button>` : ''}</div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada notulen tercatat.</div>'}</div>`;
+        const cards = `<div class="p-card-list">${st.items.length ? st.items.map(r => {
+          const nf = (r.fotos || []).length;
+          const nd = (r.daftarHadir || []).length;
+          return `<div class="p-card"><div class="p-card-head"><div><strong>${esc(r.judul)}</strong><div class="small muted">${esc(r.tanggal)} &middot; ${esc(r.tempat || '-')}</div></div></div><div class="small muted" style="margin:4px 0 8px;">Notulis: ${esc(r.notulisNama || '-')} &middot; Foto ${nf}/2 &middot; Daftar Hadir: ${nd}</div><div style="display:flex; flex-wrap:wrap; gap:6px;"><button type="button" class="btn btn-sm" data-print="${esc(r.id)}">Cetak F4</button>${canWrite ? `<button type="button" class="btn btn-sm" data-edit="${esc(r.id)}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del="${esc(r.id)}">Hapus</button>` : ''}</div></div>`;
+        }).join('') : '<div class="panel muted" style="text-align:center;">Belum ada notulen tercatat.</div>'}</div>`;
 
         body.innerHTML = tbl + cards;
 
@@ -190,7 +584,7 @@
           btn.onclick = () => {
             const hit = st.items.find(x => String(x.id) === String(btn.dataset.edit));
             if (!hit) return;
-            st.editing = hit; st.fotoDataUrl = '';
+            resetFormState(hit);
             shell.setTab('input');
           };
         });

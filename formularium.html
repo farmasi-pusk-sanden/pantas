@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.50.0 | formularium.html — Perpustakaan Formularium dengan E-Book Flipbook Reader -->
+<!-- PANTAS v4.54.0 | formularium.html — Perpustakaan Formularium dengan E-Book Flipbook Reader -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Formularium Farmasi — PANTAS v4.50.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.50.0">
+  <title>Formularium Farmasi — PANTAS v4.54.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.54.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.50.0">
+  <link rel="stylesheet" href="./styles.css?v=4.54.0">
   <style>
     /* Inline E-Book Flipbook Reader (3D page-turn effect) */
     .fb-overlay {
@@ -181,9 +181,9 @@
   </style>
 </head>
 <body>
-  <script src="./config.js?v=4.50.0"></script>
-  <script src="./api.js?v=4.50.0"></script>
-  <script src="./ui.js?v=4.50.0"></script>
+  <script src="./config.js?v=4.54.0"></script>
+  <script src="./api.js?v=4.54.0"></script>
+  <script src="./ui.js?v=4.54.0"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script>
     (() => {
@@ -191,6 +191,7 @@
       if (!session) return;
       const esc = PantasUI.esc;
       const canWrite = ['ADMIN', 'PETUGAS'].includes(session.user.role);
+      const isAdmin = session.user.role === 'ADMIN';
 
       const ICONS = {
         list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
@@ -200,7 +201,7 @@
       const BOOK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>`;
       const THEMES = ['theme-teal', 'theme-blue', 'theme-slate', 'theme-amber'];
 
-      const st = { tab: 'lib', items: [], fileDataUrl: '' };
+      const st = { tab: 'lib', items: [], fileDataUrl: '', editing: null };
 
       const fb = {
         pdfDoc: null,
@@ -464,23 +465,56 @@
           return;
         }
 
+        const ed = st.editing;
         body.innerHTML = `
           <div class="panel" style="margin-bottom:14px;">
-            <h3 style="margin:0 0 12px; font-size:1rem;">Tambah Edisi Formularium</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+              <h3 style="margin:0; font-size:1rem;">${ed ? 'Edit Edisi Formularium' : 'Tambah Edisi Formularium'}</h3>
+              ${ed ? '<button type="button" class="btn btn-sm" id="btnFrmCancel">Batal Edit</button>' : ''}
+            </div>
             <form id="frmForm" class="grid-3">
-              <div class="field"><label for="frmTahun">Edisi Tahun</label><input type="number" id="frmTahun" min="2020" max="2040" value="${new Date().getFullYear()}" required></div>
-              <div class="field"><label for="frmJudul">Judul Dokumen</label><input type="text" id="frmJudul" placeholder="Formularium Puskesmas Sanden" required></div>
-              <div class="field"><label for="frmUrl">Tautan Google Drive / PDF (opsional)</label><input type="url" id="frmUrl" placeholder="https://drive.google.com/..."></div>
-              <div class="field"><label for="frmFile">Atau Unggah File PDF</label><input type="file" id="frmFile" accept="application/pdf"></div>
-              <div style="display:flex; align-items:flex-end; margin-bottom:14px;"><button type="submit" class="btn btn-primary btn-block" id="btnFrmSave">Simpan Edisi Formularium</button></div>
+              <div class="field"><label for="frmTahun">Edisi Tahun</label><input type="number" id="frmTahun" min="2020" max="2040" value="${esc(ed ? ed.edisiTahun : new Date().getFullYear())}" required></div>
+              <div class="field"><label for="frmJudul">Judul Dokumen</label><input type="text" id="frmJudul" value="${esc(ed ? ed.judul : '')}" placeholder="Formularium Puskesmas Sanden" required></div>
+              <div class="field"><label for="frmUrl">Tautan Google Drive / PDF (opsional)</label><input type="url" id="frmUrl" value="${esc(ed ? (ed.driveUrl || '') : '')}" placeholder="https://drive.google.com/..."></div>
+              <div class="field"><label for="frmFile">${ed ? 'Ganti File PDF (opsional)' : 'Atau Unggah File PDF'}</label><input type="file" id="frmFile" accept="application/pdf"></div>
+              <div style="display:flex; align-items:flex-end; margin-bottom:14px;"><button type="submit" class="btn btn-primary btn-block" id="btnFrmSave">${ed ? 'Perbarui Edisi' : 'Simpan Edisi Formularium'}</button></div>
             </form>
+            ${ed ? '<div class="small muted">Kosongkan unggah file jika tetap ingin mempertahankan dokumen PDF saat ini.</div>' : ''}
           </div>
-          <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Edisi</th><th>Judul</th><th>Tgl Upload</th><th>Pengunggah</th><th>Dokumen</th></tr></thead><tbody>${st.items.length ? st.items.map((x, idx) => `<tr><td><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}${idx === 0 ? ' · Terbaru' : ''}</span></td><td><strong>${esc(x.judul)}</strong></td><td>${esc(x.tglUpload || '-')}</td><td>${esc(x.uploadedBy || '-')}</td><td>${x.driveUrl ? `<button type="button" class="btn btn-sm btn-primary" data-read-idx="${idx}">Baca E-Book</button>` : '<span class="muted small">-</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada dokumen formularium.</td></tr>'}</tbody></table></div>
-          <div class="p-card-list">${st.items.length ? st.items.map((x, idx) => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(x.judul)}</strong><div class="small muted">${esc(x.tglUpload || '-')} · ${esc(x.uploadedBy || '-')}</div></div><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}</span></div>${x.driveUrl ? `<button type="button" class="btn btn-sm btn-primary" style="margin-top:8px;" data-read-idx="${idx}">Baca E-Book</button>` : ''}</div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada dokumen formularium.</div>'}</div>`;
+          <div class="panel table-wrap desktop-only-tbl"><table><thead><tr><th>Edisi</th><th>Judul</th><th>Tgl Upload</th><th>Pengunggah</th><th>Aksi</th></tr></thead><tbody>${st.items.length ? st.items.map((x, idx) => `<tr><td><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}${idx === 0 ? ' · Terbaru' : ''}</span></td><td><strong>${esc(x.judul)}</strong></td><td>${esc(x.tglUpload || '-')}</td><td>${esc(x.uploadedBy || '-')}</td><td><div style="display:flex; gap:6px; flex-wrap:wrap;">${x.driveUrl ? `<button type="button" class="btn btn-sm btn-primary" data-read-idx="${idx}">Baca E-Book</button>` : ''}${isAdmin ? `<button type="button" class="btn btn-sm" data-edit-idx="${idx}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del-idx="${idx}">Hapus</button>` : ''}</div></td></tr>`).join('') : '<tr><td colspan="5" class="muted" style="text-align:center;">Belum ada dokumen formularium.</td></tr>'}</tbody></table></div>
+          <div class="p-card-list">${st.items.length ? st.items.map((x, idx) => `<div class="p-card"><div class="p-card-head"><div><strong>${esc(x.judul)}</strong><div class="small muted">${esc(x.tglUpload || '-')} · ${esc(x.uploadedBy || '-')}</div></div><span class="chip ${idx === 0 ? 'chip-ok' : 'chip-info'}">${esc(x.edisiTahun)}</span></div><div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">${x.driveUrl ? `<button type="button" class="btn btn-sm btn-primary" data-read-idx="${idx}">Baca E-Book</button>` : ''}${isAdmin ? `<button type="button" class="btn btn-sm" data-edit-idx="${idx}">Edit</button><button type="button" class="btn btn-sm btn-danger" data-del-idx="${idx}">Hapus</button>` : ''}</div></div>`).join('') : '<div class="panel muted" style="text-align:center;">Belum ada dokumen formularium.</div>'}</div>`;
 
         body.querySelectorAll('[data-read-idx]').forEach(btn => {
           btn.onclick = () => openFlipbook(st.items[Number(btn.dataset.readIdx)]);
         });
+        body.querySelectorAll('[data-edit-idx]').forEach(btn => {
+          btn.onclick = () => {
+            st.editing = st.items[Number(btn.dataset.editIdx)] || null;
+            st.fileDataUrl = '';
+            draw();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+        });
+        body.querySelectorAll('[data-del-idx]').forEach(btn => {
+          btn.onclick = () => {
+            const item = st.items[Number(btn.dataset.delIdx)];
+            if (!item) return;
+            PantasUI.showModal(
+              'Hapus Edisi Formularium?',
+              `<p class="muted small">Yakin hapus <strong>${esc(item.judul)}</strong> (Edisi ${esc(item.edisiTahun)})?</p>`,
+              async () => {
+                await PantasAPI.enqueueWrite('formularium.delete', { id: item.id });
+                if (st.editing && st.editing.id === item.id) st.editing = null;
+                PantasUI.toast('Edisi formularium dihapus.', 'ok');
+                await load();
+              },
+              'Ya, Hapus'
+            );
+          };
+        });
+        const cnl = document.getElementById('btnFrmCancel');
+        if (cnl) cnl.onclick = () => { st.editing = null; st.fileDataUrl = ''; draw(); };
+
         document.getElementById('frmFile').onchange = (e) => {
           const f = e.target.files && e.target.files[0];
           if (!f) { st.fileDataUrl = ''; return; }
@@ -492,12 +526,15 @@
           e.preventDefault();
           PantasUI.withLoader(document.getElementById('btnFrmSave'), 'Menyimpan...', async () => {
             await PantasAPI.enqueueWrite('formularium.save', {
+              id: st.editing ? st.editing.id : undefined,
+              existingDriveFileId: st.editing ? (st.editing.driveFileId || '') : '',
               edisiTahun: document.getElementById('frmTahun').value,
               judul: document.getElementById('frmJudul').value.trim(),
               driveUrl: document.getElementById('frmUrl').value.trim(),
               fileDataUrl: st.fileDataUrl
             });
-            PantasUI.toast('Formularium berhasil disimpan.', 'ok');
+            PantasUI.toast(st.editing ? 'Edisi formularium diperbarui.' : 'Formularium berhasil disimpan.', 'ok');
+            st.editing = null;
             st.fileDataUrl = '';
             await load();
           });

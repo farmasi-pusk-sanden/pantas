@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<!-- PANTAS v4.50.0 | vaksin.html — Vaksin Rutin & BIAS (Beranda · Input · Cek · Unduh) -->
+<!-- PANTAS v4.54.0 | vaksin.html — Vaksin Rutin & BIAS (Beranda · Input · Cek · Unduh 3 Laporan) -->
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>Vaksin Rutin &amp; BIAS — PANTAS v4.50.0</title>
-  <link rel="manifest" href="./manifest.json?v=4.50.0">
+  <title>Vaksin Rutin &amp; BIAS — PANTAS v4.54.0</title>
+  <link rel="manifest" href="./manifest.json?v=4.54.0">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=4.50.0">
+  <link rel="stylesheet" href="./styles.css?v=4.54.0">
 </head>
 <body>
-  <script src="./config.js?v=4.50.0"></script>
-  <script src="./api.js?v=4.50.0"></script>
-  <script src="./ui.js?v=4.50.0"></script>
+  <script src="./config.js?v=4.54.0"></script>
+  <script src="./api.js?v=4.54.0"></script>
+  <script src="./ui.js?v=4.54.0"></script>
   <script>
     (() => {
       const session = PantasUI.requireLogin(['ADMIN', 'PETUGAS', 'VIEWER']);
@@ -35,6 +35,7 @@
         inSub: 'trx',
         cekSub: 'batch',
         bulan: PantasUI.thisMonth(),
+        kartuVaksin: '__ALL__',
         batches: [],
         trx: []
       };
@@ -64,6 +65,95 @@
         if (c === 'merah' || c === 'red') return 'dot-merah';
         if (c === 'kuning' || c === 'yellow' || c === 'amber') return 'dot-kuning';
         return 'dot-hijau';
+      }
+
+      function downloadXls(filename, htmlBody) {
+        const full = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+          <head><meta charset="utf-8"><style>
+            table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;}
+            th,td{border:1px solid #333;padding:4px 7px;}
+            th{background:#e2f2ef;font-weight:700;text-align:center;}
+          </style></head><body>${htmlBody}</body></html>`;
+        const blob = new Blob([full], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+      }
+
+      function signBlockHtml() {
+        return `
+          <div class="f4-sign" style="justify-content:space-between; page-break-inside:avoid;">
+            <div>
+              <div>Programmer Imunisasi</div>
+              <div style="height:56px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">Susi Lestari, S.Tr.Keb</div>
+              <div>NIP. 199506012024212036</div>
+            </div>
+            <div>
+              <div>Sanden, ${PantasUI.todayStr()}</div>
+              <div>Pengelola Logistik Vaksin</div>
+              <div style="height:56px;"></div>
+              <div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div>
+              <div>NIP. 199510092019022001</div>
+            </div>
+          </div>`;
+      }
+
+      function getUniqueVaccineNames() {
+        const set = new Set();
+        st.batches.forEach(b => { if (b.namaVaksin) set.add(String(b.namaVaksin).trim()); });
+        st.trx.forEach(t => { if (t.namaVaksin) set.add(String(t.namaVaksin).trim()); });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+      }
+
+      function getBatchCodeById(batchId) {
+        const hit = st.batches.find(b => String(b.id) === String(batchId));
+        return hit ? (hit.batch || '-') : '-';
+      }
+
+      function buildKartuDataForVaccine(namaVaksin) {
+        const key = String(namaVaksin || '').trim().toLowerCase();
+        const batches = st.batches.filter(b => String(b.namaVaksin || '').trim().toLowerCase() === key);
+        const trxChrono = st.trx
+          .filter(t => String(t.namaVaksin || '').trim().toLowerCase() === key)
+          .slice()
+          .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.id).localeCompare(String(b.id)));
+
+        const stokAkhir = batches.reduce((acc, b) => acc + Number(b.stokDosis || 0), 0);
+        const totalMasuk = trxChrono.filter(t => t.arah === 'MASUK').reduce((acc, t) => acc + Number(t.qtyDosis || 0), 0);
+        const totalKeluar = trxChrono.filter(t => t.arah === 'KELUAR').reduce((acc, t) => acc + Number(t.qtyDosis || 0), 0);
+        const saldoAwal = Math.max(0, stokAkhir - totalMasuk + totalKeluar);
+
+        let running = saldoAwal;
+        const rows = trxChrono.map(t => {
+          const qty = Number(t.qtyDosis || 0);
+          const m = t.arah === 'MASUK' ? qty : 0;
+          const k = t.arah === 'KELUAR' ? qty : 0;
+          running = running + m - k;
+          return {
+            tanggal: t.tanggal,
+            batch: getBatchCodeById(t.batchId),
+            uraian: `${t.jenisKegiatan || '-'}${t.keterangan ? ' — ' + t.keterangan : ''}`,
+            masuk: m,
+            keluar: k,
+            saldo: running,
+            petugas: t.petugas || '-'
+          };
+        });
+
+        return {
+          namaVaksin,
+          jenis: Array.from(new Set(batches.map(b => b.jenis).filter(Boolean))).join(', ') || '-',
+          batchList: batches.map(b => `${b.batch || '-'} (ED: ${b.tglEd || '-'})`).join('; ') || '-',
+          saldoAwal,
+          totalMasuk,
+          totalKeluar,
+          saldoAkhir: running,
+          rows
+        };
       }
 
       async function loadData() {
@@ -208,74 +298,212 @@
         body.querySelectorAll('[data-vcs]').forEach(b => { b.onclick = () => { st.cekSub = b.dataset.vcs; drawCek(); }; });
       }
 
+      /* ---------------- 3 LAPORAN VAKSIN ---------------- */
+      function buildTransaksiTablesHtml() {
+        const masuk = st.trx.filter(t => t.arah === 'MASUK').slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+        const keluar = st.trx.filter(t => t.arah === 'KELUAR').slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+        const sumMasuk = masuk.reduce((a, b) => a + Number(b.qtyDosis || 0), 0);
+        const sumKeluar = keluar.reduce((a, b) => a + Number(b.qtyDosis || 0), 0);
+
+        const rowHtml = (arr) => arr.length
+          ? arr.map((t, i) => `
+              <tr>
+                <td style="text-align:center;">${i + 1}</td>
+                <td style="text-align:center; white-space:nowrap;">${esc(t.tanggal)}</td>
+                <td>${esc(t.namaVaksin)}</td>
+                <td>${esc(getBatchCodeById(t.batchId))}</td>
+                <td style="text-align:center;">${esc(t.jenisKegiatan)}</td>
+                <td style="text-align:right; font-weight:700;">${esc(t.qtyDosis)}</td>
+                <td>${esc(t.keterangan || '-')}</td>
+                <td>${esc(t.petugas || '-')}</td>
+              </tr>`).join('')
+          : '<tr><td colspan="8" style="text-align:center;">Belum ada transaksi</td></tr>';
+
+        return `
+          <div style="font-weight:700; margin:10px 0 4px;">Tabel 1. Transaksi Penerimaan (Masuk)</div>
+          <table>
+            <thead><tr><th style="width:32px;">No</th><th>Tanggal</th><th>Nama Vaksin</th><th>No. Batch</th><th>Kegiatan</th><th>Jumlah (Dosis)</th><th>Keterangan</th><th>Petugas</th></tr></thead>
+            <tbody>
+              ${rowHtml(masuk)}
+              <tr><th colspan="5" style="text-align:right;">Total Penerimaan (Dosis)</th><th style="text-align:right;">${sumMasuk}</th><th colspan="2"></th></tr>
+            </tbody>
+          </table>
+          <div style="font-weight:700; margin:14px 0 4px;">Tabel 2. Transaksi Pengeluaran (Keluar / Pemakaian)</div>
+          <table>
+            <thead><tr><th style="width:32px;">No</th><th>Tanggal</th><th>Nama Vaksin</th><th>No. Batch</th><th>Kegiatan</th><th>Jumlah (Dosis)</th><th>Keterangan</th><th>Petugas</th></tr></thead>
+            <tbody>
+              ${rowHtml(keluar)}
+              <tr><th colspan="5" style="text-align:right;">Total Pengeluaran (Dosis)</th><th style="text-align:right;">${sumKeluar}</th><th colspan="2"></th></tr>
+            </tbody>
+          </table>`;
+      }
+
+      function buildOpnameTableHtml() {
+        const totalDosis = st.batches.reduce((a, b) => a + Number(b.stokDosis || 0), 0);
+        const rows = st.batches.length
+          ? st.batches.map((b, i) => `
+              <tr>
+                <td style="text-align:center;">${i + 1}</td>
+                <td>${esc(b.namaVaksin)}</td>
+                <td style="text-align:center;">${esc(b.jenis)}</td>
+                <td>${esc(b.batch || '-')}</td>
+                <td style="text-align:center;">${esc(b.tglEd || '-')}</td>
+                <td style="text-align:right; font-weight:700;">${esc(b.stokDosis)}</td>
+                <td style="text-align:center;"></td>
+                <td style="text-align:center;">${esc(b.statusLabel || 'Aman')}</td>
+              </tr>`).join('')
+          : '<tr><td colspan="8" style="text-align:center;">Belum ada batch vaksin</td></tr>';
+
+        return `
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px;">No</th><th>Nama Vaksin</th><th>Jenis</th><th>No. Batch</th><th>Tgl ED</th>
+                <th>Stok Sistem (Dosis)</th><th>Stok Fisik (Dosis)</th><th>Status ED</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+              <tr><th colspan="5" style="text-align:right;">Total (${st.batches.length} Batch)</th><th style="text-align:right;">${totalDosis}</th><th colspan="2"></th></tr>
+            </tbody>
+          </table>`;
+      }
+
+      function buildKartuSectionHtml(namaVaksin) {
+        const k = buildKartuDataForVaccine(namaVaksin);
+        const rows = k.rows.length
+          ? k.rows.map((r, i) => `
+              <tr>
+                <td style="text-align:center;">${i + 1}</td>
+                <td style="text-align:center; white-space:nowrap;">${esc(r.tanggal)}</td>
+                <td>${esc(r.batch)}</td>
+                <td>${esc(r.uraian)}</td>
+                <td style="text-align:right;">${r.masuk || ''}</td>
+                <td style="text-align:right;">${r.keluar || ''}</td>
+                <td style="text-align:right; font-weight:700;">${r.saldo}</td>
+                <td>${esc(r.petugas)}</td>
+              </tr>`).join('')
+          : '<tr><td colspan="8" style="text-align:center;">Belum ada mutasi pada bulan ini</td></tr>';
+
+        return `
+          <table style="margin-bottom:8px; font-size:8.6pt;">
+            <tbody>
+              <tr><th style="width:150px; text-align:left;">Nama Vaksin</th><td><strong>${esc(k.namaVaksin)}</strong></td><th style="width:120px; text-align:left;">Bulan</th><td>${esc(st.bulan)}</td></tr>
+              <tr><th style="text-align:left;">Jenis Program</th><td>${esc(k.jenis)}</td><th style="text-align:left;">Satuan</th><td>Dosis</td></tr>
+              <tr><th style="text-align:left;">Batch &amp; Tgl ED</th><td colspan="3">${esc(k.batchList)}</td></tr>
+            </tbody>
+          </table>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:30px;">No</th><th>Tanggal</th><th>No. Batch</th><th>Kegiatan / Uraian</th>
+                <th>Masuk (Dosis)</th><th>Keluar (Dosis)</th><th>Saldo (Dosis)</th><th>Petugas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="6" style="text-align:right; font-weight:700;">Saldo Awal Bulan</td><td style="text-align:right; font-weight:700;">${k.saldoAwal}</td><td></td></tr>
+              ${rows}
+              <tr><th colspan="4" style="text-align:right;">Jumlah / Saldo Akhir</th><th style="text-align:right;">${k.totalMasuk}</th><th style="text-align:right;">${k.totalKeluar}</th><th style="text-align:right;">${k.saldoAkhir}</th><th></th></tr>
+            </tbody>
+          </table>`;
+      }
+
       function drawUnduh() {
+        const names = getUniqueVaccineNames();
+        if (st.kartuVaksin !== '__ALL__' && !names.includes(st.kartuVaksin)) st.kartuVaksin = '__ALL__';
+
         body.innerHTML = `
           <div class="panel">
-            <div class="field" style="margin:0;"><label>Bulan Laporan</label><input type="month" id="vkBlnDl" value="${esc(st.bulan)}"></div>
+            <div class="field" style="margin:0;"><label for="vkBlnDl">Bulan Laporan</label><input type="month" id="vkBlnDl" value="${esc(st.bulan)}"></div>
           </div>
+
+          <div class="rep-action-card" style="margin-bottom:10px;">
+            <div style="font-weight:800; color:#0f172a;">1. Laporan Transaksi Vaksin</div>
+            <div class="small muted">Terdiri dari <strong>Tabel 1: Transaksi Penerimaan (Masuk)</strong> dan <strong>Tabel 2: Transaksi Pengeluaran (Keluar / Pemakaian)</strong> bulan ${esc(st.bulan)}.</div>
+            <div class="rep-btn-row" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btnVkTrxPrint">Cetak F4</button>
+              <button type="button" class="btn" id="btnVkTrxXls">Excel (.xls)</button>
+            </div>
+          </div>
+
+          <div class="rep-action-card" style="margin-bottom:10px;">
+            <div style="font-weight:800; color:#0f172a;">2. Laporan Stok Opname Bulanan</div>
+            <div class="small muted">Rekap saldo stok sistem per batch vaksin, tanggal ED, kolom stok fisik opname, dan status ED bulan ${esc(st.bulan)}.</div>
+            <div class="rep-btn-row" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btnVkOpnamePrint">Cetak F4</button>
+              <button type="button" class="btn" id="btnVkOpnameXls">Excel (.xls)</button>
+            </div>
+          </div>
+
           <div class="rep-action-card">
-            <div style="font-weight:800; color:#0f172a;">Cetak Laporan Vaksin Rutin &amp; BIAS (F4 Portrait)</div>
-            <div class="small muted">Memuat stok opname per batch dan transaksi bulan terpilih lengkap dengan tanda tangan Programmer Imunisasi &amp; Pengelola Logistik Vaksin.</div>
-            <div class="rep-btn-row">
-              <button type="button" class="btn btn-primary" id="btnVakPrint">Cetak Laporan F4</button>
+            <div style="font-weight:800; color:#0f172a;">3. Kartu Stok Per Vaksin</div>
+            <div class="small muted" style="margin-bottom:8px;">Mutasi kronologis Masuk, Keluar &amp; Saldo akhir per vaksin (1 halaman F4 per vaksin).</div>
+            <div class="field" style="margin-bottom:10px;">
+              <label for="vkKartuSel">Pilih Vaksin</label>
+              <select id="vkKartuSel">
+                <option value="__ALL__" ${st.kartuVaksin === '__ALL__' ? 'selected' : ''}>Semua Vaksin (${names.length})</option>
+                ${names.map(n => `<option value="${esc(n)}" ${st.kartuVaksin === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="rep-btn-row" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btnVkKartuPrint">Cetak F4</button>
+              <button type="button" class="btn" id="btnVkKartuXls">Excel (.xls)</button>
             </div>
           </div>`;
 
         document.getElementById('vkBlnDl').onchange = (e) => { st.bulan = e.target.value || PantasUI.thisMonth(); loadData(); };
+        document.getElementById('vkKartuSel').onchange = (e) => { st.kartuVaksin = e.target.value; };
 
-        document.getElementById('btnVakPrint').onclick = () => {
-          PantasUI.withLoader(document.getElementById('btnVakPrint'), 'Menyiapkan...', async () => {
-            const kop = await PantasUI.ensureKop();
-            const bRows = st.batches.map((b, i) => `
-              <tr>
-                <td style="text-align:center;">${i + 1}</td>
-                <td>${esc(b.namaVaksin)}</td>
-                <td>${esc(b.jenis)}</td>
-                <td>${esc(b.batch || '-')}</td>
-                <td>${esc(b.tglEd || '-')}</td>
-                <td style="text-align:right; font-weight:700;">${esc(b.stokDosis)}</td>
-              </tr>`).join('');
-            const tRows = st.trx.map((t, i) => `
-              <tr>
-                <td style="text-align:center;">${i + 1}</td>
-                <td>${esc(t.tanggal)}</td>
-                <td>${esc(t.namaVaksin)}</td>
-                <td>${esc(t.jenisKegiatan)}</td>
-                <td style="text-align:center;">${esc(t.arah)}</td>
-                <td style="text-align:right;">${esc(t.qtyDosis)}</td>
-                <td>${esc(t.keterangan || '-')}</td>
-              </tr>`).join('');
-            PantasUI.printHtml(`
-              <div class="f4-doc" style="padding:12mm 14mm;">
-                ${PantasUI.buildKopHeaderHtml(kop)}
-                <div class="f4-title">Laporan Pemakaian &amp; Stok Opname Vaksin Rutin / BIAS<br><span style="font-size:9pt; font-weight:400;">Bulan: ${esc(st.bulan)} · Satuan: Dosis</span></div>
-                <div style="font-weight:700; margin-top:8px;">Stok Opname per Batch</div>
-                <table>
-                  <thead><tr><th>No</th><th>Nama Vaksin</th><th>Jenis</th><th>No. Batch</th><th>Tgl ED</th><th>Stok (Dosis)</th></tr></thead>
-                  <tbody>${bRows || '<tr><td colspan="6" style="text-align:center;">Belum ada batch</td></tr>'}</tbody>
-                </table>
-                <div style="font-weight:700; margin-top:14px;">Transaksi Vaksin Bulan ${esc(st.bulan)}</div>
-                <table>
-                  <thead><tr><th>No</th><th>Tanggal</th><th>Vaksin</th><th>Kegiatan</th><th>Arah</th><th>Qty (Dosis)</th><th>Keterangan</th></tr></thead>
-                  <tbody>${tRows || '<tr><td colspan="7" style="text-align:center;">Belum ada transaksi</td></tr>'}</tbody>
-                </table>
-                <div class="f4-sign" style="justify-content:space-between;">
-                  <div>
-                    <div>Programmer Imunisasi</div>
-                    <div style="height:56px;"></div>
-                    <div style="font-weight:700; text-decoration:underline;">Susi Lestari, S.Tr.Keb</div>
-                    <div>NIP. 199506012024212036</div>
-                  </div>
-                  <div>
-                    <div>Sanden, ${PantasUI.todayStr()}</div>
-                    <div>Pengelola Logistik Vaksin</div>
-                    <div style="height:56px;"></div>
-                    <div style="font-weight:700; text-decoration:underline;">Annisa Fauzia, A.Md.Farm</div>
-                    <div>NIP. 199510092019022001</div>
-                  </div>
-                </div>
-              </div>`, 'F4 portrait');
-          });
+        // 1. Transaksi Vaksin
+        document.getElementById('btnVkTrxPrint').onclick = () => PantasUI.withLoader(document.getElementById('btnVkTrxPrint'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          PantasUI.printHtml(`
+            <div class="f4-doc" style="padding:10mm 14mm;">
+              ${PantasUI.buildKopHeaderHtml(kop)}
+              <div class="f4-title">Laporan Transaksi Vaksin Rutin &amp; BIAS<br><span style="font-size:9pt; font-weight:400;">Bulan: ${esc(st.bulan)} &middot; Satuan: Dosis</span></div>
+              ${buildTransaksiTablesHtml()}
+              ${signBlockHtml()}
+            </div>`, 'F4 portrait');
+        });
+        document.getElementById('btnVkTrxXls').onclick = () => {
+          downloadXls(`Laporan_Transaksi_Vaksin_${st.bulan}.xls`, `<h3>Laporan Transaksi Vaksin Rutin &amp; BIAS — Bulan ${esc(st.bulan)}</h3>${buildTransaksiTablesHtml()}`);
+        };
+
+        // 2. Stok Opname Bulanan
+        document.getElementById('btnVkOpnamePrint').onclick = () => PantasUI.withLoader(document.getElementById('btnVkOpnamePrint'), 'Menyiapkan...', async () => {
+          const kop = await PantasUI.ensureKop();
+          PantasUI.printHtml(`
+            <div class="f4-doc" style="padding:10mm 14mm;">
+              ${PantasUI.buildKopHeaderHtml(kop)}
+              <div class="f4-title">Laporan Stok Opname Bulanan Vaksin Rutin &amp; BIAS<br><span style="font-size:9pt; font-weight:400;">Bulan: ${esc(st.bulan)} &middot; Satuan: Dosis</span></div>
+              ${buildOpnameTableHtml()}
+              ${signBlockHtml()}
+            </div>`, 'F4 portrait');
+        });
+        document.getElementById('btnVkOpnameXls').onclick = () => {
+          downloadXls(`Laporan_Stok_Opname_Vaksin_${st.bulan}.xls`, `<h3>Laporan Stok Opname Bulanan Vaksin — Bulan ${esc(st.bulan)}</h3>${buildOpnameTableHtml()}`);
+        };
+
+        // 3. Kartu Stok Per Vaksin
+        document.getElementById('btnVkKartuPrint').onclick = () => PantasUI.withLoader(document.getElementById('btnVkKartuPrint'), 'Menyiapkan...', async () => {
+          const targetNames = st.kartuVaksin === '__ALL__' ? names : [st.kartuVaksin];
+          if (!targetNames.length) { PantasUI.toast('Belum ada data vaksin untuk dicetak.', 'warn'); return; }
+          const kop = await PantasUI.ensureKop();
+          const pagesHtml = targetNames.map((nm, idx) => `
+            <div class="f4-doc" style="padding:10mm 14mm; ${idx > 0 ? 'page-break-before:always; break-before:page;' : ''}">
+              ${PantasUI.buildKopHeaderHtml(kop)}
+              <div class="f4-title">Kartu Stok Vaksin<br><span style="font-size:9pt; font-weight:400;">Bulan: ${esc(st.bulan)} &middot; Satuan: Dosis</span></div>
+              ${buildKartuSectionHtml(nm)}
+              ${signBlockHtml()}
+            </div>`).join('');
+          PantasUI.printHtml(pagesHtml, 'F4 portrait');
+        });
+        document.getElementById('btnVkKartuXls').onclick = () => {
+          const targetNames = st.kartuVaksin === '__ALL__' ? names : [st.kartuVaksin];
+          if (!targetNames.length) { PantasUI.toast('Belum ada data vaksin untuk diunduh.', 'warn'); return; }
+          const bodyHtml = targetNames.map(nm => `<h3>Kartu Stok Vaksin: ${esc(nm)} (${esc(st.bulan)})</h3>${buildKartuSectionHtml(nm)}<br>`).join('');
+          const suffix = st.kartuVaksin === '__ALL__' ? 'Semua' : st.kartuVaksin.replace(/[^A-Za-z0-9_-]/g, '_');
+          downloadXls(`Kartu_Stok_Vaksin_${suffix}_${st.bulan}.xls`, bodyHtml);
         };
       }
 
